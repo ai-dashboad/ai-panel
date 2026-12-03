@@ -12,9 +12,8 @@ export const userApi = {
 
   updateUserInfo: (data: Partial<UserInfo>) => put<UserInfo>('/users/me', data),
 
-  // Backend: PUT /api/v1/users/me with { currentPassword, newPassword } (UserController#updateMe)
-  changePassword: (data: { currentPassword: string; newPassword: string }) =>
-    put<UserInfo>('/users/me', data),
+  changePassword: (data: { oldPassword: string; newPassword: string }) =>
+    post('/users/me/password', data),
 
   getPlan: () => get<{ planType: string; quota: number; used: number }>('/users/me/plan'),
 }

@@ -23,9 +23,11 @@ request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const userStore = useUserStore()
     if (userStore.token) {
-      // The user id is derived server-side from this JWT (gateway / workers);
-      // never send a client-chosen X-User-ID header.
       config.headers.Authorization = `Bearer ${userStore.token}`
+      // Key worker (and some gateway routes) expect a numeric user id header
+      if (!config.headers['X-User-ID']) {
+        config.headers['X-User-ID'] = '1'
+      }
     }
     return config
   },

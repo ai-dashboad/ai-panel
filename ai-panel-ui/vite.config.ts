@@ -27,43 +27,12 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      // Channel service API (providers configuration) — scripts/demo-providers-server.mjs or channel-web
-      '/api/v1/providers': {
-        target: 'http://localhost:8086',
-        changeOrigin: true,
-      },
-      // Model groups + health metrics (workers/model)
-      '/api/v1/model-groups': {
-        target: 'http://localhost:8787',
-        changeOrigin: true,
-      },
-      '/api/v1/stats': {
-        target: 'http://localhost:8787',
-        changeOrigin: true,
-      },
-      // Cloudflare Workers migration: model management (workers/model, `wrangler dev --port 8787`)
-      '/api/v1/models': {
-        target: 'http://localhost:8787',
-        changeOrigin: true,
-      },
-      // Cloudflare Workers migration: API key management (workers/key, `wrangler dev --port 8788`)
-      '/api/v1/keys': {
-        target: 'http://localhost:8788',
-        changeOrigin: true,
-      },
-      // Cloudflare Workers migration: billing/usage (workers/billing, `wrangler dev --port 8789`)
-      '/api/v1/billing': {
-        target: 'http://localhost:8789',
-        changeOrigin: true,
-      },
-      // Cloudflare Workers migration: subscription requests (workers/subscriptions, `wrangler dev --port 8793`)
-      '/api/v1/subscription-requests': {
-        target: 'http://localhost:8793',
-        changeOrigin: true,
-      },
-      // Only proxy requests that start with /api/ (with trailing slash)
-      // This prevents matching routes like /api-keys
+      // Kratos Go apiserver (replaces Java + Workers)
       '^/api/': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '^/v1/': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
@@ -76,7 +45,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'element-plus': ['element-plus'],
-          'echarts': ['echarts'],
+          echarts: ['echarts'],
         },
       },
     },

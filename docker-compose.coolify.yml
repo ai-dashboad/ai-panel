@@ -1,0 +1,24 @@
+# Coolify: deploy as a single AI Gateway service
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      HTTP_ADDR: ":8080"
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      DATABASE_DRIVER: ${DATABASE_DRIVER:-sqlite}
+      DATABASE_DSN: ${DATABASE_DSN:-file:/data/ai_panel.db?cache=shared&_fk=1}
+    volumes:
+      - gateway_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  gateway_data:

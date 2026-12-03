@@ -1,0 +1,86 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
+	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
+	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
+	key "github.com/ai-dashboad/ai-panel/backend/app/key/service"
+	model "github.com/ai-dashboad/ai-panel/backend/app/model/service"
+	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
+	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
+	"github.com/go-kratos/kratos/v2"
+	"github.com/go-kratos/kratos/v2/log"
+	khttp "github.com/go-kratos/kratos/v2/transport/http"
+)
+
+// All-in-one Kratos HTTP server replacing Java microservices.
+func main() {
+	logger := log.With(log.NewStdLogger(os.Stdout), "ts", log.DefaultTimestamp, "caller", log.DefaultCaller)
+	helper := log.NewHelper(logger)
+
+	db, err := data.Open()
+	if err != nil {
+		helper.Fatal(err)
+	}
+	if err := data.SeedIfEmpty(db); err != nil {
+		helper.Fatal(err)
+	}
+
+	jwtSecret := env("JWT_SECRET", "ai-panel-dev-secret-change-me")
+	jwtMgr := auth.NewManager(jwtSecret, 72)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	(&user.UserService{DB: db, JWT: jwtMgr}).RegisterRoutes(mux)
+	(&key.KeyService{DB: db}).RegisterRoutes(mux)
+	(&model.ModelService{DB: db}).RegisterRoutes(mux)
+	(&billing.BillingService{DB: db}).RegisterRoutes(mux)
+	(&channel.ProviderService{DB: db}).RegisterRoutes(mux)
+	dispatch.NewChatService(db).RegisterRoutes(mux)
+
+	var handler http.Handler = mux
+	handler = mw.JWTOptional(jwtMgr)(handler)
+	handler = mw.RequestID(handler)
+	handler = mw.CORS(handler)
+
+	addr := env("HTTP_ADDR", ":8080")
+	httpSrv := khttp.NewServer(khttp.Address(addr), khttp.Timeout(120*time.Second))
+	httpSrv.HandlePrefix("/", handler)
+
+	app := kratos.New(
+		kratos.Name("ai-panel-apiserver"),
+		kratos.Version("2.0.0"),
+		kratos.Logger(logger),
+		kratos.Server(httpSrv),
+	)
+
+	helper.Infof("AI Panel Kratos API server listening on %s", addr)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if err := app.Run(); err != nil {
+		helper.Fatal(err)
+	}
+	<-ctx.Done()
+	fmt.Println("shutting down")
+}
+
+func env(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}

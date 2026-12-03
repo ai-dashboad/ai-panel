@@ -1,0 +1,16 @@
+server:
+  http:
+    addr: 0.0.0.0:8080
+    timeout: 120s
+
+data:
+  database:
+    driver: sqlite
+    source: file:ai_panel.db?cache=shared&_fk=1
+  # MySQL example:
+  # driver: mysql
+  # source: user:pass@tcp(127.0.0.1:3306)/ai_panel?charset=utf8mb4&parseTime=True&loc=Local
+
+auth:
+  jwt_secret: ai-panel-dev-secret-change-me
+  ttl_hours: 72

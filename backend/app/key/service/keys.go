@@ -1,0 +1,281 @@
+package service
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
+	"gorm.io/gorm"
+)
+
+const maxKeysPerUser = 10
+
+type KeyService struct{ DB *gorm.DB }
+
+func (s *KeyService) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/v1/keys", s.create)
+	mux.HandleFunc("GET /api/v1/keys", s.list)
+	mux.HandleFunc("GET /api/v1/keys/{keyId}", s.get)
+	mux.HandleFunc("PUT /api/v1/keys/{keyId}", s.update)
+	mux.HandleFunc("DELETE /api/v1/keys/{keyId}", s.delete)
+	mux.HandleFunc("POST /api/v1/keys/{keyId}/regenerate", s.regenerate)
+	mux.HandleFunc("POST /api/v1/keys/internal/validate", s.validate)
+	mux.HandleFunc("GET /api/v1/keys/validate", s.validateQuery)
+	mux.HandleFunc("POST /api/v1/keys/ensure-default", s.ensureDefault)
+}
+
+type createKeyReq struct {
+	Name              string   `json:"name"`
+	Description       string   `json:"description"`
+	AllowedModels     []string `json:"allowedModels"`
+	RateLimitPerMinute *int    `json:"rateLimitPerMinute"`
+	ExpiresAt         *string  `json:"expiresAt"`
+}
+
+func (s *KeyService) create(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Not authenticated")
+		return
+	}
+	var req createKeyReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
+		response.WriteFail(w, 200, bizerr.ParamError, "name required")
+		return
+	}
+	var count int64
+	s.DB.Model(&data.APIKey{}).Where("user_id = ? AND deleted = ?", uid, false).Count(&count)
+	if count >= maxKeysPerUser {
+		response.WriteFail(w, 200, bizerr.APIKeyLimitReached, fmt.Sprintf("Maximum %d API Keys allowed per user", maxKeysPerUser))
+		return
+	}
+	row, full, err := s.issue(uid, req)
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		return
+	}
+	response.WriteOK(w, keyDTO(row, full))
+}
+
+func (s *KeyService) list(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Not authenticated")
+		return
+	}
+	page, _ := strconv.Atoi(r.URL.Query().Get("pageNum"))
+	size, _ := strconv.Atoi(r.URL.Query().Get("pageSize"))
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = 20
+	}
+	var total int64
+	q := s.DB.Model(&data.APIKey{}).Where("user_id = ? AND deleted = ?", uid, false)
+	q.Count(&total)
+	var rows []data.APIKey
+	q.Order("created_at desc").Limit(size).Offset((page - 1) * size).Find(&rows)
+	list := make([]map[string]interface{}, 0, len(rows))
+	for _, row := range rows {
+		list = append(list, keyDTO(row, ""))
+	}
+	totalPages := int((total + int64(size) - 1) / int64(size))
+	response.WriteOK(w, map[string]interface{}{
+		"pageNum": page, "pageSize": size, "total": total, "totalPages": totalPages,
+		"list": list, "hasNext": page < totalPages, "hasPrevious": page > 1,
+	})
+}
+
+func (s *KeyService) get(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Not authenticated")
+		return
+	}
+	var row data.APIKey
+	if err := s.DB.Where("key_id = ? AND user_id = ? AND deleted = ?", r.PathValue("keyId"), uid, false).First(&row).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.NotFound, "API key not found")
+		return
+	}
+	response.WriteOK(w, keyDTO(row, ""))
+}
+
+func (s *KeyService) update(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Not authenticated")
+		return
+	}
+	var row data.APIKey
+	if err := s.DB.Where("key_id = ? AND user_id = ? AND deleted = ?", r.PathValue("keyId"), uid, false).First(&row).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.NotFound, "API key not found")
+		return
+	}
+	var req createKeyReq
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	if req.Name != "" {
+		row.Name = req.Name
+	}
+	if req.Description != "" {
+		row.Description = req.Description
+	}
+	if req.AllowedModels != nil {
+		b, _ := json.Marshal(req.AllowedModels)
+		row.AllowedModelsJSON = string(b)
+	}
+	row.RateLimitOverride = req.RateLimitPerMinute
+	row.UpdatedAt = time.Now()
+	s.DB.Save(&row)
+	response.WriteOK(w, keyDTO(row, ""))
+}
+
+func (s *KeyService) delete(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Not authenticated")
+		return
+	}
+	s.DB.Model(&data.APIKey{}).Where("key_id = ? AND user_id = ?", r.PathValue("keyId"), uid).
+		Updates(map[string]interface{}{"deleted": true, "updated_at": time.Now()})
+	response.WriteOK(w, nil)
+}
+
+func (s *KeyService) regenerate(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Not authenticated")
+		return
+	}
+	var old data.APIKey
+	if err := s.DB.Where("key_id = ? AND user_id = ? AND deleted = ?", r.PathValue("keyId"), uid, false).First(&old).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.NotFound, "API key not found")
+		return
+	}
+	old.Deleted = true
+	old.UpdatedAt = time.Now()
+	s.DB.Save(&old)
+	row, full, err := s.issue(uid, createKeyReq{Name: old.Name, Description: old.Description, RateLimitPerMinute: old.RateLimitOverride})
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		return
+	}
+	response.WriteOK(w, keyDTO(row, full))
+}
+
+func (s *KeyService) ensureDefault(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Not authenticated")
+		return
+	}
+	var existing data.APIKey
+	err := s.DB.Where("user_id = ? AND deleted = ?", uid, false).Order("created_at asc").First(&existing).Error
+	if err == nil {
+		response.WriteOK(w, keyDTO(existing, ""))
+		return
+	}
+	row, full, err := s.issue(uid, createKeyReq{Name: "Default", Description: "Auto-created default key"})
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		return
+	}
+	response.WriteOK(w, keyDTO(row, full))
+}
+
+func (s *KeyService) validate(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		APIKey string `json:"apiKey"`
+		Model  string `json:"model"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	response.WriteOK(w, s.doValidate(body.APIKey, body.Model))
+}
+
+func (s *KeyService) validateQuery(w http.ResponseWriter, r *http.Request) {
+	response.WriteOK(w, s.doValidate(r.URL.Query().Get("key"), r.URL.Query().Get("model")))
+}
+
+func (s *KeyService) doValidate(apiKey, model string) map[string]interface{} {
+	if apiKey == "" || !strings.HasPrefix(apiKey, "sk-") {
+		return map[string]interface{}{"valid": false, "reason": "invalid format"}
+	}
+	hash := hashKey(apiKey)
+	var row data.APIKey
+	if err := s.DB.Where("key_hash = ? AND deleted = ?", hash, false).First(&row).Error; err != nil {
+		return map[string]interface{}{"valid": false, "reason": "not found"}
+	}
+	if row.Status != 1 {
+		return map[string]interface{}{"valid": false, "reason": "disabled"}
+	}
+	if row.ExpiresAt != nil && row.ExpiresAt.Before(time.Now()) {
+		return map[string]interface{}{"valid": false, "reason": "expired"}
+	}
+	now := time.Now()
+	row.LastUsedAt = &now
+	s.DB.Save(&row)
+	return map[string]interface{}{
+		"valid": true, "userId": row.UserID, "keyId": row.KeyID, "model": model,
+	}
+}
+
+func (s *KeyService) issue(userID int64, req createKeyReq) (data.APIKey, string, error) {
+	full, keyID, prefix := generateKey()
+	var allowed string
+	if len(req.AllowedModels) > 0 {
+		b, _ := json.Marshal(req.AllowedModels)
+		allowed = string(b)
+	}
+	now := time.Now()
+	row := data.APIKey{
+		UserID: userID, KeyID: keyID, KeyHash: hashKey(full), KeyPrefix: prefix,
+		Name: req.Name, Description: req.Description, Status: 1,
+		AllowedModelsJSON: allowed, RateLimitOverride: req.RateLimitPerMinute,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	if err := s.DB.Create(&row).Error; err != nil {
+		return row, "", err
+	}
+	return row, full, nil
+}
+
+func keyDTO(row data.APIKey, full string) map[string]interface{} {
+	var models []string
+	if row.AllowedModelsJSON != "" {
+		_ = json.Unmarshal([]byte(row.AllowedModelsJSON), &models)
+	}
+	out := map[string]interface{}{
+		"id": row.KeyID, "keyPrefix": row.KeyPrefix, "fullKey": nil,
+		"name": row.Name, "description": row.Description, "status": row.Status,
+		"allowedModels": models, "rateLimitPerMinute": row.RateLimitOverride,
+		"expiresAt": row.ExpiresAt, "lastUsedAt": row.LastUsedAt, "createdAt": row.CreatedAt,
+	}
+	if full != "" {
+		out["fullKey"] = full
+	}
+	return out
+}
+
+func generateKey() (full, keyID, prefix string) {
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	id := hex.EncodeToString(b[:6])
+	secret := hex.EncodeToString(b[6:])
+	full = "sk-" + id + secret
+	return full, id, "sk-" + id[:4] + "..." + secret[len(secret)-4:]
+}
+
+func hashKey(full string) string {
+	sum := sha256.Sum256([]byte(full))
+	return hex.EncodeToString(sum[:])
+}

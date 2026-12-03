@@ -36,7 +36,7 @@ export interface UsageMockData {
 
 let cached: UsageMockData | null = null
 
-/** Load usage/dashboard metrics from public mock JSON (offline demos). */
+/** Load usage/dashboard metrics from public mock JSON (promo / offline demos). */
 export async function loadUsageMock(): Promise<UsageMockData> {
   if (cached) return cached
   const res = await fetch('/mocks/usage.json')
