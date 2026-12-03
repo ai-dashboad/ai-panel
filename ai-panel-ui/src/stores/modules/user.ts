@@ -12,7 +12,7 @@ export const useUserStore = defineStore('user', () => {
 
   async function login(data: LoginRequest) {
     const res = await userApi.login(data)
-    token.value = res.data.accessToken
+    token.value = res.data.token || res.data.accessToken
     userInfo.value = res.data.user
     return res
   }
