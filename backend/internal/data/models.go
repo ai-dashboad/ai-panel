@@ -145,3 +145,98 @@ type ProviderAPIKey struct {
 }
 
 func (ProviderAPIKey) TableName() string { return "t_provider_api_key" }
+
+// MCPServer stores client-facing MCP server configs (not executed in-gateway).
+type MCPServer struct {
+	ID          int64     `gorm:"primaryKey"`
+	Name        string    `gorm:"uniqueIndex;size:128;not null"`
+	Transport   string    `gorm:"size:32;not null"` // stdio | sse | http
+	Command     string    `gorm:"size:512"`
+	ArgsJSON    string    `gorm:"type:text"`
+	URL         string    `gorm:"size:512"`
+	EnvJSON     string    `gorm:"type:text"`
+	Description string    `gorm:"size:512"`
+	Enabled     bool      `gorm:"default:true"`
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (MCPServer) TableName() string { return "t_mcp_server" }
+
+type Skill struct {
+	ID        int64     `gorm:"primaryKey"`
+	Name      string    `gorm:"uniqueIndex;size:128;not null"`
+	Content   string    `gorm:"type:text;not null"`
+	TagsJSON  string    `gorm:"type:text"`
+	Enabled   bool      `gorm:"default:true"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (Skill) TableName() string { return "t_skill" }
+
+type Prompt struct {
+	ID            int64     `gorm:"primaryKey"`
+	Name          string    `gorm:"uniqueIndex;size:128;not null"`
+	Body          string    `gorm:"type:text;not null"`
+	VariablesJSON string    `gorm:"type:text"`
+	ToolScope     string    `gorm:"size:64;default:all"`
+	Enabled       bool      `gorm:"default:true"`
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+func (Prompt) TableName() string { return "t_prompt" }
+
+type Session struct {
+	ID        int64     `gorm:"primaryKey"`
+	Title     string    `gorm:"size:256;not null"`
+	Source    string    `gorm:"size:64;default:manual"` // manual | request_log | import
+	ModelID   string    `gorm:"size:128"`
+	UserID    int64     `gorm:"index"`
+	MetaJSON  string    `gorm:"type:text"`
+	CreatedAt time.Time `gorm:"index"`
+	UpdatedAt time.Time
+}
+
+func (Session) TableName() string { return "t_session" }
+
+type SessionTurn struct {
+	ID        int64     `gorm:"primaryKey"`
+	SessionID int64     `gorm:"index;not null"`
+	Role      string    `gorm:"size:32;not null"`
+	Content   string    `gorm:"type:text"`
+	ToolsJSON string    `gorm:"type:text"`
+	Seq       int       `gorm:"default:0"`
+	CreatedAt time.Time
+}
+
+func (SessionTurn) TableName() string { return "t_session_turn" }
+
+// RoutingConfig is a singleton row (id=1) for Direct / Routing / Aggregation mode.
+type RoutingConfig struct {
+	ID                 int64     `gorm:"primaryKey"`
+	Mode               string    `gorm:"size:32;not null;default:direct"` // direct | routing | aggregation
+	DefaultProvider    string    `gorm:"size:64"`
+	DefaultGroupCode   string    `gorm:"size:64"`
+	FailoverJSON       string    `gorm:"type:text"`
+	UpdatedAt          time.Time
+}
+
+func (RoutingConfig) TableName() string { return "t_routing_config" }
+
+type RequestLog struct {
+	ID           int64     `gorm:"primaryKey"`
+	RequestID    string    `gorm:"uniqueIndex;size:64;not null"`
+	UserID       int64     `gorm:"index"`
+	APIKeyID     string    `gorm:"size:32"`
+	ModelID      string    `gorm:"size:128;index"`
+	ProviderCode string    `gorm:"size:64"`
+	Mode         string    `gorm:"size:32"`
+	StatusCode   int
+	LatencyMs    int64
+	ErrorMessage string    `gorm:"size:512"`
+	CreatedAt    time.Time `gorm:"index"`
+}
+
+func (RequestLog) TableName() string { return "t_request_log" }

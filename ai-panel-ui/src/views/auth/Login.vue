@@ -102,17 +102,21 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background:
+    radial-gradient(900px 500px at 10% 0%, rgba(249, 115, 22, 0.28), transparent 55%),
+    radial-gradient(700px 400px at 90% 100%, rgba(234, 88, 12, 0.18), transparent 50%),
+    linear-gradient(160deg, #1a1512 0%, #2a1d16 45%, #3b2418 100%);
   padding: 20px;
 }
 
 .login-card {
   width: 100%;
-  max-width: 400px;
-  background: #fff;
-  border-radius: 16px;
+  max-width: 420px;
+  background: #fffdfb;
+  border-radius: 18px;
   padding: 40px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 
 .login-header {
@@ -120,14 +124,15 @@ async function handleLogin() {
   margin-bottom: 32px;
 
   h1 {
-    font-size: 28px;
-    font-weight: 700;
-    color: #1f2937;
+    font-family: var(--ap-font-display);
+    font-size: 30px;
+    font-weight: 800;
+    color: #1c1410;
     margin-bottom: 8px;
   }
 
   p {
-    color: #64748b;
+    color: #7a6a5c;
     font-size: 14px;
   }
 }
@@ -140,12 +145,13 @@ async function handleLogin() {
   text-align: center;
   margin-top: 24px;
   font-size: 14px;
-  color: #64748b;
+  color: #7a6a5c;
 
   a {
-    color: #3b82f6;
+    color: #ea580c;
     text-decoration: none;
     margin-left: 4px;
+    font-weight: 600;
 
     &:hover {
       text-decoration: underline;

@@ -54,6 +54,13 @@ func Open() (*gorm.DB, error) {
 		&BillingAccount{},
 		&BillingRecord{},
 		&ProviderAPIKey{},
+		&MCPServer{},
+		&Skill{},
+		&Prompt{},
+		&Session{},
+		&SessionTurn{},
+		&RoutingConfig{},
+		&RequestLog{},
 	); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}

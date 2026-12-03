@@ -7,7 +7,7 @@
     <!-- Stats Cards -->
     <el-row :gutter="20" class="stats-row">
       <el-col :xs="24" :sm="12" :lg="6">
-        <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
+        <div class="stat-card" style="background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%)">
           <div class="stat-icon">
             <el-icon :size="32"><Key /></el-icon>
           </div>

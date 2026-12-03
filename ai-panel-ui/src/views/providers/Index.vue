@@ -14,6 +14,34 @@
       </div>
     </div>
 
+    <div class="mode-panel">
+      <div class="mode-tabs">
+        <button
+          v-for="m in modes"
+          :key="m.value"
+          class="mode-tab"
+          :class="{ active: routing.mode === m.value }"
+          @click="setMode(m.value)"
+        >
+          <strong>{{ m.label }}</strong>
+          <span>{{ m.desc }}</span>
+        </button>
+      </div>
+      <div class="mode-config" v-if="routing.mode !== 'direct'">
+        <el-form inline>
+          <el-form-item v-if="routing.mode === 'routing'" label="Default provider">
+            <el-input v-model="routing.defaultProvider" style="width: 160px" @change="saveRouting" />
+          </el-form-item>
+          <el-form-item v-if="routing.mode === 'routing'" label="Failover (CSV)">
+            <el-input v-model="failoverText" style="width: 260px" @change="saveRouting" />
+          </el-form-item>
+          <el-form-item v-if="routing.mode === 'aggregation'" label="Default group">
+            <el-input v-model="routing.defaultGroupCode" style="width: 180px" @change="saveRouting" />
+          </el-form-item>
+        </el-form>
+      </div>
+    </div>
+
     <!-- Provider Cards -->
     <div class="providers-grid" v-loading="providerStore.loading">
       <div
@@ -319,8 +347,67 @@ import { useProviderStore } from '@/stores/modules/provider'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { Provider, ProviderApiKey } from '@/types/provider'
+import { routingApi, type RoutingMode } from '@/api/routing'
 
 const providerStore = useProviderStore()
+
+const modes = [
+  { value: 'direct' as RoutingMode, label: 'Direct', desc: 'Model → its provider' },
+  { value: 'routing' as RoutingMode, label: 'Routing', desc: 'Failover chain' },
+  { value: 'aggregation' as RoutingMode, label: 'Aggregation', desc: 'Model groups' },
+]
+
+const routing = reactive({
+  mode: 'direct' as RoutingMode,
+  defaultProvider: 'openai',
+  defaultGroupCode: 'openai-main',
+  failover: ['openai', 'anthropic', 'deepseek'] as string[],
+})
+const failoverText = computed({
+  get: () => routing.failover.join(', '),
+  set: (v: string) => {
+    routing.failover = v.split(',').map((s) => s.trim()).filter(Boolean)
+  },
+})
+
+async function loadRouting() {
+  try {
+    const res = await routingApi.getMode()
+    Object.assign(routing, {
+      mode: res.data.mode || 'direct',
+      defaultProvider: res.data.defaultProvider || 'openai',
+      defaultGroupCode: res.data.defaultGroupCode || 'openai-main',
+      failover: res.data.failover || [],
+    })
+  } catch {
+    // keep defaults
+  }
+}
+
+async function setMode(mode: RoutingMode) {
+  routing.mode = mode
+  await saveRouting()
+}
+
+async function saveRouting() {
+  try {
+    const res = await routingApi.setMode({
+      mode: routing.mode,
+      defaultProvider: routing.defaultProvider,
+      defaultGroupCode: routing.defaultGroupCode,
+      failover: routing.failover,
+    })
+    Object.assign(routing, {
+      mode: res.data.mode,
+      defaultProvider: res.data.defaultProvider,
+      defaultGroupCode: res.data.defaultGroupCode,
+      failover: res.data.failover || [],
+    })
+    ElMessage.success(`Routing mode: ${routing.mode}`)
+  } catch (e: any) {
+    ElMessage.error(e.message || 'Failed to update routing mode')
+  }
+}
 
 const showAddKeyDialog = ref(false)
 const showEditProviderDialog = ref(false)
@@ -562,6 +649,7 @@ async function handleReload() {
 onMounted(() => {
   providerStore.fetchProviders()
   providerStore.fetchApiKeys()
+  loadRouting()
 })
 </script>
 
@@ -583,6 +671,63 @@ onMounted(() => {
       display: flex;
       gap: 12px;
     }
+  }
+
+  .mode-panel {
+    margin-bottom: 24px;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+
+    @media (max-width: 800px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .mode-tab {
+    text-align: left;
+    border: 1px solid var(--ap-border, #eadfd4);
+    background: var(--ap-surface, #fff);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+
+    strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+      color: var(--ap-text, #1c1410);
+    }
+
+    span {
+      font-size: 12px;
+      color: var(--ap-muted, #7a6a5c);
+    }
+
+    &:hover {
+      border-color: color-mix(in srgb, #ea580c 40%, #eadfd4);
+    }
+
+    &.active {
+      border-color: #ea580c;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+      transform: translateY(-1px);
+
+      strong {
+        color: #c2410c;
+      }
+    }
+  }
+
+  .mode-config {
+    background: var(--ap-surface-2, #f3ebe3);
+    border-radius: 10px;
+    padding: 8px 12px 0;
   }
 
   .providers-grid {

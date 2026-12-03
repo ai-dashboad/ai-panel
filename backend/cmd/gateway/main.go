@@ -6,6 +6,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -13,7 +16,12 @@ import (
 	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
 	key "github.com/ai-dashboad/ai-panel/backend/app/key/service"
+	mcp "github.com/ai-dashboad/ai-panel/backend/app/mcp/service"
 	model "github.com/ai-dashboad/ai-panel/backend/app/model/service"
+	prompt "github.com/ai-dashboad/ai-panel/backend/app/prompt/service"
+	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
+	session "github.com/ai-dashboad/ai-panel/backend/app/session/service"
+	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
@@ -23,7 +31,7 @@ import (
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
 )
 
-// All-in-one Kratos HTTP server replacing Java microservices.
+// All-in-one Kratos HTTP server: API gateway + SPA console.
 func main() {
 	logger := log.With(log.NewStdLogger(os.Stdout), "ts", log.DefaultTimestamp, "caller", log.DefaultCaller)
 	helper := log.NewHelper(logger)
@@ -51,6 +59,22 @@ func main() {
 	(&billing.BillingService{DB: db}).RegisterRoutes(mux)
 	(&channel.ProviderService{DB: db}).RegisterRoutes(mux)
 	dispatch.NewChatService(db).RegisterRoutes(mux)
+	(&mcp.MCPService{DB: db}).RegisterRoutes(mux)
+	(&skill.SkillService{DB: db}).RegisterRoutes(mux)
+	(&prompt.PromptService{DB: db}).RegisterRoutes(mux)
+	(&session.SessionService{DB: db}).RegisterRoutes(mux)
+	(&routing.RoutingService{DB: db}).RegisterRoutes(mux)
+
+	webRoot := env("WEB_ROOT", "/app/web")
+	spa := spaHandler(webRoot)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/v1/") || p == "/healthz" {
+			http.NotFound(w, r)
+			return
+		}
+		spa.ServeHTTP(w, r)
+	})
 
 	var handler http.Handler = mux
 	handler = mw.JWTOptional(jwtMgr)(handler)
@@ -63,12 +87,12 @@ func main() {
 
 	app := kratos.New(
 		kratos.Name("ai-panel-gateway"),
-		kratos.Version("2.0.0"),
+		kratos.Version("2.1.0"),
 		kratos.Logger(logger),
 		kratos.Server(httpSrv),
 	)
 
-	helper.Infof("AI Panel Gateway listening on %s", addr)
+	helper.Infof("AI Panel Gateway listening on %s (web=%s)", addr, webRoot)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if err := app.Run(); err != nil {
@@ -76,6 +100,28 @@ func main() {
 	}
 	<-ctx.Done()
 	fmt.Println("shutting down")
+}
+
+func spaHandler(webRoot string) http.Handler {
+	index := filepath.Join(webRoot, "index.html")
+	fileServer := http.FileServer(http.Dir(webRoot))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		clean := path.Clean(r.URL.Path)
+		if clean == "/" {
+			http.ServeFile(w, r, index)
+			return
+		}
+		full := filepath.Join(webRoot, filepath.FromSlash(clean))
+		if fi, err := os.Stat(full); err == nil && !fi.IsDir() {
+			fileServer.ServeHTTP(w, r)
+			return
+		}
+		if _, err := os.Stat(index); err != nil {
+			http.Error(w, "UI not bundled; set WEB_ROOT or rebuild image with ai-panel-ui dist", http.StatusNotFound)
+			return
+		}
+		http.ServeFile(w, r, index)
+	})
 }
 
 func env(k, def string) string {

@@ -33,16 +33,40 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Dashboard', icon: 'Odometer' },
       },
       {
-        path: 'api-keys',
-        name: 'ApiKeys',
-        component: () => import('@/views/api-keys/Index.vue'),
-        meta: { title: 'API Keys', icon: 'Key' },
-      },
-      {
         path: 'providers',
         name: 'Providers',
         component: () => import('@/views/providers/Index.vue'),
         meta: { title: 'Providers', icon: 'Connection' },
+      },
+      {
+        path: 'mcp',
+        name: 'MCP',
+        component: () => import('@/views/mcp/Index.vue'),
+        meta: { title: 'MCP', icon: 'SetUp' },
+      },
+      {
+        path: 'skills',
+        name: 'Skills',
+        component: () => import('@/views/skills/Index.vue'),
+        meta: { title: 'Skills', icon: 'MagicStick' },
+      },
+      {
+        path: 'prompts',
+        name: 'Prompts',
+        component: () => import('@/views/prompts/Index.vue'),
+        meta: { title: 'Prompts', icon: 'Document' },
+      },
+      {
+        path: 'sessions',
+        name: 'Sessions',
+        component: () => import('@/views/sessions/Index.vue'),
+        meta: { title: 'Sessions', icon: 'ChatLineSquare' },
+      },
+      {
+        path: 'api-keys',
+        name: 'ApiKeys',
+        component: () => import('@/views/api-keys/Index.vue'),
+        meta: { title: 'API Keys', icon: 'Key' },
       },
       {
         path: 'models',
@@ -100,7 +124,6 @@ const router = createRouter({
   routes,
 })
 
-// Navigation guard
 router.beforeEach((to, _from, next) => {
   const userStore = useUserStore()
   const requiresAuth = to.meta.requiresAuth !== false
@@ -109,7 +132,6 @@ router.beforeEach((to, _from, next) => {
   if (requiresAuth && !userStore.isLoggedIn) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
   } else if ((to.name === 'Login' || to.name === 'Register') && userStore.isLoggedIn) {
-    // Check if setup is complete
     const setupComplete = localStorage.getItem('setupComplete')
     if (!setupComplete) {
       next({ name: 'Setup' })
@@ -117,7 +139,6 @@ router.beforeEach((to, _from, next) => {
       next({ name: 'Dashboard' })
     }
   } else if (userStore.isLoggedIn && !isSetupPage && to.name !== 'Login' && to.name !== 'Register') {
-    // Check if first-time user needs setup
     const setupComplete = localStorage.getItem('setupComplete')
     if (!setupComplete && to.name !== 'Setup') {
       next({ name: 'Setup' })

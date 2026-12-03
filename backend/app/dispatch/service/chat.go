@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
@@ -64,8 +65,8 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.ModelNotFound, "Model not found: "+req.Model)
 		return
 	}
-	var provider data.Provider
-	if err := s.DB.Where("provider_code = ? AND deleted = ? AND enabled = ?", model.ProviderCode, false, true).First(&provider).Error; err != nil {
+	provider, mode, err := routing.ResolveProvider(s.DB, model)
+	if err != nil {
 		response.WriteFail(w, 200, bizerr.ModelUnavailable, "Provider unavailable")
 		return
 	}
@@ -79,6 +80,15 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	requestID := uuid.NewString()
+	started := time.Now()
+	defer func() {
+		_ = s.DB.Create(&data.RequestLog{
+			RequestID: requestID, UserID: userID, APIKeyID: keyID, ModelID: req.Model,
+			ProviderCode: provider.ProviderCode, Mode: mode, LatencyMs: time.Since(started).Milliseconds(),
+			CreatedAt: time.Now(),
+		}).Error
+	}()
+
 	if upstreamKey == "" {
 		resp := map[string]interface{}{
 			"id": "chatcmpl-" + requestID[:8], "object": "chat.completion",
@@ -87,7 +97,7 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 				"index": 0,
 				"message": map[string]interface{}{
 					"role": "assistant",
-					"content": fmt.Sprintf("[ai-panel] Routed %s via %s (no upstream key — demo response).", req.Model, provider.ProviderCode),
+					"content": fmt.Sprintf("[ai-panel] mode=%s routed %s via %s (no upstream key — demo response).", mode, req.Model, provider.ProviderCode),
 				},
 				"finish_reason": "stop",
 			}},

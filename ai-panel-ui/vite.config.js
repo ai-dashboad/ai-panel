@@ -26,14 +26,12 @@ export default defineConfig({
         port: 5173,
         strictPort: true,
         proxy: {
-            // Channel service API (providers configuration)
-            '/api/v1/providers': {
-                target: 'http://localhost:8086',
+            // Kratos Go apiserver (replaces Java + Workers)
+            '^/api/': {
+                target: 'http://localhost:8080',
                 changeOrigin: true,
             },
-            // Only proxy requests that start with /api/ (with trailing slash)
-            // This prevents matching routes like /api-keys
-            '^/api/': {
+            '^/v1/': {
                 target: 'http://localhost:8080',
                 changeOrigin: true,
             },
@@ -46,7 +44,7 @@ export default defineConfig({
             output: {
                 manualChunks: {
                     'element-plus': ['element-plus'],
-                    'echarts': ['echarts'],
+                    echarts: ['echarts'],
                 },
             },
         },

@@ -1,21 +1,30 @@
 <template>
   <el-container class="layout-container">
-    <el-aside :width="isCollapsed ? '64px' : '220px'" class="sidebar">
-      <div class="logo">
-        <img src="@/assets/logo.svg" alt="Logo" v-if="!isCollapsed" />
-        <span v-if="!isCollapsed">AI Panel</span>
+    <el-aside :width="isCollapsed ? '72px' : '248px'" class="sidebar">
+      <div class="logo" :class="{ collapsed: isCollapsed }">
+        <div class="mark">AI</div>
+        <div v-if="!isCollapsed" class="brand">
+          <strong>AI Panel</strong>
+          <span>Gateway Console</span>
+        </div>
       </div>
-      <el-menu
-        :default-active="currentRoute"
-        :collapse="isCollapsed"
-        router
-        class="sidebar-menu"
-      >
-        <el-menu-item v-for="item in menuItems" :key="item.path" :index="item.path">
-          <el-icon><component :is="item.icon" /></el-icon>
-          <template #title>{{ item.title }}</template>
-        </el-menu-item>
-      </el-menu>
+
+      <nav class="nav">
+        <template v-for="section in sections" :key="section.label">
+          <div v-if="!isCollapsed" class="section-label">{{ section.label }}</div>
+          <button
+            v-for="item in section.items"
+            :key="item.path"
+            class="nav-item"
+            :class="{ active: isActive(item.path) }"
+            @click="router.push(item.path)"
+            :title="item.title"
+          >
+            <el-icon><component :is="item.icon" /></el-icon>
+            <span v-if="!isCollapsed">{{ item.title }}</span>
+          </button>
+        </template>
+      </nav>
     </el-aside>
 
     <el-container>
@@ -25,12 +34,16 @@
             <Expand v-if="isCollapsed" />
             <Fold v-else />
           </el-icon>
-          <el-breadcrumb separator="/">
-            <el-breadcrumb-item :to="{ path: '/' }">Home</el-breadcrumb-item>
-            <el-breadcrumb-item>{{ currentTitle }}</el-breadcrumb-item>
-          </el-breadcrumb>
+          <div class="crumb">
+            <span class="muted">Console</span>
+            <span class="sep">/</span>
+            <span>{{ currentTitle }}</span>
+          </div>
         </div>
         <div class="header-right">
+          <el-tag effect="plain" class="mode-chip" @click="router.push('/providers')">
+            Mode · {{ routingMode }}
+          </el-tag>
           <el-dropdown trigger="click">
             <div class="user-info">
               <el-avatar :size="32">{{ userInitial }}</el-avatar>
@@ -63,9 +76,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/modules/user'
+import { routingApi } from '@/api/routing'
 import { ElMessageBox } from 'element-plus'
 
 const route = useRoute()
@@ -73,29 +87,52 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const isCollapsed = ref(false)
+const routingMode = ref('direct')
 
-const menuItems = [
-  { path: '/dashboard', title: 'Dashboard', icon: 'Odometer' },
-  { path: '/api-keys', title: 'API Keys', icon: 'Key' },
-  { path: '/providers', title: 'Providers', icon: 'Connection' },
-  { path: '/models', title: 'Models', icon: 'Cpu' },
-  { path: '/usage', title: 'Usage & Billing', icon: 'DataLine' },
-  { path: '/subscription-requests', title: 'Subscription Requests', icon: 'Tickets' },
-  { path: '/delivery/platforms', title: 'Platforms', icon: 'Shop' },
-  { path: '/delivery/skus', title: 'Product SKUs', icon: 'Goods' },
-  { path: '/delivery/orders', title: 'Orders', icon: 'List' },
-  { path: '/settings', title: 'Settings', icon: 'Setting' },
+const sections = [
+  {
+    label: 'Apps / Connect',
+    items: [
+      { path: '/dashboard', title: 'Dashboard', icon: 'Odometer' },
+      { path: '/providers', title: 'Providers', icon: 'Connection' },
+    ],
+  },
+  {
+    label: 'Global',
+    items: [
+      { path: '/mcp', title: 'MCP', icon: 'SetUp' },
+      { path: '/skills', title: 'Skills', icon: 'MagicStick' },
+      { path: '/prompts', title: 'Prompts', icon: 'Document' },
+      { path: '/sessions', title: 'Sessions', icon: 'ChatLineSquare' },
+      { path: '/usage', title: 'Usage', icon: 'DataLine' },
+      { path: '/settings', title: 'Accounts', icon: 'User' },
+    ],
+  },
+  {
+    label: 'Ops',
+    items: [
+      { path: '/models', title: 'Models', icon: 'Cpu' },
+      { path: '/api-keys', title: 'API Keys', icon: 'Key' },
+      { path: '/subscription-requests', title: 'Subscription', icon: 'Tickets' },
+      { path: '/delivery/orders', title: 'Delivery', icon: 'List' },
+      { path: '/settings', title: 'Settings', icon: 'Setting' },
+    ],
+  },
 ]
 
-const currentRoute = computed(() => route.path)
+const flatItems = sections.flatMap((s) => s.items)
+
 const currentTitle = computed(() => {
-  const item = menuItems.find(m => route.path.startsWith(m.path))
-  return item?.title || ''
+  const hit = flatItems.find((m) => route.path === m.path || route.path.startsWith(m.path + '/'))
+  return hit?.title || (route.meta.title as string) || ''
 })
 
-const userInitial = computed(() => {
-  return userStore.userInfo?.username?.charAt(0).toUpperCase() || 'U'
-})
+const userInitial = computed(() => userStore.userInfo?.username?.charAt(0).toUpperCase() || 'U')
+
+function isActive(path: string) {
+  if (path === '/settings') return route.path === '/settings'
+  return route.path === path || route.path.startsWith(path + '/')
+}
 
 async function handleLogout() {
   try {
@@ -107,56 +144,118 @@ async function handleLogout() {
     await userStore.logout()
     router.push('/login')
   } catch {
-    // Cancelled
+    // cancelled
   }
 }
+
+onMounted(async () => {
+  try {
+    const res = await routingApi.getMode()
+    routingMode.value = res.data?.mode || 'direct'
+  } catch {
+    routingMode.value = 'direct'
+  }
+})
 </script>
 
 <style scoped lang="scss">
 .layout-container {
   height: 100vh;
+  background: var(--ap-bg);
 }
 
 .sidebar {
-  background-color: #1e293b;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(249, 115, 22, 0.18), transparent 55%),
+    linear-gradient(180deg, #1a1512 0%, #12100e 100%);
   color: #fff;
-  transition: width 0.3s;
+  transition: width 0.25s ease;
   overflow: hidden;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+}
 
-  .logo {
-    height: 60px;
-    display: flex;
-    align-items: center;
+.logo {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+  &.collapsed {
     justify-content: center;
-    gap: 10px;
-    font-size: 20px;
-    font-weight: 700;
-    color: #fff;
-    border-bottom: 1px solid #334155;
-
-    img {
-      width: 32px;
-      height: 32px;
-    }
+    padding: 0;
   }
 
-  .sidebar-menu {
-    border-right: none;
-    background-color: transparent;
+  .mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-family: var(--ap-font-display);
+    letter-spacing: -0.04em;
+  }
 
-    :deep(.el-menu-item) {
-      color: #94a3b8;
+  .brand {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
 
-      &:hover {
-        background-color: #334155;
-        color: #fff;
-      }
-
-      &.is-active {
-        background-color: #3b82f6;
-        color: #fff;
-      }
+    strong {
+      font-family: var(--ap-font-display);
+      font-size: 16px;
     }
+
+    span {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+  }
+}
+
+.nav {
+  padding: 12px 10px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.section-label {
+  margin: 14px 10px 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.nav-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-bottom: 2px;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+  }
+
+  &.active {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.95), rgba(234, 88, 12, 0.9));
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.28);
   }
 }
 
@@ -164,60 +263,85 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  background: color-mix(in srgb, var(--ap-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--ap-border);
   padding: 0 20px;
+  height: 64px;
 
-  .header-left {
+  .header-left,
+  .header-right {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
+  }
 
-    .collapse-btn {
-      font-size: 20px;
-      cursor: pointer;
-      color: #64748b;
+  .collapse-btn {
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--ap-muted);
 
-      &:hover {
-        color: #3b82f6;
-      }
+    &:hover {
+      color: var(--ap-accent);
     }
   }
 
-  .header-right {
-    .user-info {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      padding: 4px 8px;
-      border-radius: 8px;
+  .crumb {
+    font-size: 14px;
+    color: var(--ap-text);
 
-      &:hover {
-        background-color: #f1f5f9;
-      }
+    .muted {
+      color: var(--ap-muted);
+    }
 
-      .username {
-        font-weight: 500;
-        color: #1f2937;
-      }
+    .sep {
+      margin: 0 6px;
+      color: var(--ap-border-strong);
+    }
+  }
+
+  .mode-chip {
+    cursor: pointer;
+    border-color: color-mix(in srgb, var(--ap-accent) 35%, var(--ap-border));
+    color: var(--ap-accent-ink);
+    text-transform: capitalize;
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 10px;
+
+    &:hover {
+      background: var(--ap-surface-2);
+    }
+
+    .username {
+      font-weight: 500;
+      color: var(--ap-text);
     }
   }
 }
 
 .main-content {
-  background-color: #f5f7fa;
-  padding: 20px;
+  background:
+    radial-gradient(900px 420px at 100% -10%, rgba(249, 115, 22, 0.08), transparent 60%),
+    var(--ap-bg);
+  padding: 22px;
   overflow-y: auto;
 }
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+  transform: translateY(4px);
 }
 </style>

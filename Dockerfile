@@ -1,4 +1,12 @@
-# Coolify / production image: standalone AI Gateway
+# Multi-stage: Vue console + Go gateway (SPA served from /app/web)
+
+FROM node:22-alpine AS ui
+WORKDIR /ui
+COPY ai-panel-ui/package.json ai-panel-ui/package-lock.json* ./
+RUN npm ci
+COPY ai-panel-ui/ ./
+RUN npm run build
+
 FROM golang:1.26-alpine AS build
 WORKDIR /src
 RUN apk add --no-cache git build-base
@@ -11,8 +19,10 @@ FROM alpine:3.21
 RUN apk add --no-cache ca-certificates sqlite-libs wget
 WORKDIR /app
 COPY --from=build /out/gateway /app/gateway
+COPY --from=ui /ui/dist /app/web
 COPY backend/configs /app/configs
 ENV HTTP_ADDR=:8080
+ENV WEB_ROOT=/app/web
 ENV DATABASE_DRIVER=sqlite
 ENV DATABASE_DSN=file:/data/ai_panel.db?cache=shared&_fk=1
 ENV JWT_SECRET=change-me-in-coolify

@@ -2,7 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
-// Global styles
+:root {
+  --ap-accent: #ea580c;
+  --ap-accent-ink: #c2410c;
+  --ap-accent-soft: #fff7ed;
+  --ap-bg: #f6f1eb;
+  --ap-surface: #fffdfb;
+  --ap-surface-2: #f3ebe3;
+  --ap-border: #eadfd4;
+  --ap-border-strong: #d6c4b4;
+  --ap-text: #1c1410;
+  --ap-muted: #7a6a5c;
+  --ap-font-display: 'Sora', 'Avenir Next', 'Segoe UI', sans-serif;
+  --ap-font-body: 'Manrope', 'Avenir Next', 'Segoe UI', sans-serif;
+  --ap-font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+
+  --el-color-primary: #ea580c;
+  --el-color-primary-light-3: #f97316;
+  --el-color-primary-light-5: #fb923c;
+  --el-color-primary-light-7: #fdba74;
+  --el-color-primary-light-8: #ffedd5;
+  --el-color-primary-light-9: #fff7ed;
+  --el-color-primary-dark-2: #c2410c;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -10,26 +33,31 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--ap-font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #f5f7fa;
+  background-color: var(--ap-bg);
+  color: var(--ap-text);
 }
 
-// Element Plus overrides
+h1,
+h2,
+h3 {
+  font-family: var(--ap-font-display);
+}
+
 .el-button--primary {
-  --el-button-bg-color: #3b82f6;
-  --el-button-border-color: #3b82f6;
-  --el-button-hover-bg-color: #2563eb;
-  --el-button-hover-border-color: #2563eb;
+  --el-button-bg-color: var(--ap-accent);
+  --el-button-border-color: var(--ap-accent);
+  --el-button-hover-bg-color: #c2410c;
+  --el-button-hover-border-color: #c2410c;
 }
 
-// Layout styles
 .page-container {
   padding: 20px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+  background-color: var(--ap-surface);
+  border-radius: 12px;
+  border: 1px solid var(--ap-border);
 }
 
 .page-header {
@@ -40,21 +68,21 @@ body {
 
   h1 {
     font-size: 24px;
-    font-weight: 600;
-    color: #1f2937;
+    font-weight: 700;
+    color: var(--ap-text);
   }
 }
 
-// Card styles
 .stat-card {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  border-radius: 14px;
   padding: 20px;
   color: #fff;
 
   .stat-value {
     font-size: 32px;
     font-weight: 700;
+    font-family: var(--ap-font-display);
   }
 
   .stat-label {
@@ -63,26 +91,23 @@ body {
   }
 }
 
-// Table styles
 .el-table {
   .el-table__header th {
-    background-color: #f8fafc;
-    color: #475569;
+    background-color: var(--ap-surface-2);
+    color: var(--ap-muted);
     font-weight: 600;
   }
 }
 
-// API Key display
 .api-key-display {
-  font-family: 'Fira Code', 'Monaco', monospace;
-  background-color: #1e293b;
-  color: #10b981;
+  font-family: var(--ap-font-mono);
+  background-color: #1a1512;
+  color: #fb923c;
   padding: 8px 12px;
   border-radius: 6px;
   font-size: 13px;
 }
 
-// Status badges
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -102,7 +127,7 @@ body {
   }
 
   &.pending {
-    background-color: #fef3c7;
-    color: #d97706;
+    background-color: #ffedd5;
+    color: #c2410c;
   }
 }

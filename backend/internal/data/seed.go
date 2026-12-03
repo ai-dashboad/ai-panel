@@ -104,6 +104,53 @@ func SeedIfEmpty(db *gorm.DB) error {
 		}
 		_ = db.Create(&members).Error
 	}
+
+	var rc RoutingConfig
+	if err := db.First(&rc, 1).Error; err != nil {
+		_ = db.Create(&RoutingConfig{
+			ID: 1, Mode: "direct", DefaultProvider: "openai", DefaultGroupCode: "openai-main",
+			FailoverJSON: `["openai","anthropic","deepseek"]`, UpdatedAt: time.Now(),
+		}).Error
+	}
+
+	db.Model(&MCPServer{}).Count(&n)
+	if n == 0 {
+		now := time.Now()
+		_ = db.Create(&[]MCPServer{
+			{Name: "filesystem", Transport: "stdio", Command: "npx", ArgsJSON: `["-y","@modelcontextprotocol/server-filesystem","/tmp"]`, Description: "Local filesystem MCP", Enabled: true, CreatedAt: now, UpdatedAt: now},
+			{Name: "fetch", Transport: "stdio", Command: "uvx", ArgsJSON: `["mcp-server-fetch"]`, Description: "HTTP fetch MCP", Enabled: false, CreatedAt: now, UpdatedAt: now},
+		}).Error
+	}
+
+	db.Model(&Skill{}).Count(&n)
+	if n == 0 {
+		now := time.Now()
+		_ = db.Create(&[]Skill{
+			{Name: "code-review", Content: "Review diffs for bugs, security, and clarity. Prefer actionable comments.", TagsJSON: `["code","review"]`, Enabled: true, CreatedAt: now, UpdatedAt: now},
+			{Name: "api-design", Content: "Design REST APIs with clear resources, status codes, and versioning.", TagsJSON: `["api"]`, Enabled: true, CreatedAt: now, UpdatedAt: now},
+		}).Error
+	}
+
+	db.Model(&Prompt{}).Count(&n)
+	if n == 0 {
+		now := time.Now()
+		_ = db.Create(&[]Prompt{
+			{Name: "system-default", Body: "You are a helpful assistant for the AI Panel gateway console.", VariablesJSON: `[]`, ToolScope: "all", Enabled: true, CreatedAt: now, UpdatedAt: now},
+			{Name: "reseller-pitch", Body: "Explain model group {{group}} pricing with multiplier {{multiplier}} to an enterprise buyer.", VariablesJSON: `["group","multiplier"]`, ToolScope: "all", Enabled: true, CreatedAt: now, UpdatedAt: now},
+		}).Error
+	}
+
+	db.Model(&Session{}).Count(&n)
+	if n == 0 {
+		now := time.Now()
+		sess := Session{Title: "Welcome session", Source: "manual", ModelID: "gpt-4o", MetaJSON: `{}`, CreatedAt: now, UpdatedAt: now}
+		if err := db.Create(&sess).Error; err == nil {
+			_ = db.Create(&[]SessionTurn{
+				{SessionID: sess.ID, Role: "user", Content: "List available providers.", Seq: 1, CreatedAt: now},
+				{SessionID: sess.ID, Role: "assistant", Content: "Providers are managed under Providers with Direct / Routing / Aggregation modes.", Seq: 2, CreatedAt: now},
+			}).Error
+		}
+	}
 	return nil
 }
 
