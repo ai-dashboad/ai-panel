@@ -30,8 +30,9 @@ func SeedIfEmpty(db *gorm.DB) error {
 		_ = db.Create(&emp).Error
 		db.Create(&BillingAccount{UserID: emp.ID, Balance: 50, TotalGranted: 50, Currency: "USD", UpdatedAt: time.Now()})
 	} else {
-		// Backfill role for existing admin
-		db.Model(&User{}).Where("username = ? AND (role = '' OR role IS NULL)", "admin").Update("role", "admin")
+		// Existing DBs: AutoMigrate may have filled role=employee via column default.
+		// Always force known admin usernames back to admin.
+		db.Model(&User{}).Where("username IN ?", []string{"admin", "root"}).Update("role", "admin")
 		db.Model(&User{}).Where("role = '' OR role IS NULL").Update("role", "employee")
 	}
 
