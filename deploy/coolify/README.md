@@ -43,3 +43,19 @@ DATABASE_DSN=user:pass@tcp(mysql:3306)/ai_panel?charset=utf8mb4&parseTime=True&l
 ## Git source
 
 Repo: `git@github.com:ai-dashboad/ai-panel.git` (or GitLab mirror if Coolify uses GitLab SSO).
+
+## Why “push 了但线上没变”
+
+Coolify **不会**仅仅因为 `git push` 就换容器，除非应用开了自动部署：
+
+1. Application → **Source** → 确认 Branch = `main`，Webhook / Auto Deploy = **on**
+2. 或在 Coolify UI 点 **Redeploy**（Force rebuild）
+3. 部署日志里应看到拉到最新 commit（例如 `be56766`），并重新 `docker build`
+
+`ai.dtok.io` 仍返回旧 API（无 `/api/v1/recharge`）= **跑的还是旧镜像**，不是代码没进 Git。
+
+## Build notes
+
+- Root `Dockerfile` is multi-stage: `npm ci` + `go build`（CGO）— 冷构建通常数分钟
+- `.dockerignore` 排除 `node_modules` / promo / docs，避免把无关大目录打进 build context
+- 持久卷 `/data` 会保留 SQLite；新版本启动时 `EnsureCatalog` 会 upsert 模型，一般不必清库
