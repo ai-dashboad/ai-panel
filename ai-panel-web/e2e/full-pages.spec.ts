@@ -56,13 +56,15 @@ test.describe('full console pages', () => {
 
   test('api key create flow', async ({ page }) => {
     await page.goto('/api-keys')
-    const createBtn = page.getByRole('button', { name: /create|new|add/i }).first()
+    const createBtn = page.getByRole('button', { name: /新建 Key|create|new|add/i }).first()
     await expect(createBtn).toBeVisible({ timeout: 15_000 })
     await createBtn.click()
-    const nameInput = page.getByLabel(/name/i).first()
+    const nameInput = page.getByLabel(/名称|name/i).first()
     await nameInput.fill(`e2e-${Date.now()}`)
-    await page.getByRole('button', { name: /ok|create|submit|confirm/i }).last().click()
-    await expect(page.locator('body')).toContainText(/sk-|copied|created|success/i, { timeout: 15_000 })
+    await page.getByRole('button', { name: /创建|ok|create|submit|confirm/i }).last().click()
+    await expect(page.locator('body')).toContainText(/sk-|复制|Created|created|success|已复制/i, {
+      timeout: 15_000,
+    })
   })
 
   test('models show peak pricing tags when present', async ({ page }) => {

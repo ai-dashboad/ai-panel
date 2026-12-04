@@ -10,10 +10,14 @@ test.describe('console smoke', () => {
     test.skip(!process.env.E2E_API, 'Set E2E_API=1 with backend on :8080 for full smoke')
 
     await page.goto('/login')
-    await page.getByLabel(/username|email|用户/i).first().fill('admin')
-    await page.getByLabel(/password|密码/i).fill('password123')
-    await page.getByRole('button', { name: /sign in|login|登录/i }).click()
-    await page.waitForURL(/\/(dashboard|models)/, { timeout: 15_000 })
+    await page.getByLabel(/username or email/i).fill('admin')
+    await page.getByLabel(/^password$/i).fill('password123')
+    await page.getByRole('button', { name: /sign in/i }).click()
+    await page.waitForURL(/\/(setup|dashboard)/, { timeout: 20_000 })
+    if (page.url().includes('/setup')) {
+      await page.getByRole('button', { name: /enter console/i }).click()
+      await page.waitForURL(/\/dashboard/, { timeout: 10_000 })
+    }
 
     await page.goto('/models')
     await expect(page.locator('body')).toContainText(/model|模型|GPT|Claude/i, { timeout: 15_000 })

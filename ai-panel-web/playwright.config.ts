@@ -17,9 +17,9 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: 'npx vite --host 127.0.0.1 --port 5173',
+        command: 'npx vite --host 127.0.0.1 --port 5173 --strictPort',
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: true,
         timeout: 60_000,
       },
 })

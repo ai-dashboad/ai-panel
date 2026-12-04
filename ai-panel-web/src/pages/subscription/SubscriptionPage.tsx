@@ -14,6 +14,9 @@ export default function SubscriptionPage() {
     try {
       const res = await subscriptionRequestApi.listAll()
       setRows(res.data || [])
+    } catch {
+      setRows([])
+      message.warning('Subscription API unavailable')
     } finally {
       setLoading(false)
     }
