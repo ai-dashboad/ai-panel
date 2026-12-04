@@ -1,0 +1,167 @@
+// Shared styles for resource management pages
+
+.resource-page {
+  max-width: 980px;
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  }
+
+  .card-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 160px;
+  }
+
+  .resource-card {
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    transition: border-color 0.15s, transform 0.15s;
+
+    &:hover {
+      border-color: rgba(251, 146, 60, 0.4);
+      transform: translateY(-1px);
+    }
+
+    &.off {
+      opacity: 0.6;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+
+      h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        font-weight: 700;
+      }
+    }
+
+    .desc {
+      margin: 0 0 10px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .mono {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      background: #1a1512;
+      color: #fb923c;
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: block;
+      margin: 10px 0;
+      word-break: break-all;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+  }
+
+  .split-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    min-height: 500px;
+
+    .list-pane {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 8px;
+      max-height: 70vh;
+      overflow-y: auto;
+
+      .list-item {
+        padding: 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.15s;
+        margin-bottom: 4px;
+
+        h4 {
+          margin: 0 0 4px;
+          font-size: 14px;
+          font-weight: 600;
+        }
+
+        .meta {
+          font-size: 12px;
+          color: #64748b;
+        }
+
+        &:hover {
+          background: #f9fafb;
+        }
+
+        &.active {
+          background: #fff7ed;
+          border: 1px solid #fdba74;
+        }
+      }
+    }
+
+    .detail-pane {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      max-height: 70vh;
+      overflow-y: auto;
+
+      .turn {
+        padding: 12px;
+        margin-bottom: 12px;
+        border-radius: 8px;
+        background: #f9fafb;
+
+        .role {
+          font-size: 12px;
+          font-weight: 600;
+          color: #fb923c;
+          margin-bottom: 6px;
+          text-transform: uppercase;
+        }
+
+        .content {
+          font-size: 14px;
+          line-height: 1.6;
+          white-space: pre-wrap;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    .split-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+}

@@ -1,135 +1,807 @@
 import { useEffect, useState } from 'react'
-import { Button, Form, Input, InputNumber, Modal, Space, Switch, Table, Tag, message } from 'antd'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { providerApi } from '@/api/provider'
-import type { Provider } from '@/types/provider'
+import {
+  Button,
+  Card,
+  Col,
+  Drawer,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Row,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Tooltip,
+  message,
+} from 'antd'
+import {
+  DeleteOutlined,
+  EditOutlined,
+  KeyOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  CloseOutlined,
+} from '@ant-design/icons'
+import { providerApi, type ProviderPreset } from '@/api/provider'
+import { routingApi, type RoutingMode } from '@/api/routing'
+import type { Provider, ProviderApiKey, CreateProviderRequest, CreateProviderApiKeyRequest } from '@/types/provider'
+import './ProvidersPage.scss'
 
-type ProviderRow = Provider & {
-  providerCode?: string
-  providerName?: string
-  protocol?: string
+interface RoutingConfig {
+  mode: RoutingMode
+  defaultProvider: string
+  defaultGroupCode: string
+  failover: string[]
+}
+
+const MODES = [
+  { value: 'direct' as const, label: 'Direct', desc: 'Model → its provider' },
+  { value: 'routing' as const, label: 'Routing', desc: 'Failover chain' },
+  { value: 'aggregation' as const, label: 'Aggregation', desc: 'Model groups' },
+]
+
+const PROVIDER_INITIALS: Record<string, string> = {
+  openai: 'O',
+  anthropic: 'A',
+  deepseek: 'D',
+  moonshot: 'M',
+  google: 'G',
+}
+
+const PROVIDER_COLORS: Record<string, string> = {
+  openai: 'linear-gradient(135deg, #10a37f 0%, #0d8a6c 100%)',
+  anthropic: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+  deepseek: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+  moonshot: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+  google: 'linear-gradient(135deg, #ea4335 0%, #d93025 100%)',
 }
 
 export default function ProvidersPage() {
-  const [rows, setRows] = useState<ProviderRow[]>([])
-  const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState(false)
-  const [form] = Form.useForm()
+  const [providers, setProviders] = useState<Provider[]>([])
+  const [apiKeys, setApiKeys] = useState<ProviderApiKey[]>([])
+  const [presets, setPresets] = useState<ProviderPreset[]>([])
+  const [routing, setRouting] = useState<RoutingConfig>({
+    mode: 'direct',
+    defaultProvider: 'openai',
+    defaultGroupCode: 'openai-main',
+    failover: [],
+  })
 
-  const load = async () => {
+  const [loading, setLoading] = useState(false)
+  const [keysLoading, setKeysLoading] = useState(false)
+  const [reloading, setReloading] = useState(false)
+  const [discovering, setDiscovering] = useState('')
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null)
+
+  const [keyModalOpen, setKeyModalOpen] = useState(false)
+  const [editingKey, setEditingKey] = useState<ProviderApiKey | null>(null)
+  const [keyForm] = Form.useForm()
+
+  const [providerModalOpen, setProviderModalOpen] = useState(false)
+  const [editingProvider, setEditingProvider] = useState<Provider | null>(null)
+  const [providerForm] = Form.useForm()
+  const [savingProvider, setSavingProvider] = useState(false)
+
+  const [presetDrawerOpen, setPresetDrawerOpen] = useState(false)
+  const [presetForm] = Form.useForm()
+  const [discoveredModels, setDiscoveredModels] = useState<string[]>([])
+
+  const loadProviders = async () => {
     setLoading(true)
     try {
       const res = await providerApi.listProviders()
-      setRows((res.data || []) as ProviderRow[])
+      setProviders(res.data || [])
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to load providers')
     } finally {
       setLoading(false)
     }
   }
 
+  const loadApiKeys = async () => {
+    setKeysLoading(true)
+    try {
+      const res = await providerApi.listApiKeys()
+      setApiKeys(res.data || [])
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to load API keys')
+    } finally {
+      setKeysLoading(false)
+    }
+  }
+
+  const loadRouting = async () => {
+    try {
+      const res = await routingApi.getMode()
+      setRouting({
+        mode: res.data.mode || 'direct',
+        defaultProvider: res.data.defaultProvider || 'openai',
+        defaultGroupCode: res.data.defaultGroupCode || 'openai-main',
+        failover: res.data.failover || [],
+      })
+    } catch {
+      // keep defaults
+    }
+  }
+
   useEffect(() => {
-    load()
+    loadProviders()
+    loadApiKeys()
+    loadRouting()
   }, [])
 
-  return (
-    <div>
-      <Space style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>
-          Add provider
-        </Button>
-        <Button icon={<ReloadOutlined />} onClick={load} />
-      </Space>
-      <Table
-        rowKey="id"
-        loading={loading}
-        dataSource={rows}
-        columns={[
-          {
-            title: 'Code',
-            render: (_, r) => r.providerCode || r.type,
-          },
-          {
-            title: 'Name',
-            render: (_, r) => r.providerName || r.name,
-          },
-          { title: 'Base URL', dataIndex: 'baseUrl', ellipsis: true },
-          {
-            title: 'Protocol',
-            render: (_, r) => r.protocol || 'openai',
-          },
-          {
-            title: 'Enabled',
-            dataIndex: 'enabled',
-            render: (v: boolean) => <Tag color={v ? 'success' : 'default'}>{v ? 'On' : 'Off'}</Tag>,
-          },
-          {
-            title: 'Actions',
-            render: (_, row) => (
-              <Button
-                danger
-                size="small"
-                onClick={() => {
-                  Modal.confirm({
-                    title: `Delete ${row.providerCode || row.name}?`,
-                    onOk: async () => {
-                      await providerApi.deleteProvider(row.id)
-                      message.success('Deleted')
-                      load()
-                    },
-                  })
-                }}
-              >
-                Delete
-              </Button>
-            ),
-          },
-        ]}
-      />
+  const handleSetMode = async (mode: RoutingMode) => {
+    try {
+      const res = await routingApi.setMode({ ...routing, mode })
+      setRouting({
+        mode: res.data.mode,
+        defaultProvider: res.data.defaultProvider,
+        defaultGroupCode: res.data.defaultGroupCode,
+        failover: res.data.failover || [],
+      })
+      message.success(`Routing mode: ${mode}`)
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to update routing mode')
+    }
+  }
 
+  const handleSaveRouting = async (key: keyof RoutingConfig, value: any) => {
+    try {
+      const updated = { ...routing, [key]: value }
+      const res = await routingApi.setMode(updated)
+      setRouting({
+        mode: res.data.mode,
+        defaultProvider: res.data.defaultProvider,
+        defaultGroupCode: res.data.defaultGroupCode,
+        failover: res.data.failover || [],
+      })
+      message.success('Routing updated')
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to update routing')
+    }
+  }
+
+  const handleReload = async () => {
+    setReloading(true)
+    try {
+      await providerApi.reloadKeyPool()
+      message.success('Key pool reloaded')
+      await loadApiKeys()
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to reload key pool')
+    } finally {
+      setReloading(false)
+    }
+  }
+
+  const handleToggleProvider = async (provider: Provider) => {
+    try {
+      await providerApi.updateProvider(provider.id, {
+        name: provider.name,
+        type: provider.type,
+        enabled: provider.enabled,
+      })
+      message.success(`Provider ${provider.enabled ? 'enabled' : 'disabled'}`)
+      await loadProviders()
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to update provider')
+      await loadProviders() // Revert
+    }
+  }
+
+  const handleEditProvider = (provider: Provider) => {
+    setEditingProvider(provider)
+    providerForm.setFieldsValue({
+      name: provider.name,
+      type: provider.type,
+      baseUrl: provider.baseUrl || '',
+      priority: provider.priority,
+      timeoutSeconds: provider.timeoutSeconds,
+      retryCount: provider.retryCount,
+      description: provider.description || '',
+    })
+    setProviderModalOpen(true)
+  }
+
+  const handleSaveProvider = async () => {
+    if (!editingProvider) return
+    try {
+      const values = await providerForm.validateFields()
+      setSavingProvider(true)
+      await providerApi.updateProvider(editingProvider.id, values as CreateProviderRequest)
+      message.success('Provider updated')
+      setProviderModalOpen(false)
+      await loadProviders()
+    } catch (err: any) {
+      if (err?.errorFields) return // validation error
+      message.error(err?.message || 'Failed to update provider')
+    } finally {
+      setSavingProvider(false)
+    }
+  }
+
+  const handleDiscoverModels = async (provider: Provider) => {
+    setDiscovering(provider.type)
+    try {
+      const res = await providerApi.discoverModels(provider.type)
+      message.success(`${provider.name}: ${res.data.models?.length || 0} models from ${res.data.source}`)
+      await loadProviders()
+    } catch (err: any) {
+      message.error(err?.message || 'Discover failed')
+    } finally {
+      setDiscovering('')
+    }
+  }
+
+  const handleViewKeys = (provider: Provider) => {
+    setSelectedProvider(provider)
+  }
+
+  const handleAddKey = () => {
+    setEditingKey(null)
+    keyForm.resetFields()
+    keyForm.setFieldsValue({
+      providerId: selectedProvider?.id || undefined,
+      enabled: true,
+      weight: 100,
+    })
+    setKeyModalOpen(true)
+  }
+
+  const handleEditKey = (key: ProviderApiKey) => {
+    setEditingKey(key)
+    keyForm.setFieldsValue({
+      providerId: key.providerId,
+      keyName: key.keyName,
+      apiKey: '', // Don't show existing key
+      enabled: key.enabled,
+      weight: key.weight,
+      rateLimitPerMinute: key.rateLimitPerMinute,
+      dailyQuota: key.dailyQuota,
+    })
+    setKeyModalOpen(true)
+  }
+
+  const handleSaveKey = async () => {
+    try {
+      const values = await keyForm.validateFields()
+      const data: any = {
+        providerId: values.providerId,
+        keyName: values.keyName,
+        enabled: values.enabled,
+        weight: values.weight,
+      }
+      if (values.apiKey) data.apiKey = values.apiKey
+      if (values.rateLimitPerMinute) data.rateLimitPerMinute = values.rateLimitPerMinute
+      if (values.dailyQuota) data.dailyQuota = values.dailyQuota
+
+      if (editingKey) {
+        await providerApi.updateApiKey(editingKey.id, data)
+        message.success('API Key updated')
+      } else {
+        await providerApi.createApiKey(data as CreateProviderApiKeyRequest)
+        message.success('API Key added')
+      }
+      setKeyModalOpen(false)
+      await loadApiKeys()
+    } catch (err: any) {
+      if (err?.errorFields) return // validation error
+      message.error(err?.message || 'Failed to save API key')
+    }
+  }
+
+  const handleResetKey = async (key: ProviderApiKey) => {
+    try {
+      await providerApi.resetApiKeyStatus(key.id)
+      message.success('Key status reset')
+      await loadApiKeys()
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to reset key status')
+    }
+  }
+
+  const handleDeleteKey = async (key: ProviderApiKey) => {
+    Modal.confirm({
+      title: 'Delete API Key',
+      content: `Are you sure you want to delete "${key.keyName}"? This action cannot be undone.`,
+      okText: 'Delete',
+      okType: 'danger',
+      onOk: async () => {
+        try {
+          await providerApi.deleteApiKey(key.id)
+          message.success('API Key deleted')
+          await loadApiKeys()
+        } catch (err: any) {
+          message.error(err?.message || 'Failed to delete key')
+        }
+      },
+    })
+  }
+
+  const handleOpenPresetDrawer = async () => {
+    setPresetDrawerOpen(true)
+    setDiscoveredModels([])
+    if (!presets.length) {
+      try {
+        const res = await providerApi.listPresets()
+        setPresets(res.data || [])
+      } catch (err: any) {
+        message.error('Failed to load presets')
+      }
+    }
+  }
+
+  const handlePresetSelect = (code: string) => {
+    const preset = presets.find((p) => p.code === code)
+    if (!preset) return
+    presetForm.setFieldsValue({
+      code: preset.code,
+      name: preset.name,
+      baseUrl: preset.baseUrl,
+      protocol: preset.protocol,
+    })
+    setDiscoveredModels(preset.defaultModels || [])
+  }
+
+  const handleDiscoverPreset = async () => {
+    const code = presetForm.getFieldValue('code')
+    const apiKey = presetForm.getFieldValue('apiKey')
+    if (!code) return
+
+    setDiscovering(code)
+    try {
+      // Check if provider exists
+      const existing = providers.find((p) => p.type === code)
+      if (!existing) {
+        message.info('Create the provider first, or use default models from preset')
+        const preset = presets.find((p) => p.code === code)
+        setDiscoveredModels(preset?.defaultModels || [])
+        return
+      }
+      const res = await providerApi.discoverModels(code, apiKey || undefined)
+      setDiscoveredModels(res.data.models || [])
+      message.success(`Found ${res.data.models?.length || 0} models`)
+    } catch (err: any) {
+      message.error(err?.message || 'Discover failed')
+    } finally {
+      setDiscovering('')
+    }
+  }
+
+  const handleCreateFromPreset = async () => {
+    try {
+      const values = await presetForm.validateFields()
+      setSavingProvider(true)
+      await providerApi.createProvider({
+        name: values.name,
+        type: values.code,
+        baseUrl: values.baseUrl,
+        apiKey: values.apiKey,
+        protocol: values.protocol,
+      } as CreateProviderRequest)
+
+      if (values.apiKey) {
+        try {
+          const res = await providerApi.discoverModels(values.code, values.apiKey)
+          setDiscoveredModels(res.data.models || [])
+        } catch {
+          // optional
+        }
+      }
+      message.success('Provider created')
+      setPresetDrawerOpen(false)
+      await loadProviders()
+    } catch (err: any) {
+      if (err?.errorFields) return
+      message.error(err?.message || 'Create failed')
+    } finally {
+      setSavingProvider(false)
+    }
+  }
+
+  const getProviderInitial = (type: string): string => {
+    return PROVIDER_INITIALS[type] || type.charAt(0).toUpperCase()
+  }
+
+  const getProviderColor = (type: string): string => {
+    return PROVIDER_COLORS[type] || '#64748b'
+  }
+
+  const formatNumber = (num: number): string => {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
+    return String(num)
+  }
+
+  const getStatusType = (status: string) => {
+    const types: Record<string, string> = {
+      active: 'success',
+      rate_limited: 'warning',
+      error: 'error',
+      disabled: 'default',
+    }
+    return types[status] || 'default'
+  }
+
+  const filteredKeys = selectedProvider
+    ? apiKeys.filter((k) => k.providerId === selectedProvider.id)
+    : apiKeys
+
+  return (
+    <div className="providers-page">
+      <div className="page-header">
+        <h1>Provider Configuration</h1>
+        <div className="header-actions">
+          <Button icon={<ReloadOutlined />} loading={reloading} onClick={handleReload}>
+            Reload Pool
+          </Button>
+          <Button icon={<PlusOutlined />} onClick={handleOpenPresetDrawer} data-testid="add-from-preset">
+            Add from Preset
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAddKey}>
+            Add API Key
+          </Button>
+        </div>
+      </div>
+
+      {/* Routing Mode Panel */}
+      <div className="mode-panel">
+        <div className="mode-tabs">
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              className={`mode-tab ${routing.mode === m.value ? 'active' : ''}`}
+              onClick={() => handleSetMode(m.value)}
+            >
+              <strong>{m.label}</strong>
+              <span>{m.desc}</span>
+            </button>
+          ))}
+        </div>
+        {routing.mode !== 'direct' && (
+          <div className="mode-config">
+            <Form layout="inline">
+              {routing.mode === 'routing' && (
+                <>
+                  <Form.Item label="Default provider">
+                    <Input
+                      value={routing.defaultProvider}
+                      style={{ width: 160 }}
+                      onChange={(e) => handleSaveRouting('defaultProvider', e.target.value)}
+                    />
+                  </Form.Item>
+                  <Form.Item label="Failover (CSV)">
+                    <Input
+                      value={routing.failover.join(', ')}
+                      style={{ width: 260 }}
+                      onChange={(e) =>
+                        handleSaveRouting(
+                          'failover',
+                          e.target.value
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                        )
+                      }
+                    />
+                  </Form.Item>
+                </>
+              )}
+              {routing.mode === 'aggregation' && (
+                <Form.Item label="Default group">
+                  <Input
+                    value={routing.defaultGroupCode}
+                    style={{ width: 180 }}
+                    onChange={(e) => handleSaveRouting('defaultGroupCode', e.target.value)}
+                  />
+                </Form.Item>
+              )}
+            </Form>
+          </div>
+        )}
+      </div>
+
+      {/* Provider Cards */}
+      <Row gutter={[20, 20]} style={{ marginBottom: 32 }} className="providers-grid">
+        {providers.map((provider) => (
+          <Col key={provider.id} xs={24} sm={12} md={8} lg={6}>
+            <Card
+              className={`provider-card ${!provider.enabled ? 'disabled' : ''}`}
+              loading={loading}
+            >
+              <div className="provider-header">
+                <div className="provider-info">
+                  <div className="provider-icon" style={{ background: getProviderColor(provider.type) }}>
+                    {getProviderInitial(provider.type)}
+                  </div>
+                  <div>
+                    <h3>{provider.name}</h3>
+                    <span className="provider-type">{provider.type}</span>
+                  </div>
+                </div>
+                <Switch
+                  checked={provider.enabled}
+                  onChange={(checked) => handleToggleProvider({ ...provider, enabled: checked })}
+                />
+              </div>
+
+              <div className="provider-stats">
+                <div className="stat">
+                  <span className="stat-value">{provider.activeKeyCount}</span>
+                  <span className="stat-label">Active Keys</span>
+                </div>
+                <div className="stat">
+                  <span className="stat-value">{provider.keyCount}</span>
+                  <span className="stat-label">Total Keys</span>
+                </div>
+                <div className="stat">
+                  <span className="stat-value">{provider.models?.length || 0}</span>
+                  <span className="stat-label">Models</span>
+                </div>
+              </div>
+
+              <div className="provider-models">
+                {(provider.models || []).slice(0, 3).map((model) => (
+                  <Tag key={model} color="blue">
+                    {model}
+                  </Tag>
+                ))}
+                {(provider.models?.length || 0) > 3 && (
+                  <Tag color="blue">+{provider.models.length - 3} more</Tag>
+                )}
+              </div>
+
+              <Space size="small" className="provider-actions">
+                <Button size="small" icon={<KeyOutlined />} onClick={() => handleViewKeys(provider)}>
+                  Keys
+                </Button>
+                <Button
+                  size="small"
+                  loading={discovering === provider.type}
+                  onClick={() => handleDiscoverModels(provider)}
+                >
+                  Fetch
+                </Button>
+                <Button size="small" icon={<EditOutlined />} onClick={() => handleEditProvider(provider)}>
+                  Edit
+                </Button>
+              </Space>
+            </Card>
+          </Col>
+        ))}
+      </Row>
+
+      {/* API Keys Section */}
+      <div className="keys-section">
+        <div className="section-header">
+          <h2>
+            API Keys
+            {selectedProvider && (
+              <Tag color="blue" closable onClose={() => setSelectedProvider(null)} style={{ marginLeft: 12 }}>
+                {selectedProvider.name}
+              </Tag>
+            )}
+          </h2>
+        </div>
+
+        <Table
+          rowKey="id"
+          loading={keysLoading}
+          dataSource={filteredKeys}
+          pagination={{ pageSize: 10 }}
+          columns={[
+            { title: 'Name', dataIndex: 'keyName', width: 120 },
+            {
+              title: 'Provider',
+              width: 100,
+              render: (_, row) => (
+                <span className={`provider-badge ${row.providerType}`}>{row.providerName}</span>
+              ),
+            },
+            {
+              title: 'Key',
+              width: 140,
+              render: (_, row) => <code className="key-display">{row.keyPrefix}</code>,
+            },
+            {
+              title: 'Status',
+              dataIndex: 'status',
+              width: 100,
+              render: (status: string) => <Tag color={getStatusType(status)}>{status}</Tag>,
+            },
+            { title: 'Weight', dataIndex: 'weight', width: 80, align: 'center' },
+            {
+              title: 'Usage',
+              width: 120,
+              render: (_, row) => (
+                <div className="usage-info">
+                  <span>{formatNumber(row.totalRequests)} reqs</span>
+                  <span className="usage-tokens">{formatNumber(row.totalTokens)} tokens</span>
+                </div>
+              ),
+            },
+            {
+              title: 'Errors',
+              dataIndex: 'consecutiveErrors',
+              width: 80,
+              align: 'center',
+              render: (errors: number) => (
+                <Tag color={errors > 0 ? 'error' : 'default'}>{errors}</Tag>
+              ),
+            },
+            {
+              title: 'Actions',
+              width: 180,
+              fixed: 'right',
+              render: (_, row) => (
+                <Space size="small">
+                  {row.status !== 'active' && (
+                    <Button size="small" type="primary" onClick={() => handleResetKey(row)}>
+                      Reset
+                    </Button>
+                  )}
+                  <Button size="small" icon={<EditOutlined />} onClick={() => handleEditKey(row)} />
+                  <Button
+                    size="small"
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={() => handleDeleteKey(row)}
+                  />
+                </Space>
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      {/* Add/Edit Key Modal */}
       <Modal
-        title="Add provider"
-        open={open}
-        onCancel={() => setOpen(false)}
-        onOk={async () => {
-          const values = await form.validateFields()
-          await providerApi.createProvider({
-            name: values.name,
-            type: values.type,
-            baseUrl: values.baseUrl,
-            apiKey: values.apiKey,
-            protocol: values.protocol,
-            enabled: values.enabled,
-            priority: values.priority,
-          })
-          message.success('Created')
-          setOpen(false)
-          form.resetFields()
-          load()
-        }}
+        title={editingKey ? 'Edit API Key' : 'Add API Key'}
+        open={keyModalOpen}
+        onCancel={() => setKeyModalOpen(false)}
+        onOk={handleSaveKey}
+        okText={editingKey ? 'Update' : 'Add'}
       >
-        <Form form={form} layout="vertical" initialValues={{ protocol: 'openai', enabled: true, priority: 100 }}>
-          <Form.Item name="type" label="Code / type" rules={[{ required: true }]}>
-            <Input placeholder="openai" />
+        <Form form={keyForm} layout="vertical">
+          <Form.Item name="providerId" label="Provider" rules={[{ required: true, message: 'Please select provider' }]}>
+            <Select placeholder="Select provider">
+              {providers.map((p) => (
+                <Select.Option key={p.id} value={p.id}>
+                  {p.name}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item name="keyName" label="Key Name" rules={[{ required: true, message: 'Please enter key name' }]}>
+            <Input placeholder="e.g., Production Key 1" />
+          </Form.Item>
+          <Form.Item name="apiKey" label="API Key" rules={editingKey ? [] : [{ required: true, message: 'Please enter API key' }]}>
+            <Input.Password placeholder={editingKey ? 'Leave blank to keep existing' : 'Enter your API key'} />
+          </Form.Item>
+          <Row gutter={20}>
+            <Col span={12}>
+              <Form.Item name="weight" label="Weight" initialValue={100}>
+                <InputNumber min={1} max={1000} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="rateLimitPerMinute" label="Rate Limit (req/min)">
+                <InputNumber min={1} max={10000} style={{ width: '100%' }} placeholder="Default" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="dailyQuota" label="Daily Quota (tokens)">
+            <InputNumber min={0} step={100000} style={{ width: '100%' }} placeholder="Unlimited" />
+          </Form.Item>
+          <Form.Item name="enabled" label="Enabled" valuePropName="checked" initialValue={true}>
+            <Switch />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Edit Provider Modal */}
+      <Modal
+        title="Edit Provider"
+        open={providerModalOpen}
+        onCancel={() => setProviderModalOpen(false)}
+        onOk={handleSaveProvider}
+        confirmLoading={savingProvider}
+      >
+        <Form form={providerForm} layout="vertical">
+          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="type" label="Type">
+            <Input disabled />
+          </Form.Item>
+          <Form.Item name="baseUrl" label="Base URL">
+            <Input placeholder="Default API URL" />
+          </Form.Item>
+          <Row gutter={20}>
+            <Col span={8}>
+              <Form.Item name="priority" label="Priority">
+                <InputNumber min={1} max={1000} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="timeoutSeconds" label="Timeout (s)">
+                <InputNumber min={1} max={300} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="retryCount" label="Retries">
+                <InputNumber min={0} max={10} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="description" label="Description">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Add from Preset Drawer */}
+      <Drawer
+        title="Add Provider from Preset"
+        open={presetDrawerOpen}
+        onClose={() => setPresetDrawerOpen(false)}
+        width={560}
+        extra={
+          <Space>
+            <Button
+              disabled={!presetForm.getFieldValue('code')}
+              loading={discovering === presetForm.getFieldValue('code')}
+              onClick={handleDiscoverPreset}
+            >
+              Fetch /v1/models
+            </Button>
+            <Button type="primary" loading={savingProvider} onClick={handleCreateFromPreset}>
+              Create
+            </Button>
+          </Space>
+        }
+      >
+        <Form form={presetForm} layout="vertical">
+          <Form.Item name="code" label="Preset" rules={[{ required: true }]}>
+            <Select
+              placeholder="Select preset"
+              showSearch
+              onChange={handlePresetSelect}
+              options={presets.map((p) => ({
+                label: `${p.name} (${p.protocol})`,
+                value: p.code,
+              }))}
+            />
           </Form.Item>
           <Form.Item name="name" label="Name" rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item name="baseUrl" label="Base URL" rules={[{ required: true }]}>
-            <Input placeholder="https://api.openai.com/v1" />
+            <Input />
           </Form.Item>
-          <Form.Item name="protocol" label="Protocol" rules={[{ required: true }]}>
-            <Input placeholder="openai | anthropic" />
+          <Form.Item name="protocol" label="Protocol" initialValue="openai">
+            <Input disabled />
           </Form.Item>
           <Form.Item name="apiKey" label="API Key">
-            <Input.Password />
+            <Input.Password placeholder="Optional now; required to discover models" />
           </Form.Item>
-          <Form.Item name="priority" label="Priority">
-            <InputNumber style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item name="enabled" label="Enabled" valuePropName="checked">
-            <Switch />
-          </Form.Item>
+          {discoveredModels.length > 0 && (
+            <Form.Item label="Discovered models">
+              <div className="discovered">
+                {discoveredModels.slice(0, 20).map((m) => (
+                  <Tag key={m} style={{ margin: 2 }}>
+                    {m}
+                  </Tag>
+                ))}
+                {discoveredModels.length > 20 && <span>+{discoveredModels.length - 20} more</span>}
+              </div>
+            </Form.Item>
+          )}
         </Form>
-      </Modal>
+      </Drawer>
     </div>
   )
 }

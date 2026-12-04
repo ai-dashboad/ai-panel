@@ -1,6 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Input, Segmented, Space, Spin, Typography, message } from 'antd'
-import { ReloadOutlined } from '@ant-design/icons'
+import {
+  Button,
+  Col,
+  Drawer,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Row,
+  Segmented,
+  Select,
+  Skeleton,
+  Space,
+  Switch,
+  Table,
+  Typography,
+  message,
+} from 'antd'
+import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { modelApi } from '@/api/model'
 import type { CatalogModel, ModelGroup, PriceUnit } from '@/types/model'
 import { FALLBACK_GROUPS, FALLBACK_MODELS, PROVIDER_META } from '@/data/catalogFallback'
@@ -11,91 +29,372 @@ export default function ModelsPage() {
   const [loading, setLoading] = useState(true)
   const [models, setModels] = useState<CatalogModel[]>([])
   const [groups, setGroups] = useState<ModelGroup[]>([])
+  const [allGroups, setAllGroups] = useState<ModelGroup[]>([])
+
   const [filterGroup, setFilterGroup] = useState('')
   const [filterProvider, setFilterProvider] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const [filterPricing, setFilterPricing] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [priceUnit, setPriceUnit] = useState<PriceUnit>('1M')
+  const [sortBy, setSortBy] = useState<'name' | 'provider' | 'price'>('name')
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
-  const load = async () => {
+  const [groupsDrawer, setGroupsDrawer] = useState(false)
+  const [savingGroup, setSavingGroup] = useState(false)
+  const [editingGroupCode, setEditingGroupCode] = useState('')
+  const [groupForm] = Form.useForm()
+
+  const [modelDialog, setModelDialog] = useState(false)
+  const [savingModel, setSavingModel] = useState(false)
+  const [editingModelId, setEditingModelId] = useState('')
+  const [modelForm] = Form.useForm()
+
+  const loadCatalog = async () => {
     setLoading(true)
     try {
-      const [mRes, gRes] = await Promise.all([modelApi.list(), modelApi.listGroups(false)])
-      setModels(mRes.data?.length ? mRes.data : FALLBACK_MODELS)
-      setGroups(gRes.data?.length ? gRes.data : FALLBACK_GROUPS)
-    } catch {
-      setModels(FALLBACK_MODELS)
-      setGroups(FALLBACK_GROUPS)
+      const [modelsRes, groupsRes, healthRes] = await Promise.allSettled([
+        modelApi.list(),
+        modelApi.listGroups(true),
+        modelApi.healthMetrics(24, 24),
+      ])
+
+      const apiModels =
+        modelsRes.status === 'fulfilled' && Array.isArray(modelsRes.value.data)
+          ? modelsRes.value.data
+          : []
+
+      let modelsList = apiModels.length ? apiModels : FALLBACK_MODELS
+
+      const apiGroups =
+        groupsRes.status === 'fulfilled' && Array.isArray(groupsRes.value.data)
+          ? groupsRes.value.data
+          : []
+      setGroups(apiGroups.length ? apiGroups : FALLBACK_GROUPS)
+
+      if (healthRes.status === 'fulfilled' && healthRes.value.data) {
+        const health = healthRes.value.data
+        modelsList = modelsList.map((m) => ({
+          ...m,
+          metrics: health[m.id] || m.metrics,
+        }))
+      }
+
+      // Enrich sell price if API omitted group pricing
+      modelsList = modelsList.map((m) => {
+        if (m.sellInputPricePerMillion != null) return m
+        const g = groups.find((x) => x.code === m.groupCode)
+        const mult = g?.priceMultiplier ?? m.priceMultiplier ?? 1
+        return {
+          ...m,
+          priceMultiplier: mult,
+          groupName: m.groupName || g?.name,
+          sellInputPricePerMillion: +((m.inputPrice || 0) * mult * 1000).toFixed(4),
+          sellOutputPricePerMillion: +((m.outputPrice || 0) * mult * 1000).toFixed(4),
+          pricingType: m.pricingType || 'usage',
+          labels: m.labels?.length ? m.labels : ['chat', m.provider],
+        }
+      })
+
+      setModels(modelsList)
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    load()
+    loadCatalog()
   }, [])
+
+  const usageCount = useMemo(
+    () => models.filter((m) => (m.pricingType || 'usage') === 'usage').length,
+    [models]
+  )
 
   const providerCounts = useMemo(() => {
     const map = new Map<string, number>()
-    models.forEach((m) => map.set(m.provider, (map.get(m.provider) || 0) + 1))
-    return [...map.entries()].map(([code, count]) => ({
-      code,
-      name: PROVIDER_META[code]?.name || code,
-      count,
-    }))
+    for (const m of models) {
+      map.set(m.provider, (map.get(m.provider) || 0) + 1)
+    }
+    return [...map.entries()]
+      .map(([code, count]) => ({
+        code,
+        name: PROVIDER_META[code]?.name || code,
+        count,
+      }))
+      .sort((a, b) => b.count - a.count)
   }, [models])
 
-  const filtered = useMemo(() => {
-    return models.filter((m) => {
-      if (filterGroup && m.groupCode !== filterGroup) return false
-      if (filterProvider && m.provider !== filterProvider) return false
-      if (keyword && !`${m.id} ${m.displayName}`.toLowerCase().includes(keyword.toLowerCase())) return false
+  const filteredModels = useMemo(() => {
+    let list = models.filter((model) => {
+      const q = searchQuery.trim().toLowerCase()
+      if (
+        q &&
+        !model.displayName.toLowerCase().includes(q) &&
+        !model.id.toLowerCase().includes(q)
+      ) {
+        return false
+      }
+      if (filterGroup && model.groupCode !== filterGroup) return false
+      if (filterProvider && model.provider !== filterProvider) return false
+      if (filterPricing && (model.pricingType || 'usage') !== filterPricing) return false
       return true
     })
-  }, [models, filterGroup, filterProvider, keyword])
+
+    list = [...list].sort((a, b) => {
+      if (sortBy === 'provider') return a.provider.localeCompare(b.provider)
+      if (sortBy === 'price') {
+        return (a.sellInputPricePerMillion || 0) - (b.sellInputPricePerMillion || 0)
+      }
+      return a.id.localeCompare(b.id)
+    })
+    return list
+  }, [models, searchQuery, filterGroup, filterProvider, filterPricing, sortBy])
+
+  const formatMult = (v: number) => {
+    return Number.isInteger(v) ? String(v) : String(v)
+  }
+
+  const countByGroup = (code: string) => {
+    return models.filter((m) => m.groupCode === code).length
+  }
+
+  const handleOpenGroupsDrawer = async () => {
+    setGroupsDrawer(true)
+    resetGroupForm()
+    try {
+      const res = await modelApi.listGroups(false)
+      setAllGroups(res.data || [])
+    } catch {
+      setAllGroups(groups)
+    }
+  }
+
+  const resetGroupForm = () => {
+    setEditingGroupCode('')
+    groupForm.resetFields()
+    groupForm.setFieldsValue({
+      enabled: true,
+      priceMultiplier: 1,
+      modelIds: [],
+    })
+  }
+
+  const handleEditGroup = async (row: ModelGroup) => {
+    setEditingGroupCode(row.code)
+    groupForm.setFieldsValue({
+      code: row.code,
+      name: row.name,
+      priceMultiplier: row.priceMultiplier,
+      enabled: row.enabled !== false,
+    })
+    try {
+      const res = await modelApi.getGroup(row.code)
+      groupForm.setFieldsValue({
+        modelIds: res.data.modelIds || [],
+      })
+    } catch {
+      groupForm.setFieldsValue({ modelIds: [] })
+    }
+  }
+
+  const handleSaveGroup = async () => {
+    try {
+      const values = await groupForm.validateFields()
+      if (!values.code || !values.name) {
+        message.warning('Code and name required')
+        return
+      }
+      setSavingGroup(true)
+      const payload = {
+        code: values.code,
+        name: values.name,
+        priceMultiplier: values.priceMultiplier,
+        enabled: values.enabled,
+        modelIds: values.modelIds,
+      }
+      if (editingGroupCode) {
+        await modelApi.updateGroup(editingGroupCode, payload)
+      } else {
+        await modelApi.saveGroup(payload)
+      }
+      message.success('Group saved')
+      await handleOpenGroupsDrawer()
+      await loadCatalog()
+    } catch (err: any) {
+      if (err?.errorFields) return
+      message.error(err?.message || 'Save failed')
+    } finally {
+      setSavingGroup(false)
+    }
+  }
+
+  const handleRemoveGroup = async (row: ModelGroup) => {
+    Modal.confirm({
+      title: 'Delete Group',
+      content: `Delete group ${row.code}?`,
+      onOk: async () => {
+        try {
+          await modelApi.deleteGroup(row.code)
+          message.success('Deleted')
+          await handleOpenGroupsDrawer()
+          await loadCatalog()
+        } catch (err: any) {
+          message.error(err?.message || 'Delete failed')
+        }
+      },
+    })
+  }
+
+  const handleOpenModelDialog = (m?: CatalogModel) => {
+    setEditingModelId(m?.id || '')
+    modelForm.setFieldsValue({
+      id: m?.id || '',
+      displayName: m?.displayName || '',
+      provider: m?.provider || '',
+      groupCode: m?.groupCode || '',
+      inputPrice: m?.inputPrice || 0,
+      outputPrice: m?.outputPrice || 0,
+      enabled: m?.enabled !== false,
+    })
+    setModelDialog(true)
+  }
+
+  const handleSaveModel = async () => {
+    try {
+      const values = await modelForm.validateFields()
+      if (!values.id || !values.displayName || !values.provider) {
+        message.warning('id, displayName, provider required')
+        return
+      }
+      setSavingModel(true)
+      const payload = {
+        id: values.id,
+        displayName: values.displayName,
+        provider: values.provider,
+        groupCode: values.groupCode,
+        inputPrice: values.inputPrice,
+        outputPrice: values.outputPrice,
+        enabled: values.enabled,
+      }
+      if (editingModelId) {
+        await modelApi.update(editingModelId, payload)
+      } else {
+        await modelApi.create(payload)
+      }
+      message.success('Model saved')
+      setModelDialog(false)
+      await loadCatalog()
+    } catch (err: any) {
+      if (err?.errorFields) return
+      message.error(err?.message || 'Save failed')
+    } finally {
+      setSavingModel(false)
+    }
+  }
 
   return (
-    <div className="models-page" data-testid="models-ops">
+    <div className="models-ops" data-testid="models-ops">
       <aside className="ops-sidebar">
-        <section>
+        <section className="filter-block">
           <h3>Groups</h3>
-          <button type="button" className={!filterGroup ? 'active' : ''} onClick={() => setFilterGroup('')}>
-            All groups <span>{groups.length}</span>
+          <button
+            type="button"
+            className={`filter-item ${!filterGroup ? 'active' : ''}`}
+            onClick={() => setFilterGroup('')}
+          >
+            <span>All groups</span>
+            <span className="count">{groups.length}</span>
           </button>
           {groups.map((g) => (
             <button
               key={g.code}
               type="button"
-              className={filterGroup === g.code ? 'active' : ''}
+              className={`filter-item ${filterGroup === g.code ? 'active' : ''}`}
               onClick={() => setFilterGroup(g.code)}
             >
-              {g.name} <span>{g.modelCount ?? models.filter((m) => m.groupCode === g.code).length}</span>
+              <span>
+                {g.name} <em>x{formatMult(g.priceMultiplier)}</em>
+              </span>
+              <span className="count">{g.modelCount ?? countByGroup(g.code)}</span>
             </button>
           ))}
         </section>
-        <section>
+
+        <section className="filter-block">
           <h3>Providers</h3>
-          <button type="button" className={!filterProvider ? 'active' : ''} onClick={() => setFilterProvider('')}>
-            All providers <span>{models.length}</span>
+          <button
+            type="button"
+            className={`filter-item ${!filterProvider ? 'active' : ''}`}
+            onClick={() => setFilterProvider('')}
+          >
+            <span>All providers</span>
+            <span className="count">{models.length}</span>
           </button>
           {providerCounts.map((p) => (
             <button
               key={p.code}
               type="button"
-              className={filterProvider === p.code ? 'active' : ''}
+              className={`filter-item ${filterProvider === p.code ? 'active' : ''}`}
               onClick={() => setFilterProvider(p.code)}
             >
-              {p.name} <span>{p.count}</span>
+              <span>{p.name}</span>
+              <span className="count">{p.count}</span>
             </button>
           ))}
         </section>
+
+        <section className="filter-block">
+          <h3>Pricing type</h3>
+          <button
+            type="button"
+            className={`filter-item ${!filterPricing ? 'active' : ''}`}
+            onClick={() => setFilterPricing('')}
+          >
+            <span>All</span>
+            <span className="count">{models.length}</span>
+          </button>
+          <button
+            type="button"
+            className={`filter-item ${filterPricing === 'usage' ? 'active' : ''}`}
+            onClick={() => setFilterPricing('usage')}
+          >
+            <span>Pay-as-you-go</span>
+            <span className="count">{usageCount}</span>
+          </button>
+        </section>
+
+        <section className="filter-block">
+          <h3>Endpoint type</h3>
+          <button type="button" className="filter-item active">
+            <span>Chat</span>
+            <span className="count">{models.length}</span>
+          </button>
+        </section>
       </aside>
-      <div className="ops-main">
-        <div className="toolbar">
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            Models ({filtered.length})
-          </Typography.Title>
-          <Space>
-            <Input.Search allowClear placeholder="Search model" onSearch={setKeyword} style={{ width: 220 }} />
+
+      <main className="ops-main">
+        <header className="ops-toolbar">
+          <div className="toolbar-left">
+            <h1>Models</h1>
+            <span className="result-count" data-testid="result-count">
+              {filteredModels.length} / {models.length}
+            </span>
+          </div>
+          <div className="toolbar-right">
+            <Button size="small" onClick={handleOpenGroupsDrawer} data-testid="manage-groups-btn">
+              Manage Groups
+            </Button>
+            <Button size="small" onClick={() => handleOpenModelDialog()}>
+              Add Model
+            </Button>
+            <Input
+              placeholder="Search models..."
+              allowClear
+              prefix={<SearchOutlined />}
+              style={{ width: 220 }}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              data-testid="model-search"
+            />
             <Segmented
               value={priceUnit}
               onChange={(v) => setPriceUnit(v as PriceUnit)}
@@ -104,24 +403,145 @@ export default function ModelsPage() {
                 { label: '/1K', value: '1K' },
               ]}
             />
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={async () => {
-                await modelApi.refreshCache().catch(() => undefined)
-                message.success('Catalog refreshed')
-                load()
-              }}
+            <Select value={sortBy} style={{ width: 130 }} onChange={(v) => setSortBy(v)}>
+              <Select.Option value="name">Name</Select.Option>
+              <Select.Option value="provider">Provider</Select.Option>
+              <Select.Option value="price">Price</Select.Option>
+            </Select>
+            <Segmented
+              value={viewMode}
+              onChange={(v) => setViewMode(v as 'grid' | 'list')}
+              options={[
+                { label: 'Grid', value: 'grid' },
+                { label: 'List', value: 'list' },
+              ]}
             />
-          </Space>
-        </div>
-        <Spin spinning={loading}>
-          <div className="grid">
-            {filtered.map((m) => (
-              <ModelCard key={m.id} model={m} priceUnit={priceUnit} />
+          </div>
+        </header>
+
+        {loading ? (
+          <Skeleton active paragraph={{ rows: 6 }} />
+        ) : filteredModels.length === 0 ? (
+          <Empty description="No models match filters" />
+        ) : (
+          <div className={`card-grid ${viewMode}`}>
+            {filteredModels.map((model) => (
+              <ModelCard key={model.id} model={model} priceUnit={priceUnit} />
             ))}
           </div>
-        </Spin>
-      </div>
+        )}
+      </main>
+
+      {/* Manage Groups Drawer */}
+      <Drawer
+        title="Manage Model Groups"
+        open={groupsDrawer}
+        onClose={() => setGroupsDrawer(false)}
+        width={480}
+        data-testid="groups-drawer"
+      >
+        <div className="group-ops">
+          <Form form={groupForm} layout="vertical" className="group-form">
+            <Form.Item name="code" label="Code" rules={[{ required: true }]}>
+              <Input disabled={!!editingGroupCode} placeholder="e.g. enterprise" />
+            </Form.Item>
+            <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+              <Input placeholder="Display name" />
+            </Form.Item>
+            <Form.Item name="priceMultiplier" label="Price multiplier" initialValue={1}>
+              <InputNumber min={0.01} step={0.1} precision={4} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="modelIds" label="Models">
+              <Select
+                mode="multiple"
+                showSearch
+                placeholder="Assign models"
+                style={{ width: '100%' }}
+                options={models.map((m) => ({ label: m.id, value: m.id }))}
+              />
+            </Form.Item>
+            <Form.Item name="enabled" label="Enabled" valuePropName="checked" initialValue={true}>
+              <Switch />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button type="primary" loading={savingGroup} onClick={handleSaveGroup}>
+                  Save Group
+                </Button>
+                <Button onClick={resetGroupForm}>Reset</Button>
+              </Space>
+            </Form.Item>
+          </Form>
+
+          <Table
+            rowKey="code"
+            dataSource={allGroups}
+            size="small"
+            pagination={false}
+            data-testid="groups-table"
+            columns={[
+              { title: 'Code', dataIndex: 'code', width: 120 },
+              { title: 'Name', dataIndex: 'name' },
+              { title: '×', dataIndex: 'priceMultiplier', width: 70 },
+              { title: '#', dataIndex: 'modelCount', width: 50 },
+              {
+                title: '',
+                width: 120,
+                render: (_, row) => (
+                  <Space size="small">
+                    <Button type="link" onClick={() => handleEditGroup(row)}>
+                      Edit
+                    </Button>
+                    <Button type="link" danger onClick={() => handleRemoveGroup(row)}>
+                      Del
+                    </Button>
+                  </Space>
+                ),
+              },
+            ]}
+          />
+        </div>
+      </Drawer>
+
+      {/* Add/Edit Model Modal */}
+      <Modal
+        title={editingModelId ? 'Edit Model' : 'Add Model'}
+        open={modelDialog}
+        onCancel={() => setModelDialog(false)}
+        onOk={handleSaveModel}
+        confirmLoading={savingModel}
+        width={520}
+      >
+        <Form form={modelForm} layout="vertical">
+          <Form.Item name="id" label="Model ID" rules={[{ required: true }]}>
+            <Input disabled={!!editingModelId} placeholder="gpt-4o" />
+          </Form.Item>
+          <Form.Item name="displayName" label="Display name" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="provider" label="Provider" rules={[{ required: true }]}>
+            <Input placeholder="openai" />
+          </Form.Item>
+          <Form.Item name="groupCode" label="Group">
+            <Select allowClear style={{ width: '100%' }} options={groups.map((g) => ({ label: g.name, value: g.code }))} />
+          </Form.Item>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="inputPrice" label="Input $/1K" initialValue={0}>
+                <InputNumber min={0} step={0.0001} precision={6} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="outputPrice" label="Output $/1K" initialValue={0}>
+                <InputNumber min={0} step={0.0001} precision={6} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="enabled" label="Enabled" valuePropName="checked" initialValue={true}>
+            <Switch />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   )
 }
