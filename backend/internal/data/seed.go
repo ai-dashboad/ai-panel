@@ -129,6 +129,10 @@ func SeedIfEmpty(db *gorm.DB) error {
 			CreatedAt: now, UpdatedAt: now,
 		}).Error
 	}
+
+	if err := EnsureRechargeCatalog(db); err != nil {
+		return err
+	}
 	return nil
 }
 

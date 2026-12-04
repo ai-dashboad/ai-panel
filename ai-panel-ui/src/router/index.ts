@@ -99,6 +99,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Alerts', icon: 'Bell', requiresAdmin: true },
       },
       {
+        path: 'recharge',
+        name: 'Recharge',
+        component: () => import('@/views/recharge/Index.vue'),
+        meta: { title: '代充', icon: 'Wallet' },
+      },
+      {
         path: 'subscription-requests',
         name: 'SubscriptionRequests',
         component: () => import('@/views/subscription-requests/Index.vue'),

@@ -35,6 +35,7 @@ func (s *ChatService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/responses", s.responses)
 	mux.HandleFunc("POST /v1/responses", s.responses)
 	mux.HandleFunc("GET /api/v1/providers/health", s.providerHealth)
+	s.registerExtraRoutes(mux)
 }
 
 type chatReq struct {
@@ -143,7 +144,8 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		inTok, outTok = parseUsage(outBody)
-		cost := billing.EstimateCost(model, inTok, outTok)
+		cacheR, cacheW := parseCacheUsage(outBody)
+		cost := billing.EstimateCostDetailed(model, inTok, outTok, cacheR, cacheW, time.Now())
 		if cost <= 0 && (inTok+outTok) > 0 {
 			cost = 0.000001
 		}

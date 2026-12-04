@@ -1,9 +1,11 @@
 # Java backend removed
 
-The Spring Cloud / Eureka / Maven multi-module backend was fully rewritten in Go (Kratos).
+The Spring Cloud / Eureka / Maven multi-module tree (`ai-panel-user`, `ai-panel-channel`, …, root `pom.xml`) and Cloudflare Workers under `workers/` were deleted from this repository.
+
+Runtime is Go (Kratos) only:
 
 - Source: `backend/`
-- Entry: `backend/cmd/apiserver`
-- Migration notes: `backend/MIGRATION.md`
+- Entries: `backend/cmd/gateway` (Coolify / SPA+API), `backend/cmd/apiserver`
+- Migration map: `backend/MIGRATION.md`
 
-Cloudflare Workers under `workers/` were also removed; their logic lives in `backend/app/*`.
+Do not reintroduce Java Spring modules or Eureka.

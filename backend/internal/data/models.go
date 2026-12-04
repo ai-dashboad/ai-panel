@@ -57,23 +57,31 @@ type Provider struct {
 func (Provider) TableName() string { return "t_provider" }
 
 type Model struct {
-	ID              int64     `gorm:"primaryKey"`
-	ModelID         string    `gorm:"uniqueIndex;size:128;not null"`
-	DisplayName     string    `gorm:"size:128;not null"`
-	ProviderCode    string    `gorm:"index;size:64;not null"`
-	ModelType       string    `gorm:"size:32;not null"`
-	ContextWindow   *int
-	MaxOutputTokens *int
-	InputPrice      float64   `gorm:"not null"`
-	OutputPrice     float64   `gorm:"not null"`
-	FeaturesJSON    string    `gorm:"column:features;type:text"`
-	FallbackJSON    string    `gorm:"column:fallback_chain;type:text"`
-	Enabled         bool      `gorm:"default:true"`
-	Deprecated      bool      `gorm:"default:false"`
-	Description     string    `gorm:"type:text"`
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Deleted         bool      `gorm:"default:false"`
+	ID                 int64     `gorm:"primaryKey"`
+	ModelID            string    `gorm:"uniqueIndex;size:128;not null"`
+	DisplayName        string    `gorm:"size:128;not null"`
+	ProviderCode       string    `gorm:"index;size:64;not null"`
+	ModelType          string    `gorm:"size:32;not null"` // CHAT | IMAGE | VIDEO | EMBEDDING
+	EndpointType       string    `gorm:"size:32;default:chat"` // chat | image | video | embedding
+	ContextWindow      *int
+	MaxOutputTokens    *int
+	InputPrice         float64   `gorm:"not null"` // peak / normal input per 1K
+	OutputPrice        float64   `gorm:"not null"`
+	CacheReadPrice     float64   `gorm:"default:0"`
+	CacheWritePrice    float64   `gorm:"default:0"`
+	OffPeakInputPrice  float64   `gorm:"default:0"`
+	OffPeakOutputPrice float64   `gorm:"default:0"`
+	PeakEnabled        bool      `gorm:"default:false"`
+	Currency           string    `gorm:"size:8;default:USD"` // USD | CNY
+	ProtocolsJSON      string    `gorm:"type:text"`          // ["openai","anthropic","wand"]
+	FeaturesJSON       string    `gorm:"column:features;type:text"`
+	FallbackJSON       string    `gorm:"column:fallback_chain;type:text"`
+	Enabled            bool      `gorm:"default:true"`
+	Deprecated         bool      `gorm:"default:false"`
+	Description        string    `gorm:"type:text"`
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	Deleted            bool      `gorm:"default:false"`
 }
 
 func (Model) TableName() string { return "t_model" }
@@ -334,20 +342,25 @@ type PlatformConfig struct {
 func (PlatformConfig) TableName() string { return "t_platform_config" }
 
 type ProductSKU struct {
-	ID           int64     `gorm:"primaryKey"`
-	Platform     string    `gorm:"size:32;index"`
-	SKU          string    `gorm:"size:100;not null;index"`
-	Name         string    `gorm:"size:128;not null"`
-	Description  string    `gorm:"size:512"`
-	QuotaType    string    `gorm:"size:32;default:tokens"`
-	QuotaTokens  int64     `gorm:"default:0"`
-	QuotaRequests int64    `gorm:"default:0"`
-	ValidityDays int       `gorm:"default:30"`
-	AllowedModels string   `gorm:"type:text"`
-	RateLimit    *int
-	Enabled      bool      `gorm:"default:true"`
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID            int64     `gorm:"primaryKey"`
+	Platform      string    `gorm:"size:32;index"`
+	SKU           string    `gorm:"size:100;not null;index"`
+	Name          string    `gorm:"size:128;not null"`
+	Description   string    `gorm:"size:512"`
+	Category      string    `gorm:"size:32;index;default:addon"` // gpt_membership | codex_pack | grok | finished_account | addon
+	PriceCNY      float64   `gorm:"default:0"`
+	OfficialUSD   float64   `gorm:"default:0"`
+	Badge         string    `gorm:"size:64"`
+	SortOrder     int       `gorm:"default:100"`
+	QuotaType     string    `gorm:"size:32;default:tokens"`
+	QuotaTokens   int64     `gorm:"default:0"`
+	QuotaRequests int64     `gorm:"default:0"`
+	ValidityDays  int       `gorm:"default:30"`
+	AllowedModels string    `gorm:"type:text"`
+	RateLimit     *int
+	Enabled       bool      `gorm:"default:true"`
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 func (ProductSKU) TableName() string { return "t_product_sku" }

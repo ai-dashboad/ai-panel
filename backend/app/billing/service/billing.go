@@ -261,7 +261,47 @@ func EnsureBalance(db *gorm.DB, userID int64) error {
 	return nil
 }
 
-// EstimateCost uses model USD / 1M token prices.
+// EstimateCost uses per-1K token prices (converted to per-token), with peak/off-peak when enabled.
+// Currency is treated as account billing units (USD or CNY cost basis already stored on the model).
 func EstimateCost(m data.Model, inTok, outTok int64) float64 {
-	return (float64(inTok)*m.InputPrice + float64(outTok)*m.OutputPrice) / 1_000_000
+	return EstimateCostDetailed(m, inTok, outTok, 0, 0, time.Now())
+}
+
+// EstimateCostDetailed includes prompt-cache tokens and peak window selection (Asia/Shanghai).
+func EstimateCostDetailed(m data.Model, inTok, outTok, cacheRead, cacheWrite int64, at time.Time) float64 {
+	inPrice, outPrice := m.InputPrice, m.OutputPrice
+	if m.PeakEnabled && !isPeakBeijing(at) {
+		if m.OffPeakInputPrice > 0 {
+			inPrice = m.OffPeakInputPrice
+		}
+		if m.OffPeakOutputPrice > 0 {
+			outPrice = m.OffPeakOutputPrice
+		}
+	}
+	// Prices are stored per 1K tokens.
+	cost := float64(inTok)*inPrice + float64(outTok)*outPrice
+	if cacheRead > 0 && m.CacheReadPrice > 0 {
+		cost += float64(cacheRead) * m.CacheReadPrice
+	}
+	if cacheWrite > 0 && m.CacheWritePrice > 0 {
+		cost += float64(cacheWrite) * m.CacheWritePrice
+	}
+	return cost / 1000
+}
+
+// isPeakBeijing: weekdays 09:00-12:00 and 14:00-18:00 Asia/Shanghai.
+func isPeakBeijing(at time.Time) bool {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		loc = time.FixedZone("CST", 8*3600)
+	}
+	t := at.In(loc)
+	wd := t.Weekday()
+	if wd == time.Saturday || wd == time.Sunday {
+		return false
+	}
+	mins := t.Hour()*60 + t.Minute()
+	morning := mins >= 9*60 && mins < 12*60
+	afternoon := mins >= 14*60 && mins < 18*60
+	return morning || afternoon
 }

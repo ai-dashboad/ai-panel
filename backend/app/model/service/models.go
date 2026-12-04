@@ -538,14 +538,35 @@ func catalogDTO(m data.Model, g groupInfo) map[string]interface{} {
 	_ = json.Unmarshal([]byte(m.FeaturesJSON), &features)
 	var fallback []string
 	_ = json.Unmarshal([]byte(m.FallbackJSON), &fallback)
+	var protocols []string
+	_ = json.Unmarshal([]byte(m.ProtocolsJSON), &protocols)
+	if protocols == nil {
+		protocols = []string{"openai"}
+	}
+	endpoint := m.EndpointType
+	if endpoint == "" {
+		endpoint = "chat"
+	}
+	currency := m.Currency
+	if currency == "" {
+		currency = "USD"
+	}
 	return map[string]interface{}{
 		"id": m.ModelID, "displayName": m.DisplayName, "provider": m.ProviderCode, "providerCode": m.ProviderCode,
-		"modelType": m.ModelType, "contextWindow": m.ContextWindow, "maxOutputTokens": m.MaxOutputTokens,
-		"inputPrice": m.InputPrice, "outputPrice": m.OutputPrice, "features": features, "fallbackChain": fallback,
+		"modelType": m.ModelType, "endpointType": endpoint, "contextWindow": m.ContextWindow, "maxOutputTokens": m.MaxOutputTokens,
+		"inputPrice": m.InputPrice, "outputPrice": m.OutputPrice,
+		"cacheReadPrice": m.CacheReadPrice, "cacheWritePrice": m.CacheWritePrice,
+		"offPeakInputPrice": m.OffPeakInputPrice, "offPeakOutputPrice": m.OffPeakOutputPrice,
+		"peakEnabled": m.PeakEnabled, "currency": currency, "protocols": protocols,
+		"features": features, "fallbackChain": fallback,
 		"enabled": m.Enabled, "deprecated": m.Deprecated, "description": m.Description,
 		"groupCode": nullIfEmpty(g.Code), "groupName": nullIfEmpty(g.Name), "priceMultiplier": mult,
 		"sellInputPricePerMillion":  round4(m.InputPrice * mult * 1000),
 		"sellOutputPricePerMillion": round4(m.OutputPrice * mult * 1000),
+		"sellCacheReadPricePerMillion":  round4(m.CacheReadPrice * mult * 1000),
+		"sellCacheWritePricePerMillion": round4(m.CacheWritePrice * mult * 1000),
+		"sellOffPeakInputPricePerMillion":  round4(m.OffPeakInputPrice * mult * 1000),
+		"sellOffPeakOutputPricePerMillion": round4(m.OffPeakOutputPrice * mult * 1000),
 		"pricingType": "usage",
 	}
 }

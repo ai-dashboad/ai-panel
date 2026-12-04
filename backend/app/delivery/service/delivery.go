@@ -451,7 +451,9 @@ func platformDTO(row data.PlatformConfig) map[string]interface{} {
 func skuDTO(row data.ProductSKU) map[string]interface{} {
 	return map[string]interface{}{
 		"id": row.ID, "platform": row.Platform, "sku": row.SKU, "name": row.Name,
-		"description": row.Description, "quotaType": row.QuotaType,
+		"description": row.Description, "category": row.Category,
+		"priceCny": row.PriceCNY, "officialUsd": row.OfficialUSD, "badge": row.Badge,
+		"sortOrder": row.SortOrder, "quotaType": row.QuotaType,
 		"quotaTokens": row.QuotaTokens, "quotaRequests": row.QuotaRequests,
 		"validityDays": row.ValidityDays, "allowedModels": row.AllowedModels,
 		"rateLimit": row.RateLimit, "enabled": row.Enabled,

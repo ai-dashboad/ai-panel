@@ -34,7 +34,10 @@ DATABASE_DSN=user:pass@tcp(mysql:3306)/ai_panel?charset=utf8mb4&parseTime=True&l
 
 - Health: `https://<your-domain>/healthz`
 - Login API: `POST /api/v1/auth/login` — seed user `admin` / `password123` (change immediately)
-- OpenAI-compatible: `POST /v1/chat/completions`
+- OpenAI-compatible: `POST /v1/chat/completions`, `/v1/embeddings`, `/v1/images/generations`, `GET /v1/models`
+- Anthropic-compatible: `POST /v1/messages` (+ cache/peak billing when model has peak fields)
+- Multimodal: `POST /v1/wand/{path}`
+- Console recharge (CNY SKUs → Delivery): `/api/v1/recharge/skus`, `/api/v1/recharge/orders`
 - Management: `/api/v1/models`, `/api/v1/keys`, `/api/v1/providers`, …
 
 ## Git source

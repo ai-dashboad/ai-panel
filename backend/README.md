@@ -5,14 +5,17 @@ Full replacement for the former Java Spring Cloud services.
 ## Architecture
 
 ```
-cmd/apiserver          Kratos HTTP all-in-one (gateway entry)
+cmd/gateway            Production: API + SPA
+cmd/apiserver          API-only (local / compose)
 app/
   user/                Auth + users
   key/                 API keys
   model/               Catalog, groups, health metrics
   billing/             Usage + balance
   channel/             Upstream providers (UI Providers page)
-  dispatch/            Chat completions + routing
+  dispatch/            Chat + messages/embeddings/images/wand
+  delivery/            Order fulfillment
+  recharge/            CNY SKU apply orders
 internal/data          GORM models, migrate, seed
 pkg/                   R envelope, JWT, middleware
 ```
@@ -45,4 +48,4 @@ export DATABASE_DSN='user:pass@tcp(127.0.0.1:3306)/ai_panel?charset=utf8mb4&pars
 
 ## Java removal
 
-Java Maven modules under `ai-panel-*` are retired. Do not start Eureka / Spring Boot services.
+Former Maven modules (`ai-panel-user`, `ai-panel-channel`, …) and `workers/` were deleted from the repo. See `docs/JAVA_REMOVED.md` and `MIGRATION.md`.

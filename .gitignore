@@ -1,15 +1,3 @@
-# Maven
-target/
-pom.xml.tag
-pom.xml.releaseBackup
-pom.xml.versionsBackup
-pom.xml.next
-release.properties
-dependency-reduced-pom.xml
-buildNumber.properties
-.mvn/timing.properties
-.mvn/wrapper/maven-wrapper.jar
-
 # IDE
 .idea/
 *.iml
@@ -20,12 +8,6 @@ buildNumber.properties
 *.swo
 *~
 
-# Eclipse
-.settings/
-.project
-.classpath
-.factorypath
-
 # Node
 node_modules/
 dist/
@@ -35,10 +17,6 @@ dist/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-
-# Cloudflare Workers
-.wrangler/
-.dev.vars
 
 # Environment
 .env
@@ -52,20 +30,19 @@ Thumbs.db
 
 # Logs
 logs/
-*.log
 
 # Docker
 docker-compose.override.yml
 
-# Test
+# Test / build
 coverage/
 *.cover
-.pytest_cache/
-htmlcov/
-
-# Build
 build/
 out/
+tmp/
+temp/
+*.tmp
+*.bak
 
 # Secrets
 *.pem
@@ -73,17 +50,6 @@ out/
 *.p12
 secrets/
 credentials/
-
-# Temporary
-tmp/
-temp/
-*.tmp
-*.bak
-
-# IDE specific
-.project
-.classpath
-.factorypath
 
 # Go backend
 backend/bin/

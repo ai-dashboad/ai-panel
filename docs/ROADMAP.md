@@ -2,6 +2,8 @@
 
 > AI API Aggregation & Resale Platform - Development Plan
 
+> **Note:** Backend is Go/Kratos (`backend/`). Older sections below that mention Java Spring modules or `workers/` are historical planning text; those trees were deleted (see [JAVA_REMOVED.md](JAVA_REMOVED.md)).
+
 ## Current Status (v0.1)
 
 ### Completed Features ✅
@@ -246,10 +248,11 @@ CREATE TABLE product_quota_mapping (
 **Priority: MEDIUM | Timeline: 2 weeks**
 
 ### 4.1 OpenAI Compatible API
-- [ ] `/v1/chat/completions` endpoint
-- [ ] `/v1/completions` endpoint
-- [ ] `/v1/embeddings` endpoint
-- [ ] `/v1/models` endpoint
+- [x] `/v1/chat/completions` endpoint
+- [x] `/v1/completions` endpoint
+- [x] `/v1/embeddings` endpoint
+- [x] `/v1/models` endpoint
+- [x] `/v1/messages` (Anthropic) + `/v1/images/generations` + `/v1/wand/*`
 - [ ] Full streaming (SSE) support
 
 ### 4.2 Request Processing

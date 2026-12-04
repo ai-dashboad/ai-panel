@@ -2,99 +2,70 @@
 
 ## One-line positioning
 
-**AI Model Distribution Platform** (root POM description): aggregate multiple LLM providers behind one OpenAI-compatible gateway, with user accounts, API keys, quota/billing, and e-commerce auto-delivery for self-use or resale.
-
-The roadmap states this more directly: *AI API Aggregation & Resale Platform*.
+**AI Model Distribution Platform**: aggregate multiple LLM providers behind one OpenAI/Anthropic-compatible gateway, with user accounts, API keys, quota/billing, recharge requests, and delivery for self-use or resale.
 
 ## Problems it solves
 
 | Role | Need |
 |------|------|
-| Developers / IDE plugin users | Access many models via a single `/v1/chat/completions` endpoint (Cursor, Claude Code, VS Code, etc.) |
-| Platform operators | Configure upstream provider key pools, model routing, and fallbacks |
-| Resellers | Sell API quota externally; auto-fulfill orders from Taobao, Xianyu, and similar platforms |
+| Developers / IDE plugin users | Access many models via a single `/v1/*` endpoint (Cursor, Claude Code, VS Code, etc.) |
+| Platform operators | Configure upstream provider keys, model routing, and failover |
+| Resellers / internal IT | Sell or allocate API quota; 代充 SKUs → Delivery fulfillment |
 
 ## Core capabilities (current)
 
-Delivered in v0.1 (see [ROADMAP.md](ROADMAP.md)):
-
-- User registration and login (JWT)
-- User-facing API key management
-- Provider configuration and key pools
-- Model routing with fallback and circuit breaking (Resilience4j)
-- Usage statistics dashboard
-- OpenAI-compatible chat completions (sync and SSE streaming)
-
-Planned: recharge/payments, real-time per-token billing, subscription plans, deeper third-party auto-delivery.
+- User login (JWT) and console roles
+- API key management
+- Provider configuration and catalog seed (`backend/internal/data/catalog.go`)
+- Chat / messages / embeddings / images / WAND proxy paths
+- Usage charging with peak/off-peak and cache token pricing
+- Console recharge SKUs (CNY) → external orders / Delivery
+- Model marketplace UI (groups, multipliers, health sparklines)
 
 ## Request flow
 
 ```mermaid
 flowchart LR
-  Client["Client_IDE_SDK"] --> Gateway["Gateway"]
+  Client["Client_IDE_SDK"] --> Gateway["Go_gateway"]
   Gateway --> Auth["Validate_API_Key"]
-  Auth --> Limit["Rate_Limit_Redis"]
-  Limit --> Dispatch["Dispatch_or_Channel"]
-  Dispatch --> Router["ModelRouter"]
+  Auth --> Dispatch["dispatch_chat_proxy"]
+  Dispatch --> Router["ResolveProviderCandidates"]
   Router --> Provider["OpenAI_Anthropic_etc"]
-  Dispatch --> Billing["Billing_Quota_Log"]
+  Dispatch --> Billing["ChargeUsage"]
 ```
 
-Typical path:
+## Module map (Go)
 
-1. Client calls an OpenAI-style API with an API key — e.g. `OpenAICompatibleController` at `/v1/chat/completions` (`ai-panel-channel`), or `ChatController` at `/api/v1/chat/completions` (`ai-panel-dispatch`).
-2. Gateway validates the key, applies rate limits, and injects `X-User-Id` / `X-Api-Key-Id`.
-3. Dispatch/Channel checks quota, routes the model, applies circuit breakers and fallbacks.
-4. Upstream provider is called; usage is logged and fed into billing/analytics.
+| Path | Responsibility |
+|------|----------------|
+| `backend/cmd/gateway` | Production entry: API + SPA |
+| `backend/cmd/apiserver` | API-only entry (dev / compose) |
+| `backend/app/user` | Auth, users |
+| `backend/app/key` | API keys |
+| `backend/app/model` | Catalog, groups, health |
+| `backend/app/channel` | Providers |
+| `backend/app/dispatch` | Chat + protocol proxies |
+| `backend/app/billing` | Quota / usage |
+| `backend/app/delivery` | Order fulfillment |
+| `backend/app/recharge` | CNY SKU list + apply orders |
+| `ai-panel-ui` | Vue 3 console |
 
-## Microservice responsibilities
-
-| Module | Responsibility |
-|--------|----------------|
-| `ai-panel-eureka` | Service discovery |
-| `ai-panel-gateway` | Unified entry, auth, rate limiting |
-| `ai-panel-user` | Accounts, platform config, SKUs / external orders / webhooks (delivery) |
-| `ai-panel-key` | API key lifecycle |
-| `ai-panel-dispatch` | Core routing: `ModelRouterService`, OpenAI/Anthropic clients, request logs and quota |
-| `ai-panel-model` | Model metadata |
-| `ai-panel-billing` | Usage and billing |
-| `ai-panel-channel` | Channel/provider config + OpenAI-compatible public API |
-| `ai-panel-analytics` | Statistics and analytics |
-| `ai-panel-common` | Shared DTOs, exceptions, `R<T>` response wrapper |
-| `ai-panel-ui` | Vue 3 admin console |
-
-Each service generally follows an API / Core / Data / Web four-layer layout.
-
-**Note:** Provider clients currently implemented in code are mainly OpenAI and Anthropic (`dispatch-core/client/impl/`). Docs mention additional providers (Google, DeepSeek, Moonshot) as extension points. Gateway static routes in `application.yml` primarily cover user, key, dispatch, and billing; channel and analytics may be reached via discovery locator or direct service access depending on deployment.
-
-## Admin console (frontend)
-
-Routes in `ai-panel-ui/src/router/index.ts`:
-
-- Dashboard, API Keys, Providers, Models
-- Usage & Billing, Subscription Requests, Settings
-- Delivery: Platforms / Product SKUs / Orders
-- First-login Setup Wizard
+Java Spring modules are **gone** from the tree; history only in git. See [JAVA_REMOVED.md](JAVA_REMOVED.md).
 
 ## Tech stack summary
 
-- Backend: Spring Boot 3.2, Java 17, Spring Cloud, MyBatis-Plus, Redis, Eureka, Apollo, Resilience4j
+- Backend: Go, Kratos, GORM (SQLite default / MySQL optional)
 - Frontend: Vue 3 + Vite + Pinia + Element Plus + TypeScript
-- Public contract: OpenAI-compatible chat completions and models list
+- Public contract: OpenAI-compatible + Anthropic messages + multimodal WAND
 
 ## Enterprise model ops (CC Switch–aligned)
 
-Internal deployment for employee resale adds a model marketplace console (Go gateway):
-
-- Catalog UI with group filters, provider filters, card pricing ($/1M), and health metrics
+- Catalog UI with group filters, provider filters, card pricing ($/¥ · 1M), peak/off-peak + cache prices, protocol tags, and health metrics
 - `model_group` CRUD + multipliers → employee sell price = upstream cost × multiplier
-- Admin model CRUD; Providers preset picker + upstream `/v1/models` discovery
-- Protocol adapters: Anthropic Messages + OpenAI-compatible (DeepSeek, Kimi, GLM, Qwen, MiniMax, OpenRouter, SiliconFlow, Gemini compat, Doubao, StepFun, Azure) + optional OpenAI Responses
-- Routing modes: Direct / Routing (failover retry) / Aggregation (group-aware provider order)
-- Metrics from `t_request_log` (tokens + success): success rate, latency, tokens/sec, recent-status sparkline; empty when no traffic
-
-Seed catalog aligns with `scripts/sql/migrations/V005__model_catalog_groups.sql` via `backend/internal/data/catalog.go`. UI: `ai-panel-ui/src/views/models/Index.vue`, `providers/Index.vue`.
+- First-party protocols only (no third-party “rebao” provider)
+- Peak window: Asia/Shanghai weekdays 09–12 & 14–18
+- Metrics from `t_request_log`
 
 ## Conclusion
 
-AI Panel is not a standalone chat product. It is a **B2B / resale-oriented AI API gateway plus operations console**: multi-provider ingress with high-availability routing upstream, and a unified API plus key / billing / delivery loop downstream.
+AI Panel is a **B2B / resale-oriented AI API gateway plus operations console**: multi-provider ingress with routing upstream, and a unified API plus key / billing / delivery loop downstream.

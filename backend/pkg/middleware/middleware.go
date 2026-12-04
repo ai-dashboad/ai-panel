@@ -109,6 +109,16 @@ func IsAdmin(ctx context.Context) bool {
 	return Role(ctx) == "admin"
 }
 
+// RequireUser requires a valid JWT user id.
+func RequireUser(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	uid, ok := UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, errors.Unauthorized, "Unauthorized")
+		return 0, false
+	}
+	return uid, true
+}
+
 // RequireAdmin checks JWT role, optionally reloading from DB when claim role is empty.
 func RequireAdmin(db *gorm.DB, w http.ResponseWriter, r *http.Request) (int64, bool) {
 	uid, ok := UserID(r.Context())

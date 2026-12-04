@@ -9,11 +9,19 @@ import (
 	"syscall"
 	"time"
 
+	admin "github.com/ai-dashboad/ai-panel/backend/app/admin/service"
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
+	delivery "github.com/ai-dashboad/ai-panel/backend/app/delivery/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
 	key "github.com/ai-dashboad/ai-panel/backend/app/key/service"
+	mcp "github.com/ai-dashboad/ai-panel/backend/app/mcp/service"
 	model "github.com/ai-dashboad/ai-panel/backend/app/model/service"
+	prompt "github.com/ai-dashboad/ai-panel/backend/app/prompt/service"
+	recharge "github.com/ai-dashboad/ai-panel/backend/app/recharge/service"
+	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
+	session "github.com/ai-dashboad/ai-panel/backend/app/session/service"
+	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
@@ -51,6 +59,15 @@ func main() {
 	(&billing.BillingService{DB: db}).RegisterRoutes(mux)
 	(&channel.ProviderService{DB: db}).RegisterRoutes(mux)
 	dispatch.NewChatService(db).RegisterRoutes(mux)
+	(&mcp.MCPService{DB: db}).RegisterRoutes(mux)
+	(&skill.SkillService{DB: db}).RegisterRoutes(mux)
+	(&prompt.PromptService{DB: db}).RegisterRoutes(mux)
+	(&session.SessionService{DB: db}).RegisterRoutes(mux)
+	(&routing.RoutingService{DB: db}).RegisterRoutes(mux)
+	(&admin.AdminService{DB: db}).RegisterRoutes(mux)
+	(&delivery.DeliveryService{DB: db}).RegisterRoutes(mux)
+	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
+	admin.StartAlertTicker(db, 5*time.Minute)
 
 	var handler http.Handler = mux
 	handler = mw.JWTOptional(jwtMgr)(handler)

@@ -97,4 +97,6 @@ export const PROVIDER_META: Record<string, { name: string; color: string }> = {
   stepfun: { name: 'StepFun', color: '#8b5cf6' },
   doubao: { name: 'Doubao', color: '#3b82f6' },
   azure: { name: 'Azure', color: '#0078d4' },
+  kling: { name: 'Kling', color: '#0d9488' },
+  vidu: { name: 'Vidu', color: '#7c3aed' },
 }

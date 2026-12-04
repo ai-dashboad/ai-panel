@@ -15,15 +15,27 @@
     <p class="desc">{{ model.description || 'No description yet' }}</p>
 
     <div class="pricing">
-      <div class="price-label">Dynamic pricing</div>
+      <div class="price-label">
+        {{ currencySymbol }} · {{ model.peakEnabled ? '峰时价' : 'Dynamic pricing' }}
+      </div>
       <div class="price-row">
-        <span>Input <strong>${{ formatSell(model.sellInputPricePerMillion, model.inputPrice) }}</strong> / {{ unitLabel }}</span>
-        <span>Output <strong>${{ formatSell(model.sellOutputPricePerMillion, model.outputPrice) }}</strong> / {{ unitLabel }}</span>
+        <span>Input <strong>{{ currencySymbol }}{{ formatSell(model.sellInputPricePerMillion, model.inputPrice) }}</strong> / {{ unitLabel }}</span>
+        <span>Output <strong>{{ currencySymbol }}{{ formatSell(model.sellOutputPricePerMillion, model.outputPrice) }}</strong> / {{ unitLabel }}</span>
+        <span v-if="model.peakEnabled && (model.offPeakInputPrice || model.sellOffPeakInputPricePerMillion)">
+          谷时 Input <strong>{{ currencySymbol }}{{ formatSell(model.sellOffPeakInputPricePerMillion, model.offPeakInputPrice) }}</strong>
+          · Output <strong>{{ currencySymbol }}{{ formatSell(model.sellOffPeakOutputPricePerMillion, model.offPeakOutputPrice) }}</strong>
+        </span>
+        <span v-if="model.cacheReadPrice || model.sellCacheReadPricePerMillion">
+          Cache R/W <strong>{{ currencySymbol }}{{ formatSell(model.sellCacheReadPricePerMillion, model.cacheReadPrice) }}</strong>
+          / <strong>{{ currencySymbol }}{{ formatSell(model.sellCacheWritePricePerMillion, model.cacheWritePrice) }}</strong>
+        </span>
       </div>
     </div>
 
     <div class="tags">
       <span v-if="model.groupName" class="tag group">{{ model.groupName }}</span>
+      <span v-if="model.peakEnabled" class="tag peak">峰谷</span>
+      <span v-for="p in model.protocols || []" :key="'p-'+p" class="tag protocol">{{ p }}</span>
       <span v-for="label in displayLabels" :key="label" class="tag">{{ label }}</span>
     </div>
 
@@ -60,9 +72,12 @@ const providerColor = computed(
 )
 const providerInitial = computed(() => (props.model.provider || '?').charAt(0).toUpperCase())
 const unitLabel = computed(() => (props.priceUnit === '1M' ? '1M' : '1K'))
+const currencySymbol = computed(() => (props.model.currency === 'CNY' ? '¥' : '$'))
 
 const displayLabels = computed(() =>
-  (props.model.labels || []).filter((l) => l !== 'chat').slice(0, 3),
+  (props.model.labels || [])
+    .filter((l) => l !== 'chat' && l !== 'peak' && !(props.model.protocols || []).includes(l))
+    .slice(0, 3),
 )
 
 const sparkline = computed(() => {
@@ -215,6 +230,16 @@ async function copyId() {
   &.group {
     background: #eef2ff;
     color: #4338ca;
+  }
+
+  &.peak {
+    background: #fff7ed;
+    color: #c2410c;
+  }
+
+  &.protocol {
+    background: #ecfdf5;
+    color: #047857;
   }
 }
 

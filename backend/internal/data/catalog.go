@@ -11,6 +11,12 @@ type catalogModel struct {
 	ModelID, DisplayName, Provider, Group string
 	Ctx, MaxOut                           int
 	InPrice, OutPrice                     float64
+	CacheRead, CacheWrite                 float64
+	OffPeakIn, OffPeakOut                 float64
+	Peak                                  bool
+	Currency                              string // USD | CNY
+	Endpoint                              string // chat | image | video | embedding
+	Protocols                             []string
 	Features                              []string
 	Desc                                  string
 }
@@ -33,6 +39,8 @@ func EnsureCatalog(db *gorm.DB) error {
 		{ProviderCode: "siliconflow", ProviderName: "SiliconFlow", BaseURL: "https://api.siliconflow.cn/v1", Protocol: "openai", Priority: 110, Enabled: true, HealthStatus: 1},
 		{ProviderCode: "stepfun", ProviderName: "StepFun", BaseURL: "https://api.stepfun.com/v1", Protocol: "openai", Priority: 120, Enabled: true, HealthStatus: 1},
 		{ProviderCode: "doubao", ProviderName: "Doubao / Volcengine", BaseURL: "https://ark.cn-beijing.volces.com/api/v3", Protocol: "openai", Priority: 130, Enabled: true, HealthStatus: 1},
+		{ProviderCode: "kling", ProviderName: "Kling", BaseURL: "https://api.klingai.com/v1", Protocol: "openai", Priority: 140, Enabled: true, HealthStatus: 1},
+		{ProviderCode: "vidu", ProviderName: "Vidu", BaseURL: "https://api.vidu.com/v1", Protocol: "openai", Priority: 150, Enabled: true, HealthStatus: 1},
 	}
 	for _, p := range providers {
 		var existing Provider
@@ -64,7 +72,24 @@ func EnsureCatalog(db *gorm.DB) error {
 		if features == nil {
 			features = []string{"function_calling"}
 		}
-		return catalogModel{id, name, provider, group, ctx, maxOut, in, out, features, desc}
+		protos := []string{"openai"}
+		if provider == "anthropic" {
+			protos = []string{"anthropic"}
+		}
+		return catalogModel{
+			ModelID: id, DisplayName: name, Provider: provider, Group: group,
+			Ctx: ctx, MaxOut: maxOut, InPrice: in, OutPrice: out,
+			Currency: "USD", Endpoint: "chat", Protocols: protos, Features: features, Desc: desc,
+		}
+	}
+	cnyPeak := func(id, name, provider string, in, out, offIn, offOut, cacheR, cacheW float64, group string, ctx int, desc string) catalogModel {
+		m := cm(id, name, provider, in, out, group, ctx, 8192, []string{"function_calling"}, desc)
+		m.Currency = "CNY"
+		m.Peak = true
+		m.OffPeakIn, m.OffPeakOut = offIn, offOut
+		m.CacheRead, m.CacheWrite = cacheR, cacheW
+		m.Protocols = []string{"openai", "anthropic"}
+		return m
 	}
 	catalog := []catalogModel{
 		cm("gpt-4o", "GPT-4o", "openai", 0.0025, 0.01, "openai-main", 128000, 16384, []string{"vision", "function_calling"}, "OpenAI flagship multimodal"),
@@ -105,6 +130,57 @@ func EnsureCatalog(db *gorm.DB) error {
 		cm("deepseek-ai/DeepSeek-V3", "DeepSeek V3 (SiliconFlow)", "siliconflow", 0.00014, 0.00028, "domestic-agg", 64000, 8192, []string{"function_calling"}, "SiliconFlow DeepSeek V3"),
 		cm("step-2-16k", "Step-2 16K", "stepfun", 0.0038, 0.0038, "domestic-agg", 16000, 4096, []string{}, "StepFun Step-2"),
 		cm("doubao-pro-32k", "Doubao Pro 32K", "doubao", 0.0008, 0.002, "domestic-agg", 32000, 4096, []string{"function_calling"}, "Volcengine Doubao Pro"),
+		// Peak/off-peak domestic (CNY per 1K, aligned with marketplace-style billing)
+		cnyPeak("deepseek-v4.1-flash", "DeepSeek V4.1 Flash", "deepseek", 0.0013, 0.0052, 0.00065, 0.0026, 0.000026, 0.0013, "domestic-agg", 1050000, "峰谷价 · OpenAI/Anthropic 双协议"),
+		cnyPeak("deepseek-v4-pro-0813", "DeepSeek V4 Pro (0813)", "deepseek", 0.0063, 0.0189, 0.00315, 0.00945, 0.00021, 0.0063, "domestic-agg", 1050000, "峰谷价 · 双协议"),
+		func() catalogModel {
+			m := cm("glm-5.3", "GLM-5.3", "zhipu", 0.006, 0.021, "domestic-agg", 1050000, 8192, []string{"function_calling"}, "智谱 GLM-5.3 双协议")
+			m.Currency, m.CacheRead, m.CacheWrite = "CNY", 0.0015, 0.006
+			m.Protocols = []string{"openai", "anthropic"}
+			return m
+		}(),
+		func() catalogModel {
+			m := cm("kimi-k3", "Kimi K3", "moonshot", 0.015, 0.075, "domestic-agg", 1050000, 8192, []string{"function_calling"}, "Kimi K3 双协议")
+			m.Currency, m.CacheRead, m.CacheWrite = "CNY", 0.0015, 0.015
+			m.Protocols = []string{"openai", "anthropic"}
+			return m
+		}(),
+		func() catalogModel {
+			m := cm("minimax-m4", "MiniMax M4", "minimax", 0.0025, 0.01, "domestic-agg", 1000000, 8192, []string{"function_calling"}, "MiniMax M4 双协议")
+			m.Currency, m.CacheRead, m.CacheWrite = "CNY", 0.00015, 0.0025
+			m.Protocols = []string{"openai", "anthropic"}
+			return m
+		}(),
+		func() catalogModel {
+			m := cm("text-embedding-3-small", "Text Embedding 3 Small", "openai", 0.00002, 0, "openai-main", 8191, 0, []string{"embedding"}, "OpenAI embeddings")
+			m.Endpoint = "embedding"
+			m.Protocols = []string{"openai"}
+			return m
+		}(),
+		func() catalogModel {
+			m := cm("seedream-image-v5.5", "Seedream 5.5 图像生成", "doubao", 0.005, 0.005, "domestic-agg", 0, 0, []string{"image"}, "图像生成 · WAND / images")
+			m.Currency, m.Endpoint = "CNY", "image"
+			m.Protocols = []string{"wand", "openai"}
+			return m
+		}(),
+		func() catalogModel {
+			m := cm("kling-image-v4", "可灵 Image v4", "kling", 0.005, 0.005, "domestic-agg", 0, 0, []string{"image"}, "可灵图像 · WAND")
+			m.Currency, m.Endpoint = "CNY", "image"
+			m.Protocols = []string{"wand"}
+			return m
+		}(),
+		func() catalogModel {
+			m := cm("kling-video-v4", "可灵 Video v4", "kling", 0.005, 0.005, "domestic-agg", 0, 0, []string{"video"}, "可灵视频 · WAND")
+			m.Currency, m.Endpoint = "CNY", "video"
+			m.Protocols = []string{"wand"}
+			return m
+		}(),
+		func() catalogModel {
+			m := cm("vidu-video-q4-preview", "Vidu Q4 Preview", "vidu", 0.005, 0.005, "domestic-agg", 0, 0, []string{"video"}, "Vidu 视频 · WAND")
+			m.Currency, m.Endpoint = "CNY", "video"
+			m.Protocols = []string{"wand"}
+			return m
+		}(),
 	}
 
 	for _, c := range catalog {
@@ -113,10 +189,32 @@ func EnsureCatalog(db *gorm.DB) error {
 		if c.Provider == "anthropic" {
 			fallback = `["gpt-4o"]`
 		}
+		mt := "CHAT"
+		switch c.Endpoint {
+		case "image":
+			mt = "IMAGE"
+		case "video":
+			mt = "VIDEO"
+		case "embedding":
+			mt = "EMBEDDING"
+		}
+		if c.Endpoint == "" {
+			c.Endpoint = "chat"
+		}
+		if c.Currency == "" {
+			c.Currency = "USD"
+		}
+		if len(c.Protocols) == 0 {
+			c.Protocols = []string{"openai"}
+		}
+		protoJSON := feat(c.Protocols...)
 		row := Model{
-			ModelID: c.ModelID, DisplayName: c.DisplayName, ProviderCode: c.Provider, ModelType: "CHAT",
-			ContextWindow: intPtr(c.Ctx), MaxOutputTokens: intPtr(c.MaxOut),
-			InputPrice: c.InPrice, OutputPrice: c.OutPrice, FeaturesJSON: feat(c.Features...),
+			ModelID: c.ModelID, DisplayName: c.DisplayName, ProviderCode: c.Provider, ModelType: mt,
+			EndpointType: c.Endpoint, ContextWindow: intPtr(c.Ctx), MaxOutputTokens: intPtr(c.MaxOut),
+			InputPrice: c.InPrice, OutputPrice: c.OutPrice,
+			CacheReadPrice: c.CacheRead, CacheWritePrice: c.CacheWrite,
+			OffPeakInputPrice: c.OffPeakIn, OffPeakOutputPrice: c.OffPeakOut, PeakEnabled: c.Peak,
+			Currency: c.Currency, ProtocolsJSON: protoJSON, FeaturesJSON: feat(c.Features...),
 			FallbackJSON: fallback, Enabled: true, Description: c.Desc, CreatedAt: now, UpdatedAt: now,
 		}
 		if err := db.Where("model_id = ?", c.ModelID).First(&existing).Error; err != nil {
@@ -125,13 +223,21 @@ func EnsureCatalog(db *gorm.DB) error {
 			}
 		} else {
 			_ = db.Model(&existing).Updates(map[string]interface{}{
-				"display_name": c.DisplayName, "provider_code": c.Provider, "model_type": "CHAT",
-				"context_window": c.Ctx, "max_output_tokens": c.MaxOut,
-				"input_price": c.InPrice, "output_price": c.OutPrice, "features": feat(c.Features...),
-				"description": c.Desc, "enabled": true, "deleted": false, "updated_at": now,
+				"display_name": c.DisplayName, "provider_code": c.Provider, "model_type": mt,
+				"endpoint_type": c.Endpoint, "context_window": c.Ctx, "max_output_tokens": c.MaxOut,
+				"input_price": c.InPrice, "output_price": c.OutPrice,
+				"cache_read_price": c.CacheRead, "cache_write_price": c.CacheWrite,
+				"off_peak_input_price": c.OffPeakIn, "off_peak_output_price": c.OffPeakOut,
+				"peak_enabled": c.Peak, "currency": c.Currency, "protocols_json": protoJSON,
+				"features": feat(c.Features...), "description": c.Desc,
+				"enabled": true, "deleted": false, "updated_at": now,
 			}).Error
 		}
-		for _, label := range []string{"chat", c.Provider} {
+		labels := []string{c.Endpoint, c.Provider}
+		if c.Peak {
+			labels = append(labels, "peak")
+		}
+		for _, label := range labels {
 			var n int64
 			db.Model(&ModelLabel{}).Where("model_id = ? AND label = ?", c.ModelID, label).Count(&n)
 			if n == 0 {

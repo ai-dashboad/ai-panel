@@ -28,11 +28,19 @@ export interface CatalogModel {
   displayName: string
   provider: string
   modelType: string
+  endpointType?: string
   contextWindow: number
   maxOutputTokens: number
   /** Cost per 1K tokens */
   inputPrice: number
   outputPrice: number
+  cacheReadPrice?: number
+  cacheWritePrice?: number
+  offPeakInputPrice?: number
+  offPeakOutputPrice?: number
+  peakEnabled?: boolean
+  currency?: string
+  protocols?: string[]
   features?: string[]
   enabled?: boolean
   deprecated?: boolean
@@ -42,6 +50,10 @@ export interface CatalogModel {
   priceMultiplier?: number
   sellInputPricePerMillion?: number
   sellOutputPricePerMillion?: number
+  sellCacheReadPricePerMillion?: number
+  sellCacheWritePricePerMillion?: number
+  sellOffPeakInputPricePerMillion?: number
+  sellOffPeakOutputPricePerMillion?: number
   labels?: string[]
   pricingType?: PricingType
   metrics?: ModelMetrics

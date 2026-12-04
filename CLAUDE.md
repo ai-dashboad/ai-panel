@@ -8,16 +8,18 @@ Self-hosted enterprise AI gateway: OpenAI-compatible API, multi-provider routing
 
 ```
 ai-panel/
-├── backend/                 # Kratos Go API (replaces all Java services)
-│   ├── cmd/apiserver        # HTTP entry (:8080)
-│   ├── app/{user,key,model,billing,channel,dispatch}
+├── backend/                 # Kratos Go API
+│   ├── cmd/gateway          # Coolify / SPA+API entry
+│   ├── cmd/apiserver        # API-only entry (:8080)
+│   ├── app/{user,key,model,billing,channel,dispatch,delivery,recharge,…}
 │   ├── internal/data        # GORM models + seed
 │   └── pkg/                 # R envelope, JWT, middleware
 ├── ai-panel-ui/             # Vue 3 frontend
+├── Dockerfile               # UI + gateway image
 └── docs/
 ```
 
-Java Spring Cloud modules and Cloudflare Workers have been **removed**.
+Java Spring Cloud modules and Cloudflare Workers are **deleted** from the tree (see `docs/JAVA_REMOVED.md`).
 
 ## Local Development
 
