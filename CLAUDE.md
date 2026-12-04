@@ -14,7 +14,7 @@ ai-panel/
 │   ├── app/{user,key,model,billing,channel,dispatch,delivery,recharge,…}
 │   ├── internal/data        # GORM models + seed
 │   └── pkg/                 # R envelope, JWT, middleware
-├── ai-panel-ui/             # Vue 3 frontend
+├── ai-panel-web/            # React + Ant Design frontend
 ├── Dockerfile               # UI + gateway image
 └── docs/
 ```
@@ -29,7 +29,7 @@ make run-backend
 # or: cd backend && make run
 
 # UI (proxies /api → :8080)
-cd ai-panel-ui && npm run dev
+cd ai-panel-web && npm run dev
 ```
 
 Seeded admin: `admin` / `password123`
@@ -44,5 +44,5 @@ Seeded admin: `admin` / `password123`
 
 ```bash
 make -C backend test
-cd ai-panel-ui && npx playwright test
+cd ai-panel-web && npm run test:e2e
 ```

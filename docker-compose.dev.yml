@@ -49,18 +49,6 @@ services:
       timeout: 5s
       retries: 5
 
-  ui:
-    build:
-      context: ./ai-panel-ui
-      dockerfile: Dockerfile
-    container_name: ai-panel-ui
-    profiles: ["ui"]
-    ports:
-      - "80:80"
-    depends_on:
-      apiserver:
-        condition: service_healthy
-
 volumes:
   mysql_data:
   redis_data:

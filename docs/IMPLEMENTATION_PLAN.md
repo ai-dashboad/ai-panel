@@ -13,7 +13,7 @@
 │ ai-panel-key     │ + 带配额的 Key 生成、Key 模板                  │
 │ ai-panel-channel │ + OpenAI 兼容 API、实时计费扣款               │
 │ ai-panel-gateway │ + 请求日志、敏感词过滤                        │
-│ ai-panel-ui      │ + 支付页面、管理后台、文档页面                 │
+│ ai-panel-web     │ + 支付页面、管理后台、文档页面                 │
 └──────────────────┴──────────────────────────────────────────────┘
 ```
 
@@ -121,7 +121,7 @@ billing-web/
     └── BalanceController.java        # GET /api/v1/balance
 ```
 
-### 1.3 前端页面 (ai-panel-ui)
+### 1.3 前端页面 (ai-panel-web)
 
 ```
 src/views/
@@ -293,7 +293,7 @@ src/views/
 
 ---
 
-## Phase 3: 管理后台 (ai-panel-user + ai-panel-ui)
+## Phase 3: 管理后台 (Go API + ai-panel-web)
 
 ### 3.1 管理员角色
 

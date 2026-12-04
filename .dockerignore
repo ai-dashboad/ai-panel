@@ -12,6 +12,7 @@
 docs
 scripts
 ai-panel-promo
+ai-panel-ui
 **/node_modules
 **/dist
 **/coverage

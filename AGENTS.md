@@ -1,6 +1,6 @@
 # AI Panel - Agent Guide
 
-Backend is **Go/Kratos** under `backend/`. Frontend is Vue 3 under `ai-panel-ui/`.
+Backend is **Go/Kratos** under `backend/`. Frontend is React + Ant Design under `ai-panel-web/`.
 
 Do not reintroduce Java Spring modules or Eureka.
 

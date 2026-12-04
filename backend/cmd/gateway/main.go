@@ -124,7 +124,7 @@ func spaHandler(webRoot string) http.Handler {
 			return
 		}
 		if _, err := os.Stat(index); err != nil {
-			http.Error(w, "UI not bundled; set WEB_ROOT or rebuild image with ai-panel-ui dist", http.StatusNotFound)
+			http.Error(w, "UI not bundled; set WEB_ROOT or rebuild image with ai-panel-web dist", http.StatusNotFound)
 			return
 		}
 		http.ServeFile(w, r, index)

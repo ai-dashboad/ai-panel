@@ -1,0 +1,30 @@
+.recharge-page {
+  .hero {
+    margin-bottom: 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  .sku-card {
+    .price {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 12px 0;
+
+      strong {
+        font-size: 22px;
+        color: #c2410c;
+      }
+
+      span {
+        color: #94a3b8;
+        font-size: 12px;
+      }
+    }
+  }
+}

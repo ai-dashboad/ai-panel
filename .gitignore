@@ -55,5 +55,9 @@ credentials/
 backend/bin/
 backend/*.db
 backend/ai_panel.db
-ai-panel-ui/playwright-report/
-ai-panel-ui/test-results/
+ai-panel-web/playwright-report/
+ai-panel-web/test-results/
+.playwright-mcp/
+.agents/
+.codex/
+.mcp.json

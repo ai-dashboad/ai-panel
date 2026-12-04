@@ -48,14 +48,14 @@ flowchart LR
 | `backend/app/billing` | Quota / usage |
 | `backend/app/delivery` | Order fulfillment |
 | `backend/app/recharge` | CNY SKU list + apply orders |
-| `ai-panel-ui` | Vue 3 console |
+| `ai-panel-web` | React + Ant Design console |
 
 Java Spring modules are **gone** from the tree; history only in git. See [JAVA_REMOVED.md](JAVA_REMOVED.md).
 
 ## Tech stack summary
 
 - Backend: Go, Kratos, GORM (SQLite default / MySQL optional)
-- Frontend: Vue 3 + Vite + Pinia + Element Plus + TypeScript
+- Frontend: React + Vite + Zustand + Ant Design + TypeScript
 - Public contract: OpenAI-compatible + Anthropic messages + multimodal WAND
 
 ## Enterprise model ops (CC Switch–aligned)

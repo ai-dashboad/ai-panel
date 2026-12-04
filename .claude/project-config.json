@@ -1,0 +1,49 @@
+{
+  "projectName": "AI Panel",
+  "description": "AI Model Distribution Platform",
+  "defaultModel": "claude-sonnet-4-20250514",
+  "hooks": {
+    "preCommit": {
+      "enabled": true,
+      "command": "npm --prefix ai-panel-web run lint"
+    },
+    "prePush": {
+      "enabled": true,
+      "command": "make -C backend test"
+    }
+  },
+  "context": {
+    "includePaths": [
+      "backend/**/*.go",
+      "ai-panel-web/src/**/*.{ts,tsx,scss,css}",
+      "docker-compose*.yml"
+    ],
+    "excludePaths": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/*.log"
+    ]
+  },
+  "agents": {
+    "codeReviewer": ".claude/agents/code-reviewer.md",
+    "securityAuditor": ".claude/agents/security-auditor.md",
+    "testRunner": ".claude/agents/test-runner.md",
+    "docGenerator": ".claude/agents/doc-generator.md"
+  },
+  "commands": {
+    "review": ".claude/commands/review.md",
+    "test": ".claude/commands/test.md",
+    "deploy": ".claude/commands/deploy.md",
+    "migrate": ".claude/commands/migrate.md"
+  },
+  "conventions": {
+    "typescript": {
+      "style": "prettier",
+      "react": "function-components"
+    },
+    "commits": {
+      "style": "conventional",
+      "scope": true
+    }
+  }
+}

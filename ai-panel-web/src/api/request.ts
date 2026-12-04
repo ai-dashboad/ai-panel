@@ -1,0 +1,77 @@
+import axios from 'axios'
+import type { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios'
+import { message } from 'antd'
+import { useUserStore } from '@/stores/user'
+
+export interface ApiResponse<T = unknown> {
+  code: number
+  message: string
+  data: T
+}
+
+const request: AxiosInstance = axios.create({
+  baseURL: '/api/v1',
+  timeout: 30000,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+request.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = useUserStore.getState().token
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+    if (!config.headers['X-User-ID']) {
+      config.headers['X-User-ID'] = String(useUserStore.getState().userInfo?.id || 1)
+    }
+  }
+  return config
+})
+
+request.interceptors.response.use(
+  (response) => {
+    const { code, message: msg } = response.data as ApiResponse
+    if (code === 0 || code === 200) {
+      return response.data
+    }
+    if (code === 401) {
+      useUserStore.getState().logout()
+      window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`
+      message.error('Session expired, please login again')
+    } else if (code === 403) {
+      message.error('Permission denied')
+    } else if (code === 429) {
+      message.error('Rate limit exceeded, please try again later')
+    } else {
+      message.error(msg || 'Request failed')
+    }
+    return Promise.reject(new Error(msg || 'Request failed'))
+  },
+  (error) => {
+    if (error.response) {
+      const { status, data } = error.response
+      if (status === 401) {
+        useUserStore.getState().logout()
+        window.location.href = '/login'
+      }
+      message.error(data?.message || `Request failed: ${status}`)
+    } else if (error.request) {
+      message.error('Network error, please check your connection')
+    } else {
+      message.error(error.message || 'Request failed')
+    }
+    return Promise.reject(error)
+  },
+)
+
+export default request
+
+export const get = <T = unknown>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> =>
+  request.get(url, config) as Promise<ApiResponse<T>>
+
+export const post = <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<ApiResponse<T>> =>
+  request.post(url, data, config) as Promise<ApiResponse<T>>
+
+export const put = <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<ApiResponse<T>> =>
+  request.put(url, data, config) as Promise<ApiResponse<T>>
+
+export const del = <T = unknown>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> =>
+  request.delete(url, config) as Promise<ApiResponse<T>>

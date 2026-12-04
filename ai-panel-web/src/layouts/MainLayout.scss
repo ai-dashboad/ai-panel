@@ -1,0 +1,110 @@
+.main-layout {
+  .main-sider {
+    background:
+      radial-gradient(120% 80% at 0% 0%, rgba(249, 115, 22, 0.18), transparent 55%),
+      linear-gradient(180deg, #1a1512 0%, #12100e 100%) !important;
+
+    .ant-menu {
+      background: transparent;
+      border-inline-end: none !important;
+    }
+  }
+
+  .logo {
+    height: 72px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #fff;
+
+    &.collapsed {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+
+      strong {
+        font-size: 15px;
+      }
+
+      span {
+        font-size: 11px;
+        opacity: 0.65;
+      }
+    }
+  }
+
+  .main-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-bottom: 1px solid #f0f0f0;
+    height: 64px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .collapse-btn {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+  }
+
+  .crumb {
+    .muted {
+      color: #94a3b8;
+    }
+    .sep {
+      margin: 0 6px;
+      color: #cbd5e1;
+    }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+
+    .username {
+      font-size: 14px;
+    }
+  }
+
+  .main-content {
+    padding: 20px 24px;
+    background: #f6f7f9;
+    min-height: calc(100vh - 64px);
+  }
+}

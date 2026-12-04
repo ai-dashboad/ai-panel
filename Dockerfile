@@ -1,10 +1,10 @@
-# Multi-stage: Vue console + Go gateway (SPA served from /app/web)
+# Multi-stage: React console + Go gateway (SPA served from /app/web)
 
 FROM node:22-alpine AS ui
 WORKDIR /ui
-COPY ai-panel-ui/package.json ai-panel-ui/package-lock.json* ./
+COPY ai-panel-web/package.json ai-panel-web/package-lock.json* ./
 RUN npm ci
-COPY ai-panel-ui/ ./
+COPY ai-panel-web/ ./
 RUN npm run build
 
 FROM golang:1.26-alpine AS build

@@ -335,7 +335,7 @@ ai-panel/
 ├── ai-panel-order/           # Order management (NEW)
 ├── ai-panel-delivery/        # Auto-delivery service (NEW)
 ├── ai-panel-admin/           # Admin backend (NEW)
-└── ai-panel-ui/              # Frontend
+└── ai-panel-web/             # React + Ant Design frontend
 ```
 
 ### New Services to Create

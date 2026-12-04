@@ -59,7 +59,7 @@ build_backend() {
 
 build_frontend() {
     echo -e "\n${YELLOW}Building frontend...${NC}"
-    (cd ai-panel-ui && npm install && npm run build)
+    (cd ai-panel-web && npm install && npm run build)
     echo -e "${GREEN}Frontend build completed!${NC}"
 }
 

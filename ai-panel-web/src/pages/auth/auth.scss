@@ -1,0 +1,31 @@
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(80% 60% at 10% 0%, rgba(249, 115, 22, 0.18), transparent 55%),
+    linear-gradient(160deg, #f8fafc 0%, #eef2f7 100%);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 12px;
+}
+
+.auth-header {
+  text-align: center;
+  margin-bottom: 8px;
+
+  h2 {
+    margin-bottom: 0 !important;
+  }
+}
+
+.auth-footer {
+  margin-top: 16px;
+  text-align: center;
+  color: #64748b;
+}

@@ -44,7 +44,7 @@ export DATABASE_DSN='user:pass@tcp(127.0.0.1:3306)/ai_panel?charset=utf8mb4&pars
 
 ## UI proxy
 
-`ai-panel-ui` Vite proxies `/api/` → `http://localhost:8080` (this server).
+`ai-panel-web` Vite proxies `/api/` → `http://localhost:8080` (this server).
 
 ## Java removal
 
