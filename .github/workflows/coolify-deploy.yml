@@ -1,0 +1,38 @@
+name: Coolify Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: coolify-ai-panel
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger Coolify deploy
+        env:
+          COOLIFY_DEPLOY_URL: ${{ secrets.COOLIFY_DEPLOY_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COOLIFY_DEPLOY_URL:-}" ] || [ -z "${COOLIFY_API_TOKEN:-}" ]; then
+            echo "Missing COOLIFY_DEPLOY_URL or COOLIFY_API_TOKEN secrets"
+            exit 1
+          fi
+          # Coolify v4 deploy endpoint requires POST + Bearer token
+          code=$(curl -sS -o /tmp/coolify-deploy.json -w "%{http_code}" \
+            -X POST "$COOLIFY_DEPLOY_URL" \
+            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
+            -H "Accept: application/json")
+          echo "Coolify HTTP $code"
+          cat /tmp/coolify-deploy.json || true
+          echo
+          case "$code" in
+            200|201|202) exit 0 ;;
+            *) exit 1 ;;
+          esac
