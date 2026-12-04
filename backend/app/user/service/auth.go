@@ -58,7 +58,8 @@ func (s *UserService) register(w http.ResponseWriter, r *http.Request) {
 	}
 	u := data.User{
 		Username: req.Username, Email: req.Email, PasswordHash: string(hash),
-		DisplayName: req.DisplayName, Status: 1, CreatedAt: time.Now(), UpdatedAt: time.Now(),
+		DisplayName: req.DisplayName, Role: "employee", Status: 1,
+		CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	}
 	if u.DisplayName == "" {
 		u.DisplayName = u.Username
@@ -67,7 +68,9 @@ func (s *UserService) register(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.Conflict, "Username or email already exists")
 		return
 	}
-	_ = s.DB.Create(&data.BillingAccount{UserID: u.ID, Balance: 0, Currency: "USD", UpdatedAt: time.Now()}).Error
+	_ = s.DB.Create(&data.BillingAccount{
+		UserID: u.ID, Balance: 0, Currency: "USD", UpdatedAt: time.Now(),
+	}).Error
 	response.WriteOK(w, userDTO(u))
 }
 
@@ -87,7 +90,10 @@ func (s *UserService) login(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.Unauthorized, "Invalid credentials")
 		return
 	}
-	token, exp, err := s.JWT.Issue(u.ID, u.Username)
+	if u.Role == "" {
+		u.Role = "employee"
+	}
+	token, exp, err := s.JWT.Issue(u.ID, u.Username, u.Role)
 	if err != nil {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
 		return
@@ -110,7 +116,14 @@ func (s *UserService) me(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.NotFound, "User not found")
 		return
 	}
-	response.WriteOK(w, userDTO(u))
+	dto := userDTO(u)
+	var acc data.BillingAccount
+	if s.DB.Where("user_id = ?", u.ID).First(&acc).Error == nil {
+		dto["balance"] = acc.Balance
+		dto["totalGranted"] = acc.TotalGranted
+		dto["totalSpent"] = acc.TotalSpent
+	}
+	response.WriteOK(w, dto)
 }
 
 func (s *UserService) getByID(w http.ResponseWriter, r *http.Request) {
@@ -123,9 +136,13 @@ func (s *UserService) getByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func userDTO(u data.User) map[string]interface{} {
+	role := u.Role
+	if role == "" {
+		role = "employee"
+	}
 	return map[string]interface{}{
 		"id": u.ID, "username": u.Username, "email": u.Email,
-		"displayName": u.DisplayName, "status": u.Status,
+		"displayName": u.DisplayName, "role": role, "status": u.Status,
 		"createdAt": u.CreatedAt, "updatedAt": u.UpdatedAt,
 	}
 }

@@ -10,6 +10,7 @@ import (
 type Claims struct {
 	UserID   int64  `json:"userId"`
 	Username string `json:"username"`
+	Role     string `json:"role"`
 	jwt.RegisteredClaims
 }
 
@@ -25,11 +26,15 @@ func NewManager(secret string, ttlHours int) *Manager {
 	return &Manager{secret: []byte(secret), ttl: time.Duration(ttlHours) * time.Hour}
 }
 
-func (m *Manager) Issue(userID int64, username string) (string, time.Time, error) {
+func (m *Manager) Issue(userID int64, username, role string) (string, time.Time, error) {
+	if role == "" {
+		role = "employee"
+	}
 	exp := time.Now().Add(m.ttl)
 	claims := Claims{
 		UserID:   userID,
 		Username: username,
+		Role:     role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(exp),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

@@ -1,60 +1,77 @@
 <template>
   <div class="usage-page">
     <div class="page-header">
-      <h1>Usage & Billing</h1>
+      <div>
+        <h1>Usage & Billing</h1>
+        <p class="subtitle">Your allocated quota and call history</p>
+      </div>
       <el-date-picker
         v-model="dateRange"
         type="daterange"
         range-separator="to"
         start-placeholder="Start date"
         end-placeholder="End date"
-        :shortcuts="dateShortcuts"
       />
     </div>
 
-    <!-- Summary Cards -->
-    <el-row :gutter="20" class="summary-row">
+    <el-row :gutter="16" class="summary-row" v-loading="loading">
       <el-col :xs="24" :sm="8">
-        <div class="summary-card">
-          <div class="summary-value">{{ formatNumber(summary.totalRequests) }}</div>
-          <div class="summary-label">Total Requests</div>
+        <div class="summary-card accent">
+          <div class="summary-value">${{ balance.toFixed(2) }}</div>
+          <div class="summary-label">Allocated Balance</div>
         </div>
       </el-col>
       <el-col :xs="24" :sm="8">
         <div class="summary-card">
-          <div class="summary-value">{{ formatNumber(summary.totalTokens) }}</div>
-          <div class="summary-label">Total Tokens</div>
+          <div class="summary-value">${{ totalGranted.toFixed(2) }}</div>
+          <div class="summary-label">Total Granted</div>
         </div>
       </el-col>
       <el-col :xs="24" :sm="8">
         <div class="summary-card">
           <div class="summary-value">${{ summary.totalCost.toFixed(2) }}</div>
-          <div class="summary-label">Total Cost</div>
+          <div class="summary-label">Spent (range)</div>
         </div>
       </el-col>
     </el-row>
 
-    <!-- Usage Chart -->
-    <div class="chart-card">
-      <h3>Daily Usage</h3>
-      <div ref="usageChartRef" class="chart-container"></div>
-    </div>
+    <el-row :gutter="16" class="summary-row">
+      <el-col :xs="24" :sm="8">
+        <div class="summary-card soft">
+          <div class="summary-value">{{ formatNumber(summary.totalRequests) }}</div>
+          <div class="summary-label">Requests</div>
+        </div>
+      </el-col>
+      <el-col :xs="24" :sm="8">
+        <div class="summary-card soft">
+          <div class="summary-value">{{ formatNumber(summary.totalTokens) }}</div>
+          <div class="summary-label">Tokens</div>
+        </div>
+      </el-col>
+      <el-col :xs="24" :sm="8">
+        <div class="summary-card soft">
+          <div class="summary-value">${{ totalSpent.toFixed(2) }}</div>
+          <div class="summary-label">Lifetime Spent</div>
+        </div>
+      </el-col>
+    </el-row>
 
-    <!-- Usage Records -->
     <div class="records-card">
-      <h3>Usage Records</h3>
+      <h3>Call Records</h3>
       <el-table :data="records" stripe v-loading="loading">
-        <el-table-column prop="date" label="Date" width="120" />
-        <el-table-column prop="model" label="Model" min-width="150" />
-        <el-table-column prop="requests" label="Requests" width="100" />
-        <el-table-column prop="inputTokens" label="Input Tokens" width="120">
+        <el-table-column label="Time" width="170">
+          <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+        </el-table-column>
+        <el-table-column prop="modelId" label="Model" min-width="140" />
+        <el-table-column prop="providerCode" label="Provider" width="110" />
+        <el-table-column label="Input" width="90">
           <template #default="{ row }">{{ formatNumber(row.inputTokens) }}</template>
         </el-table-column>
-        <el-table-column prop="outputTokens" label="Output Tokens" width="120">
+        <el-table-column label="Output" width="90">
           <template #default="{ row }">{{ formatNumber(row.outputTokens) }}</template>
         </el-table-column>
-        <el-table-column prop="cost" label="Cost" width="100">
-          <template #default="{ row }">${{ row.cost.toFixed(4) }}</template>
+        <el-table-column label="Cost" width="100">
+          <template #default="{ row }">${{ Number(row.cost || 0).toFixed(4) }}</template>
         </el-table-column>
       </el-table>
 
@@ -65,173 +82,159 @@
         :page-sizes="[10, 20, 50]"
         layout="total, sizes, prev, pager, next"
         class="pagination"
+        @current-change="loadRecords"
+        @size-change="loadRecords"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import * as echarts from 'echarts'
+import { onMounted, reactive, ref, watch } from 'vue'
 import dayjs from 'dayjs'
-import { loadUsageMock } from '@/api/usageMock'
+import { billingApi, type BillingRecord } from '@/api/billing'
 
-const usageChartRef = ref<HTMLElement>()
-const loading = ref(true)
-const dateRange = ref<[Date, Date]>([
-  dayjs().subtract(7, 'day').toDate(),
-  dayjs().toDate(),
-])
-
-const dateShortcuts = [
-  { text: 'Last 7 days', value: () => [dayjs().subtract(7, 'day').toDate(), dayjs().toDate()] },
-  { text: 'Last 30 days', value: () => [dayjs().subtract(30, 'day').toDate(), dayjs().toDate()] },
-  { text: 'This month', value: () => [dayjs().startOf('month').toDate(), dayjs().toDate()] },
-]
-
-const currentPage = ref(1)
-const pageSize = ref(20)
-const totalRecords = ref(0)
-
+const loading = ref(false)
+const balance = ref(0)
+const totalGranted = ref(0)
+const totalSpent = ref(0)
 const summary = reactive({
   totalRequests: 0,
   totalTokens: 0,
   totalCost: 0,
 })
+const records = ref<BillingRecord[]>([])
+const currentPage = ref(1)
+const pageSize = ref(20)
+const totalRecords = ref(0)
+const dateRange = ref<[Date, Date] | null>(null)
 
-const records = ref<
-  Array<{
-    date: string
-    model: string
-    requests: number
-    inputTokens: number
-    outputTokens: number
-    cost: number
-  }>
->([])
-
-let dailyLabels: string[] = []
-let dailyRequests: number[] = []
-let dailyTokensK: number[] = []
-let dailyCost: number[] = []
-
-function formatNumber(num: number): string {
-  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
+function formatNumber(num: number) {
+  if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M'
   if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
-  return num.toString()
+  return String(num || 0)
 }
 
-function initChart() {
-  if (!usageChartRef.value) return
+function formatTime(v: string) {
+  return v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : ''
+}
 
-  const chart = echarts.init(usageChartRef.value)
-  const option = {
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'cross' },
-    },
-    legend: { data: ['Requests', 'Tokens (K)', 'Cost ($)'] },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: dailyLabels,
-    },
-    yAxis: [
-      { type: 'value', name: 'Requests' },
-      { type: 'value', name: 'Cost ($)', position: 'right' },
-    ],
-    series: [
-      {
-        name: 'Requests',
-        type: 'bar',
-        data: dailyRequests,
-        itemStyle: { color: '#3b82f6' },
-      },
-      {
-        name: 'Tokens (K)',
-        type: 'line',
-        data: dailyTokensK,
-        itemStyle: { color: '#10b981' },
-      },
-      {
-        name: 'Cost ($)',
-        type: 'line',
-        yAxisIndex: 1,
-        data: dailyCost,
-        itemStyle: { color: '#f59e0b' },
-      },
-    ],
+function rangeParams() {
+  if (!dateRange.value) return {}
+  return {
+    startDate: dayjs(dateRange.value[0]).format('YYYY-MM-DD'),
+    endDate: dayjs(dateRange.value[1]).format('YYYY-MM-DD'),
   }
-  chart.setOption(option)
 }
 
-onMounted(async () => {
+async function loadMe() {
+  const res = await billingApi.me(rangeParams())
+  balance.value = res.data.balance || 0
+  totalGranted.value = res.data.totalGranted || 0
+  totalSpent.value = res.data.totalSpent || 0
+  Object.assign(summary, {
+    totalRequests: res.data.summary?.totalRequests || 0,
+    totalTokens: res.data.summary?.totalTokens || 0,
+    totalCost: res.data.summary?.totalCost || 0,
+  })
+}
+
+async function loadRecords() {
+  const res = await billingApi.records({ page: currentPage.value, size: pageSize.value })
+  records.value = res.data.list || []
+  totalRecords.value = res.data.total || 0
+}
+
+async function load() {
+  loading.value = true
   try {
-    const mock = await loadUsageMock()
-    Object.assign(summary, mock.summary)
-    records.value = mock.records
-    totalRecords.value = mock.records.length
-    dailyLabels = mock.daily.labels
-    dailyRequests = mock.daily.requests
-    dailyTokensK = mock.daily.tokensK
-    dailyCost = mock.daily.cost
+    await Promise.all([loadMe(), loadRecords()])
   } finally {
     loading.value = false
-    initChart()
   }
+}
+
+watch(dateRange, () => {
+  loadMe()
 })
+
+onMounted(load)
 </script>
 
 <style scoped lang="scss">
 .usage-page {
-  .summary-row {
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
     margin-bottom: 20px;
-  }
 
-  .summary-card {
-    background: #fff;
-    border-radius: 12px;
-    padding: 24px;
-    text-align: center;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
-
-    .summary-value {
-      font-size: 32px;
-      font-weight: 700;
-      color: #1f2937;
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
     }
+
+    .subtitle {
+      margin: 0;
+      color: var(--ap-muted);
+      font-size: 13px;
+    }
+  }
+}
+
+.summary-row {
+  margin-bottom: 12px;
+}
+
+.summary-card {
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 12px;
+
+  &.accent {
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    border: 0;
+    color: #fff;
 
     .summary-label {
-      font-size: 14px;
-      color: #64748b;
-      margin-top: 4px;
+      opacity: 0.9;
     }
   }
 
-  .chart-card,
-  .records-card {
-    background: #fff;
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
-
-    h3 {
-      font-size: 16px;
-      font-weight: 600;
-      color: #1f2937;
-      margin-bottom: 16px;
-    }
+  &.soft {
+    background: var(--ap-surface-2);
   }
 
-  .chart-container {
-    height: 350px;
+  .summary-value {
+    font-size: 28px;
+    font-weight: 700;
+    font-family: var(--ap-font-display);
   }
 
-  .pagination {
-    margin-top: 20px;
-    justify-content: flex-end;
+  .summary-label {
+    margin-top: 4px;
+    font-size: 13px;
+    color: inherit;
+    opacity: 0.75;
   }
+}
+
+.records-card {
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border);
+  border-radius: 12px;
+  padding: 16px;
+
+  h3 {
+    margin: 0 0 12px;
+  }
+}
+
+.pagination {
+  margin-top: 16px;
+  justify-content: flex-end;
 }
 </style>

@@ -15,12 +15,56 @@ func SeedIfEmpty(db *gorm.DB) error {
 		hash, _ := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
 		u := User{
 			Username: "admin", Email: "admin@aipanel.local", PasswordHash: string(hash),
-			DisplayName: "Admin", Status: 1, CreatedAt: time.Now(), UpdatedAt: time.Now(),
+			DisplayName: "Admin", Role: "admin", Status: 1, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
 		if err := db.Create(&u).Error; err != nil {
 			return err
 		}
-		db.Create(&BillingAccount{UserID: u.ID, Balance: 1000, Currency: "USD", UpdatedAt: time.Now()})
+		db.Create(&BillingAccount{UserID: u.ID, Balance: 0, TotalGranted: 0, Currency: "USD", UpdatedAt: time.Now()})
+
+		ehash, _ := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
+		emp := User{
+			Username: "employee", Email: "employee@aipanel.local", PasswordHash: string(ehash),
+			DisplayName: "Demo Employee", Role: "employee", Status: 1, CreatedAt: time.Now(), UpdatedAt: time.Now(),
+		}
+		_ = db.Create(&emp).Error
+		db.Create(&BillingAccount{UserID: emp.ID, Balance: 50, TotalGranted: 50, Currency: "USD", UpdatedAt: time.Now()})
+	} else {
+		// Backfill role for existing admin
+		db.Model(&User{}).Where("username = ? AND (role = '' OR role IS NULL)", "admin").Update("role", "admin")
+		db.Model(&User{}).Where("role = '' OR role IS NULL").Update("role", "employee")
+	}
+
+	var pool PoolAccount
+	if err := db.First(&pool, 1).Error; err != nil {
+		now := time.Now()
+		var allocated float64
+		_ = db.Model(&BillingAccount{}).Select("COALESCE(SUM(total_granted),0)").Scan(&allocated).Error
+		if allocated == 0 {
+			_ = db.Model(&BillingAccount{}).Select("COALESCE(SUM(balance),0)").Scan(&allocated).Error
+		}
+		budget := allocated
+		if budget < 5000 {
+			budget = 5000
+		}
+		_ = db.Create(&PoolAccount{
+			ID: 1, TotalBudget: budget, Allocated: allocated, Consumed: 0, Currency: "USD", UpdatedAt: now,
+		}).Error
+		_ = db.Create(&QuotaLedger{
+			Kind: "pool_topup", AdminID: 1, Amount: budget, BalanceAfter: budget - allocated,
+			Note: "Initial model pool budget", CreatedAt: now,
+		}).Error
+	}
+	// Admin personal wallet is not used for pool ops; keep as tracking only.
+	db.Model(&BillingAccount{}).Where("user_id = (SELECT id FROM t_user WHERE username = ? LIMIT 1)", "admin").
+		Updates(map[string]interface{}{"balance": 0, "updated_at": time.Now()})
+
+	var alert AlertConfig
+	if err := db.First(&alert, 1).Error; err != nil {
+		_ = db.Create(&AlertConfig{
+			ID: 1, Enabled: false, ProviderThreshold: 10, PoolThreshold: 100,
+			EmployeeThreshold: 5, NotifyAdminsOnly: true, UpdatedAt: time.Now(),
+		}).Error
 	}
 
 	db.Model(&Provider{}).Count(&n)

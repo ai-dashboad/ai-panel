@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
@@ -57,7 +58,21 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 		if err := s.DB.Where("key_hash = ? AND deleted = ? AND status = 1", hash, false).First(&k).Error; err == nil {
 			userID = k.UserID
 			keyID = k.KeyID
+			now := time.Now()
+			_ = s.DB.Model(&k).Update("last_used_at", &now).Error
 		}
+	}
+	if userID == 0 {
+		response.WriteFail(w, 401, bizerr.APIKeyInvalid, "valid API key required")
+		return
+	}
+	if err := billing.EnsureBalance(s.DB, userID); err != nil {
+		if be, ok := err.(*bizerr.BizError); ok {
+			response.WriteFail(w, 200, be.Code, be.Message)
+		} else {
+			response.WriteFail(w, 200, bizerr.InsufficientQuota, err.Error())
+		}
+		return
 	}
 
 	var model data.Model
@@ -81,15 +96,25 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 
 	requestID := uuid.NewString()
 	started := time.Now()
+	statusCode := 200
 	defer func() {
 		_ = s.DB.Create(&data.RequestLog{
 			RequestID: requestID, UserID: userID, APIKeyID: keyID, ModelID: req.Model,
-			ProviderCode: provider.ProviderCode, Mode: mode, LatencyMs: time.Since(started).Milliseconds(),
-			CreatedAt: time.Now(),
+			ProviderCode: provider.ProviderCode, Mode: mode, StatusCode: statusCode,
+			LatencyMs: time.Since(started).Milliseconds(), CreatedAt: time.Now(),
 		}).Error
 	}()
 
 	if upstreamKey == "" {
+		inTok, outTok := int64(12), int64(24)
+		cost := billing.EstimateCost(model, inTok, outTok)
+		if cost <= 0 {
+			cost = 0.0001
+		}
+		if err := billing.ChargeUsage(s.DB, userID, keyID, req.Model, provider.ProviderCode, inTok, outTok, cost, requestID); err != nil {
+			response.WriteFail(w, 200, bizerr.InsufficientQuota, err.Error())
+			return
+		}
 		resp := map[string]interface{}{
 			"id": "chatcmpl-" + requestID[:8], "object": "chat.completion",
 			"created": time.Now().Unix(), "model": req.Model,
@@ -97,17 +122,11 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 				"index": 0,
 				"message": map[string]interface{}{
 					"role": "assistant",
-					"content": fmt.Sprintf("[ai-panel] mode=%s routed %s via %s (no upstream key — demo response).", mode, req.Model, provider.ProviderCode),
+					"content": fmt.Sprintf("[ai-panel] mode=%s routed %s via %s (demo; charged $%.6f).", mode, req.Model, provider.ProviderCode, cost),
 				},
 				"finish_reason": "stop",
 			}},
-			"usage": map[string]interface{}{"prompt_tokens": 12, "completion_tokens": 24, "total_tokens": 36},
-		}
-		if userID > 0 {
-			_ = s.DB.Create(&data.BillingRecord{
-				UserID: userID, APIKeyID: keyID, ModelID: req.Model,
-				InputTokens: 12, OutputTokens: 24, Cost: 0.0001, RequestID: requestID, CreatedAt: time.Now(),
-			}).Error
+			"usage": map[string]interface{}{"prompt_tokens": inTok, "completion_tokens": outTok, "total_tokens": inTok + outTok},
 		}
 		response.WriteOK(w, resp)
 		return
@@ -123,24 +142,72 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 	}
 	uresp, err := s.HTTP.Do(ureq)
 	if err != nil {
+		statusCode = 503
 		response.WriteFail(w, 200, bizerr.ServiceUnavailable, err.Error())
 		return
 	}
 	defer uresp.Body.Close()
 	out, _ := io.ReadAll(uresp.Body)
+	statusCode = uresp.StatusCode
 	ct := uresp.Header.Get("Content-Type")
 	if ct == "" {
 		ct = "application/json"
 	}
+
+	if uresp.StatusCode < 300 {
+		inTok, outTok := parseUsage(out)
+		cost := billing.EstimateCost(model, inTok, outTok)
+		if cost <= 0 && (inTok+outTok) > 0 {
+			cost = 0.000001
+		}
+		_ = billing.ChargeUsage(s.DB, userID, keyID, req.Model, provider.ProviderCode, inTok, outTok, cost, requestID)
+		bumpProviderKeyUsage(s.DB, provider.ID, inTok+outTok)
+	}
+
 	w.Header().Set("Content-Type", ct)
 	w.WriteHeader(uresp.StatusCode)
 	_, _ = w.Write(out)
+}
 
-	if userID > 0 && uresp.StatusCode < 300 {
-		_ = s.DB.Create(&data.BillingRecord{
-			UserID: userID, APIKeyID: keyID, ModelID: req.Model, RequestID: requestID, CreatedAt: time.Now(),
-		}).Error
+func parseUsage(body []byte) (int64, int64) {
+	var raw map[string]interface{}
+	if json.Unmarshal(body, &raw) != nil {
+		return 0, 0
 	}
+	usage, _ := raw["usage"].(map[string]interface{})
+	if usage == nil {
+		return 0, 0
+	}
+	return asInt64(usage["prompt_tokens"]), asInt64(usage["completion_tokens"])
+}
+
+func asInt64(v interface{}) int64 {
+	switch t := v.(type) {
+	case float64:
+		return int64(t)
+	case int64:
+		return t
+	case int:
+		return int64(t)
+	case json.Number:
+		i, _ := t.Int64()
+		return i
+	default:
+		return 0
+	}
+}
+
+func bumpProviderKeyUsage(db *gorm.DB, providerID, tokens int64) {
+	var pk data.ProviderAPIKey
+	if err := db.Where("provider_id = ? AND enabled = ?", providerID, true).First(&pk).Error; err != nil {
+		return
+	}
+	_ = db.Model(&pk).Updates(map[string]interface{}{
+		"used_quota_today": gorm.Expr("used_quota_today + ?", tokens),
+		"total_requests":   gorm.Expr("total_requests + 1"),
+		"total_tokens":     gorm.Expr("total_tokens + ?", tokens),
+		"last_used_at":     time.Now(),
+	}).Error
 }
 
 func (s *ChatService) providerHealth(w http.ResponseWriter, r *http.Request) {

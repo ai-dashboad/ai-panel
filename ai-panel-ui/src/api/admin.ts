@@ -1,0 +1,76 @@
+import { get, post, put } from './request'
+
+export interface AdminUser {
+  id: number
+  username: string
+  email: string
+  displayName?: string
+  role: string
+  status: number
+  balance: number
+  totalGranted: number
+  totalSpent: number
+  createdAt?: string
+}
+
+export interface PoolInfo {
+  totalBudget: number
+  allocated: number
+  consumed: number
+  remaining: number
+  unspentOnEmployees: number
+  currency: string
+  updatedAt?: string
+}
+
+export interface ProviderPoolRow {
+  id: number
+  providerCode: string
+  providerName: string
+  enabled: boolean
+  healthStatus: number
+  keyCount: number
+  activeKeys: number
+  dailyQuota: number
+  usedQuotaToday: number
+  remainingQuotaToday: number
+}
+
+export interface AlertConfig {
+  id?: number
+  enabled: boolean
+  webhookUrl: string
+  providerThreshold: number
+  poolThreshold: number
+  employeeThreshold: number
+  notifyAdminsOnly: boolean
+  lastCheckedAt?: string
+  lastAlertAt?: string
+}
+
+export const adminApi = {
+  listUsers: () => get<AdminUser[]>('/admin/users'),
+  createUser: (data: {
+    username: string
+    email: string
+    password: string
+    displayName?: string
+    role?: string
+    initialQuota?: number
+  }) => post('/admin/users', data),
+  setRole: (id: number, role: string) => put(`/admin/users/${id}/role`, { role }),
+  setStatus: (id: number, status: number) => put(`/admin/users/${id}/status`, { status }),
+  allocate: (data: { userId: number; amount: number; note?: string }) =>
+    post('/admin/quota/allocate', data),
+  ledger: (limit = 50) => get('/admin/quota/ledger', { params: { limit } }),
+  pool: () => get<PoolInfo>('/admin/pool'),
+  poolTopup: (amount: number, note?: string) => post<PoolInfo>('/admin/pool/topup', { amount, note }),
+  poolProviders: () => get<ProviderPoolRow[]>('/admin/pool/providers'),
+  billingRecords: (params?: { userId?: number; page?: number; size?: number }) =>
+    get('/admin/billing/records', { params }),
+  billingSummary: (userId?: number) => get('/admin/billing/summary', { params: { userId } }),
+  getAlerts: () => get<AlertConfig>('/admin/alerts'),
+  putAlerts: (data: Partial<AlertConfig>) => put<AlertConfig>('/admin/alerts', data),
+  checkAlerts: () => post('/admin/alerts/check'),
+  alertEvents: () => get('/admin/alerts/events'),
+}

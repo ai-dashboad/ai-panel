@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	admin "github.com/ai-dashboad/ai-panel/backend/app/admin/service"
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
@@ -64,6 +65,8 @@ func main() {
 	(&prompt.PromptService{DB: db}).RegisterRoutes(mux)
 	(&session.SessionService{DB: db}).RegisterRoutes(mux)
 	(&routing.RoutingService{DB: db}).RegisterRoutes(mux)
+	(&admin.AdminService{DB: db}).RegisterRoutes(mux)
+	admin.StartAlertTicker(db, 5*time.Minute)
 
 	webRoot := env("WEB_ROOT", "/app/web")
 	spa := spaHandler(webRoot)

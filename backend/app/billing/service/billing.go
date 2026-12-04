@@ -8,55 +8,71 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type BillingService struct{ DB *gorm.DB }
 
 func (s *BillingService) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/v1/billing/usage", s.recordUsage)
+	mux.HandleFunc("GET /api/v1/billing/me", s.me)
 	mux.HandleFunc("GET /api/v1/billing/usage/summary", s.summary)
 	mux.HandleFunc("GET /api/v1/billing/records", s.records)
 	mux.HandleFunc("GET /api/v1/billing/balance", s.balance)
-	mux.HandleFunc("POST /api/v1/billing/credits", s.credits)
+	// legacy internal hooks
+	mux.HandleFunc("POST /api/v1/billing/usage", s.recordUsage)
+	mux.HandleFunc("POST /api/v1/billing/credits", s.creditsLegacy)
 }
 
-type usageReq struct {
-	UserID       int64   `json:"userId"`
-	APIKeyID     string  `json:"apiKeyId"`
-	ModelID      string  `json:"modelId"`
-	InputTokens  int64   `json:"inputTokens"`
-	OutputTokens int64   `json:"outputTokens"`
-	Cost         float64 `json:"cost"`
-	RequestID    string  `json:"requestId"`
-}
+func (s *BillingService) me(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Unauthorized")
+		return
+	}
+	acc := s.ensureAccount(uid)
+	start := r.URL.Query().Get("startDate")
+	end := r.URL.Query().Get("endDate")
+	q := s.DB.Model(&data.BillingRecord{}).Where("user_id = ?", uid)
+	if start != "" {
+		q = q.Where("created_at >= ?", start)
+	}
+	if end != "" {
+		q = q.Where("created_at <= ?", end+" 23:59:59")
+	}
+	var totalReq int64
+	var input, output int64
+	var cost float64
+	q.Count(&totalReq)
+	q.Select("COALESCE(SUM(input_tokens),0), COALESCE(SUM(output_tokens),0), COALESCE(SUM(cost),0)").
+		Row().Scan(&input, &output, &cost)
 
-func (s *BillingService) recordUsage(w http.ResponseWriter, r *http.Request) {
-	var req usageReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID == 0 {
-		response.WriteFail(w, 200, bizerr.ParamError, "invalid usage payload")
-		return
+	payload := map[string]interface{}{
+		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": acc.TotalSpent,
+		"currency": acc.Currency,
+		"summary": map[string]interface{}{
+			"totalRequests": totalReq, "totalInputTokens": input, "totalOutputTokens": output,
+			"totalTokens": input + output, "totalCost": cost,
+		},
 	}
-	rec := data.BillingRecord{
-		UserID: req.UserID, APIKeyID: req.APIKeyID, ModelID: req.ModelID,
-		InputTokens: req.InputTokens, OutputTokens: req.OutputTokens, Cost: req.Cost,
-		RequestID: req.RequestID, CreatedAt: time.Now(),
+	// Employees never see pool; admins may optionally peek remaining pool.
+	if mw.IsAdmin(r.Context()) || mw.Role(r.Context()) == "admin" {
+		var pool data.PoolAccount
+		if s.DB.First(&pool, 1).Error == nil {
+			payload["pool"] = map[string]interface{}{
+				"totalBudget": pool.TotalBudget, "allocated": pool.Allocated,
+				"consumed": pool.Consumed, "remaining": pool.TotalBudget - pool.Allocated,
+			}
+		}
 	}
-	if err := s.DB.Create(&rec).Error; err != nil {
-		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
-		return
-	}
-	s.ensureAccount(req.UserID)
-	s.DB.Model(&data.BillingAccount{}).Where("user_id = ?", req.UserID).
-		UpdateColumn("balance", gorm.Expr("balance - ?", req.Cost))
-	response.WriteOK(w, nil)
+	response.WriteOK(w, payload)
 }
 
 func (s *BillingService) summary(w http.ResponseWriter, r *http.Request) {
-	uid, _ := strconv.ParseInt(r.URL.Query().Get("userId"), 10, 64)
-	if uid == 0 {
-		response.WriteFail(w, 200, bizerr.ParamError, "userId required")
+	uid, ok := resolveScopedUser(w, r, s.DB)
+	if !ok {
 		return
 	}
 	start := r.URL.Query().Get("startDate")
@@ -82,7 +98,10 @@ func (s *BillingService) summary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *BillingService) records(w http.ResponseWriter, r *http.Request) {
-	uid, _ := strconv.ParseInt(r.URL.Query().Get("userId"), 10, 64)
+	uid, ok := resolveScopedUser(w, r, s.DB)
+	if !ok {
+		return
+	}
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	size, _ := strconv.Atoi(r.URL.Query().Get("size"))
 	if page < 1 {
@@ -100,6 +119,7 @@ func (s *BillingService) records(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		list = append(list, map[string]interface{}{
 			"id": row.ID, "userId": row.UserID, "apiKeyId": row.APIKeyID, "modelId": row.ModelID,
+			"providerCode": row.ProviderCode,
 			"inputTokens": row.InputTokens, "outputTokens": row.OutputTokens, "cost": row.Cost,
 			"requestId": row.RequestID, "createdAt": row.CreatedAt,
 		})
@@ -110,29 +130,138 @@ func (s *BillingService) records(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *BillingService) balance(w http.ResponseWriter, r *http.Request) {
-	uid, _ := strconv.ParseInt(r.URL.Query().Get("userId"), 10, 64)
+	uid, ok := resolveScopedUser(w, r, s.DB)
+	if !ok {
+		return
+	}
 	acc := s.ensureAccount(uid)
-	response.WriteOK(w, acc.Balance)
+	response.WriteOK(w, map[string]interface{}{
+		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": acc.TotalSpent,
+		"currency": acc.Currency,
+	})
 }
 
-func (s *BillingService) credits(w http.ResponseWriter, r *http.Request) {
+type usageReq struct {
+	UserID       int64   `json:"userId"`
+	APIKeyID     string  `json:"apiKeyId"`
+	ModelID      string  `json:"modelId"`
+	InputTokens  int64   `json:"inputTokens"`
+	OutputTokens int64   `json:"outputTokens"`
+	Cost         float64 `json:"cost"`
+	RequestID    string  `json:"requestId"`
+}
+
+func (s *BillingService) recordUsage(w http.ResponseWriter, r *http.Request) {
+	var req usageReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID == 0 {
+		response.WriteFail(w, 200, bizerr.ParamError, "invalid usage payload")
+		return
+	}
+	if err := ChargeUsage(s.DB, req.UserID, req.APIKeyID, req.ModelID, "", req.InputTokens, req.OutputTokens, req.Cost, req.RequestID); err != nil {
+		response.WriteFail(w, 200, bizerr.InsufficientQuota, err.Error())
+		return
+	}
+	response.WriteOK(w, nil)
+}
+
+// creditsLegacy kept for compatibility; prefer admin allocate.
+func (s *BillingService) creditsLegacy(w http.ResponseWriter, r *http.Request) {
+	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
+		return
+	}
 	uid, _ := strconv.ParseInt(r.URL.Query().Get("userId"), 10, 64)
 	amount, _ := strconv.ParseFloat(r.URL.Query().Get("amount"), 64)
 	if uid == 0 || amount == 0 {
 		response.WriteFail(w, 200, bizerr.ParamError, "userId and amount required")
 		return
 	}
-	s.ensureAccount(uid)
-	s.DB.Model(&data.BillingAccount{}).Where("user_id = ?", uid).
-		UpdateColumn("balance", gorm.Expr("balance + ?", amount))
-	response.WriteOK(w, nil)
+	response.WriteFail(w, 200, bizerr.ParamError, "use POST /api/v1/admin/quota/allocate instead")
+}
+
+func resolveScopedUser(w http.ResponseWriter, r *http.Request, db *gorm.DB) (int64, bool) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Unauthorized")
+		return 0, false
+	}
+	qUID, _ := strconv.ParseInt(r.URL.Query().Get("userId"), 10, 64)
+	if qUID > 0 && qUID != uid {
+		if !mw.IsAdmin(r.Context()) {
+			var role string
+			_ = db.Table("t_user").Select("role").Where("id = ?", uid).Scan(&role).Error
+			if role != "admin" {
+				response.WriteFail(w, 200, bizerr.Forbidden, "cannot view other users")
+				return 0, false
+			}
+		}
+		return qUID, true
+	}
+	return uid, true
 }
 
 func (s *BillingService) ensureAccount(uid int64) data.BillingAccount {
 	var acc data.BillingAccount
 	if err := s.DB.Where("user_id = ?", uid).First(&acc).Error; err != nil {
 		acc = data.BillingAccount{UserID: uid, Balance: 0, Currency: "USD", UpdatedAt: time.Now()}
-		s.DB.Create(&acc)
+		_ = s.DB.Create(&acc).Error
 	}
 	return acc
+}
+
+// ChargeUsage deducts employee balance and updates pool consumed.
+func ChargeUsage(db *gorm.DB, userID int64, apiKeyID, modelID, provider string, inTok, outTok int64, cost float64, requestID string) error {
+	if userID <= 0 {
+		return nil
+	}
+	if cost < 0 {
+		cost = 0
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		var acc data.BillingAccount
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&acc).Error; err != nil {
+			acc = data.BillingAccount{UserID: userID, Currency: "USD", UpdatedAt: time.Now()}
+			if err := tx.Create(&acc).Error; err != nil {
+				return err
+			}
+		}
+		if acc.Balance+1e-9 < cost {
+			return bizerr.New(bizerr.InsufficientQuota, "insufficient allocated quota")
+		}
+		acc.Balance -= cost
+		acc.TotalSpent += cost
+		acc.UpdatedAt = time.Now()
+		if err := tx.Save(&acc).Error; err != nil {
+			return err
+		}
+		var pool data.PoolAccount
+		if tx.First(&pool, 1).Error == nil {
+			pool.Consumed += cost
+			pool.UpdatedAt = time.Now()
+			_ = tx.Save(&pool).Error
+		}
+		return tx.Create(&data.BillingRecord{
+			UserID: userID, APIKeyID: apiKeyID, ModelID: modelID, ProviderCode: provider,
+			InputTokens: inTok, OutputTokens: outTok, Cost: cost, RequestID: requestID, CreatedAt: time.Now(),
+		}).Error
+	})
+}
+
+// EnsureBalance checks employee has positive remaining quota.
+func EnsureBalance(db *gorm.DB, userID int64) error {
+	if userID <= 0 {
+		return bizerr.New(bizerr.APIKeyInvalid, "valid API key required")
+	}
+	var acc data.BillingAccount
+	if err := db.Where("user_id = ?", userID).First(&acc).Error; err != nil {
+		return bizerr.New(bizerr.InsufficientQuota, "no quota allocated")
+	}
+	if acc.Balance <= 0 {
+		return bizerr.New(bizerr.InsufficientQuota, "insufficient allocated quota")
+	}
+	return nil
+}
+
+// EstimateCost uses model USD / 1M token prices.
+func EstimateCost(m data.Model, inTok, outTok int64) float64 {
+	return (float64(inTok)*m.InputPrice + float64(outTok)*m.OutputPrice) / 1_000_000
 }

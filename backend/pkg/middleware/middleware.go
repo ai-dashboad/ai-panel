@@ -10,6 +10,7 @@ import (
 	"github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type ctxKey string
@@ -18,6 +19,7 @@ const (
 	CtxRequestID ctxKey = "requestId"
 	CtxUserID    ctxKey = "userId"
 	CtxUsername  ctxKey = "username"
+	CtxRole      ctxKey = "role"
 )
 
 func RequestID(next http.Handler) http.Handler {
@@ -60,6 +62,7 @@ func JWTOptional(m *auth.Manager) func(http.Handler) http.Handler {
 				if claims, err := m.Parse(strings.TrimPrefix(authz, "Bearer ")); err == nil {
 					ctx = context.WithValue(ctx, CtxUserID, claims.UserID)
 					ctx = context.WithValue(ctx, CtxUsername, claims.Username)
+					ctx = context.WithValue(ctx, CtxRole, claims.Role)
 				}
 			}
 			next.ServeHTTP(w, r.WithContext(ctx))
@@ -86,6 +89,7 @@ func JWTRequired(m *auth.Manager) func(http.Handler) http.Handler {
 			}
 			ctx := context.WithValue(r.Context(), CtxUserID, claims.UserID)
 			ctx = context.WithValue(ctx, CtxUsername, claims.Username)
+			ctx = context.WithValue(ctx, CtxRole, claims.Role)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -94,4 +98,33 @@ func JWTRequired(m *auth.Manager) func(http.Handler) http.Handler {
 func UserID(ctx context.Context) (int64, bool) {
 	id, ok := ctx.Value(CtxUserID).(int64)
 	return id, ok && id > 0
+}
+
+func Role(ctx context.Context) string {
+	role, _ := ctx.Value(CtxRole).(string)
+	return role
+}
+
+func IsAdmin(ctx context.Context) bool {
+	return Role(ctx) == "admin"
+}
+
+// RequireAdmin checks JWT role, optionally reloading from DB when claim role is empty.
+func RequireAdmin(db *gorm.DB, w http.ResponseWriter, r *http.Request) (int64, bool) {
+	uid, ok := UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, errors.Unauthorized, "Unauthorized")
+		return 0, false
+	}
+	if IsAdmin(r.Context()) {
+		return uid, true
+	}
+	if db != nil {
+		var role string
+		if err := db.Table("t_user").Select("role").Where("id = ?", uid).Scan(&role).Error; err == nil && role == "admin" {
+			return uid, true
+		}
+	}
+	response.WriteFail(w, 200, errors.Forbidden, "Admin only")
+	return 0, false
 }

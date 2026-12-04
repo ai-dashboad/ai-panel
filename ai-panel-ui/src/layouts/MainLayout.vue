@@ -5,12 +5,12 @@
         <div class="mark">AI</div>
         <div v-if="!isCollapsed" class="brand">
           <strong>AI Panel</strong>
-          <span>Gateway Console</span>
+          <span>{{ isAdmin ? 'Admin Console' : 'Employee Console' }}</span>
         </div>
       </div>
 
       <nav class="nav">
-        <template v-for="section in sections" :key="section.label">
+        <template v-for="section in visibleSections" :key="section.label">
           <div v-if="!isCollapsed" class="section-label">{{ section.label }}</div>
           <button
             v-for="item in section.items"
@@ -41,8 +41,8 @@
           </div>
         </div>
         <div class="header-right">
-          <el-tag effect="plain" class="mode-chip" @click="router.push('/providers')">
-            Mode · {{ routingMode }}
+          <el-tag effect="plain" class="mode-chip">
+            {{ isAdmin ? 'Admin' : 'Employee' }} · ${{ balanceLabel }}
           </el-tag>
           <el-dropdown trigger="click">
             <div class="user-info">
@@ -79,7 +79,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/modules/user'
-import { routingApi } from '@/api/routing'
+import { billingApi } from '@/api/billing'
 import { ElMessageBox } from 'element-plus'
 
 const route = useRoute()
@@ -87,47 +87,67 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const isCollapsed = ref(false)
-const routingMode = ref('direct')
+const balance = ref<number | null>(null)
 
-const sections = [
-  {
-    label: 'Apps / Connect',
-    items: [
-      { path: '/dashboard', title: 'Dashboard', icon: 'Odometer' },
-      { path: '/providers', title: 'Providers', icon: 'Connection' },
-    ],
-  },
-  {
-    label: 'Global',
-    items: [
-      { path: '/mcp', title: 'MCP', icon: 'SetUp' },
-      { path: '/skills', title: 'Skills', icon: 'MagicStick' },
-      { path: '/prompts', title: 'Prompts', icon: 'Document' },
-      { path: '/sessions', title: 'Sessions', icon: 'ChatLineSquare' },
-      { path: '/usage', title: 'Usage', icon: 'DataLine' },
-      { path: '/settings', title: 'Accounts', icon: 'User' },
-    ],
-  },
-  {
-    label: 'Ops',
-    items: [
-      { path: '/models', title: 'Models', icon: 'Cpu' },
-      { path: '/api-keys', title: 'API Keys', icon: 'Key' },
-      { path: '/subscription-requests', title: 'Subscription', icon: 'Tickets' },
-      { path: '/delivery/orders', title: 'Delivery', icon: 'List' },
-      { path: '/settings', title: 'Settings', icon: 'Setting' },
-    ],
-  },
-]
+const isAdmin = computed(() => userStore.isAdmin)
 
-const flatItems = sections.flatMap((s) => s.items)
+const sections = computed(() => {
+  const base = [
+    {
+      label: 'Apps / Connect',
+      items: [
+        { path: '/dashboard', title: 'Dashboard', icon: 'Odometer' },
+        { path: '/providers', title: 'Providers', icon: 'Connection', admin: true },
+      ],
+    },
+    {
+      label: 'Global',
+      items: [
+        { path: '/mcp', title: 'MCP', icon: 'SetUp' },
+        { path: '/skills', title: 'Skills', icon: 'MagicStick' },
+        { path: '/prompts', title: 'Prompts', icon: 'Document' },
+        { path: '/sessions', title: 'Sessions', icon: 'ChatLineSquare' },
+        { path: '/usage', title: 'My Quota', icon: 'DataLine' },
+        { path: '/api-keys', title: 'API Keys', icon: 'Key' },
+        { path: '/settings', title: 'Account', icon: 'User' },
+      ],
+    },
+    {
+      label: 'Admin',
+      admin: true,
+      items: [
+        { path: '/admin/users', title: 'Users & Quota', icon: 'UserFilled' },
+        { path: '/admin/pool', title: 'Model Pool', icon: 'Coin' },
+        { path: '/admin/alerts', title: 'Alerts', icon: 'Bell' },
+        { path: '/models', title: 'Models', icon: 'Cpu' },
+        { path: '/subscription-requests', title: 'Subscription', icon: 'Tickets' },
+        { path: '/delivery/orders', title: 'Delivery', icon: 'List' },
+        { path: '/settings', title: 'Settings', icon: 'Setting' },
+      ],
+    },
+  ]
+  return base
+})
+
+const visibleSections = computed(() =>
+  sections.value
+    .filter((s) => !s.admin || isAdmin.value)
+    .map((s) => ({
+      ...s,
+      items: s.items.filter((i: any) => !i.admin || isAdmin.value),
+    }))
+    .filter((s) => s.items.length > 0),
+)
+
+const flatItems = computed(() => visibleSections.value.flatMap((s) => s.items))
 
 const currentTitle = computed(() => {
-  const hit = flatItems.find((m) => route.path === m.path || route.path.startsWith(m.path + '/'))
+  const hit = flatItems.value.find((m) => route.path === m.path || route.path.startsWith(m.path + '/'))
   return hit?.title || (route.meta.title as string) || ''
 })
 
 const userInitial = computed(() => userStore.userInfo?.username?.charAt(0).toUpperCase() || 'U')
+const balanceLabel = computed(() => (balance.value == null ? '—' : balance.value.toFixed(2)))
 
 function isActive(path: string) {
   if (path === '/settings') return route.path === '/settings'
@@ -150,10 +170,15 @@ async function handleLogout() {
 
 onMounted(async () => {
   try {
-    const res = await routingApi.getMode()
-    routingMode.value = res.data?.mode || 'direct'
+    await userStore.fetchUserInfo()
   } catch {
-    routingMode.value = 'direct'
+    // ignore
+  }
+  try {
+    const res = await billingApi.balance()
+    balance.value = res.data.balance
+  } catch {
+    balance.value = userStore.userInfo?.balance ?? 0
   }
 })
 </script>
@@ -301,10 +326,8 @@ onMounted(async () => {
   }
 
   .mode-chip {
-    cursor: pointer;
     border-color: color-mix(in srgb, var(--ap-accent) 35%, var(--ap-border));
     color: var(--ap-accent-ink);
-    text-transform: capitalize;
   }
 
   .user-info {

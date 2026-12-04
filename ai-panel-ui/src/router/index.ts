@@ -36,7 +36,7 @@ const routes: RouteRecordRaw[] = [
         path: 'providers',
         name: 'Providers',
         component: () => import('@/views/providers/Index.vue'),
-        meta: { title: 'Providers', icon: 'Connection' },
+        meta: { title: 'Providers', icon: 'Connection', requiresAdmin: true },
       },
       {
         path: 'mcp',
@@ -72,19 +72,37 @@ const routes: RouteRecordRaw[] = [
         path: 'models',
         name: 'Models',
         component: () => import('@/views/models/Index.vue'),
-        meta: { title: 'Models', icon: 'Cpu' },
+        meta: { title: 'Models', icon: 'Cpu', requiresAdmin: true },
       },
       {
         path: 'usage',
         name: 'Usage',
         component: () => import('@/views/usage/Index.vue'),
-        meta: { title: 'Usage & Billing', icon: 'DataLine' },
+        meta: { title: 'My Quota', icon: 'DataLine' },
+      },
+      {
+        path: 'admin/users',
+        name: 'AdminUsers',
+        component: () => import('@/views/admin/Users.vue'),
+        meta: { title: 'Users & Quota', icon: 'UserFilled', requiresAdmin: true },
+      },
+      {
+        path: 'admin/pool',
+        name: 'AdminPool',
+        component: () => import('@/views/admin/Pool.vue'),
+        meta: { title: 'Model Pool', icon: 'Coin', requiresAdmin: true },
+      },
+      {
+        path: 'admin/alerts',
+        name: 'AdminAlerts',
+        component: () => import('@/views/admin/Alerts.vue'),
+        meta: { title: 'Alerts', icon: 'Bell', requiresAdmin: true },
       },
       {
         path: 'subscription-requests',
         name: 'SubscriptionRequests',
         component: () => import('@/views/subscription-requests/Index.vue'),
-        meta: { title: 'Subscription Requests', icon: 'Tickets' },
+        meta: { title: 'Subscription Requests', icon: 'Tickets', requiresAdmin: true },
       },
       {
         path: 'settings',
@@ -96,19 +114,19 @@ const routes: RouteRecordRaw[] = [
         path: 'delivery/platforms',
         name: 'DeliveryPlatforms',
         component: () => import('@/views/delivery/Platforms.vue'),
-        meta: { title: 'Platforms', icon: 'Shop' },
+        meta: { title: 'Platforms', icon: 'Shop', requiresAdmin: true },
       },
       {
         path: 'delivery/skus',
         name: 'DeliverySkus',
         component: () => import('@/views/delivery/Skus.vue'),
-        meta: { title: 'Product SKUs', icon: 'Goods' },
+        meta: { title: 'Product SKUs', icon: 'Goods', requiresAdmin: true },
       },
       {
         path: 'delivery/orders',
         name: 'DeliveryOrders',
         component: () => import('@/views/delivery/Orders.vue'),
-        meta: { title: 'Orders', icon: 'List' },
+        meta: { title: 'Orders', icon: 'List', requiresAdmin: true },
       },
     ],
   },
@@ -128,6 +146,7 @@ router.beforeEach((to, _from, next) => {
   const userStore = useUserStore()
   const requiresAuth = to.meta.requiresAuth !== false
   const isSetupPage = to.meta.isSetup === true
+  const requiresAdmin = to.meta.requiresAdmin === true
 
   if (requiresAuth && !userStore.isLoggedIn) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
@@ -138,6 +157,8 @@ router.beforeEach((to, _from, next) => {
     } else {
       next({ name: 'Dashboard' })
     }
+  } else if (requiresAdmin && userStore.isLoggedIn && !userStore.isAdmin) {
+    next({ name: 'Usage' })
   } else if (userStore.isLoggedIn && !isSetupPage && to.name !== 'Login' && to.name !== 'Register') {
     const setupComplete = localStorage.getItem('setupComplete')
     if (!setupComplete && to.name !== 'Setup') {

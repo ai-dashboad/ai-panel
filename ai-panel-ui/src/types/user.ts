@@ -3,11 +3,15 @@ export interface UserInfo {
   username: string
   email: string
   displayName?: string
+  role?: 'admin' | 'employee' | string
   avatarUrl?: string
   timezone?: string
   language?: string
   status: number
-  planType: string
+  balance?: number
+  totalGranted?: number
+  totalSpent?: number
+  planType?: string
   planExpiresAt?: string
   createdAt: string
   lastLoginAt?: string

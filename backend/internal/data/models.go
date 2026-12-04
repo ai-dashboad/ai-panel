@@ -8,6 +8,7 @@ type User struct {
 	Email        string    `gorm:"uniqueIndex;size:128;not null"`
 	PasswordHash string    `gorm:"size:255;not null"`
 	DisplayName  string    `gorm:"size:128"`
+	Role         string    `gorm:"size:32;not null;default:employee;index"` // admin | employee
 	Status       int       `gorm:"default:1"`
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
@@ -101,11 +102,13 @@ type ModelGroupMember struct {
 func (ModelGroupMember) TableName() string { return "t_model_group_member" }
 
 type BillingAccount struct {
-	ID        int64     `gorm:"primaryKey"`
-	UserID    int64     `gorm:"uniqueIndex;not null"`
-	Balance   float64   `gorm:"default:0"`
-	Currency  string    `gorm:"size:8;default:USD"`
-	UpdatedAt time.Time
+	ID           int64     `gorm:"primaryKey"`
+	UserID       int64     `gorm:"uniqueIndex;not null"`
+	Balance      float64   `gorm:"default:0"` // employee allocated remaining quota (USD)
+	TotalGranted float64   `gorm:"default:0"` // cumulative allocations
+	TotalSpent   float64   `gorm:"default:0"` // cumulative spend
+	Currency     string    `gorm:"size:8;default:USD"`
+	UpdatedAt    time.Time
 }
 
 func (BillingAccount) TableName() string { return "t_billing_account" }
@@ -115,6 +118,7 @@ type BillingRecord struct {
 	UserID        int64     `gorm:"index;not null"`
 	APIKeyID      string    `gorm:"size:32"`
 	ModelID       string    `gorm:"size:128"`
+	ProviderCode  string    `gorm:"size:64"`
 	InputTokens   int64
 	OutputTokens  int64
 	Cost          float64
@@ -123,6 +127,60 @@ type BillingRecord struct {
 }
 
 func (BillingRecord) TableName() string { return "t_billing_record" }
+
+// PoolAccount is the admin-managed model-pool budget (singleton id=1).
+type PoolAccount struct {
+	ID          int64     `gorm:"primaryKey"`
+	TotalBudget float64   `gorm:"default:0"` // total pool budget set by admin
+	Allocated   float64   `gorm:"default:0"` // sum granted to employees
+	Consumed    float64   `gorm:"default:0"` // sum spent by employees
+	Currency    string    `gorm:"size:8;default:USD"`
+	UpdatedAt   time.Time
+}
+
+func (PoolAccount) TableName() string { return "t_pool_account" }
+
+// QuotaLedger records pool top-ups and employee allocations.
+type QuotaLedger struct {
+	ID         int64     `gorm:"primaryKey"`
+	Kind       string    `gorm:"size:32;not null;index"` // pool_topup | allocate | revoke | adjust
+	UserID     int64     `gorm:"index"`                 // 0 for pool-only ops
+	AdminID    int64     `gorm:"index"`
+	Amount     float64   `gorm:"not null"`
+	BalanceAfter float64
+	Note       string    `gorm:"size:512"`
+	CreatedAt  time.Time `gorm:"index"`
+}
+
+func (QuotaLedger) TableName() string { return "t_quota_ledger" }
+
+// AlertConfig stores webhook notification settings (singleton id=1).
+type AlertConfig struct {
+	ID                int64      `gorm:"primaryKey" json:"id"`
+	Enabled           bool       `gorm:"default:false" json:"enabled"`
+	WebhookURL        string     `gorm:"size:1024" json:"webhookUrl"`
+	ProviderThreshold float64    `gorm:"default:10" json:"providerThreshold"`
+	PoolThreshold     float64    `gorm:"default:100" json:"poolThreshold"`
+	EmployeeThreshold float64    `gorm:"default:5" json:"employeeThreshold"`
+	NotifyAdminsOnly  bool       `gorm:"default:true" json:"notifyAdminsOnly"`
+	LastCheckedAt     *time.Time `json:"lastCheckedAt"`
+	LastAlertAt       *time.Time `json:"lastAlertAt"`
+	UpdatedAt         time.Time  `json:"updatedAt"`
+}
+
+func (AlertConfig) TableName() string { return "t_alert_config" }
+
+type AlertEvent struct {
+	ID        int64     `gorm:"primaryKey"`
+	Level     string    `gorm:"size:16"` // info | warn | critical
+	Source    string    `gorm:"size:64"` // pool | provider | employee
+	Title     string    `gorm:"size:256"`
+	Message   string    `gorm:"type:text"`
+	Delivered bool      `gorm:"default:false"`
+	CreatedAt time.Time `gorm:"index"`
+}
+
+func (AlertEvent) TableName() string { return "t_alert_event" }
 
 // ProviderAPIKey is channel-side upstream key pool (UI Providers page).
 type ProviderAPIKey struct {
