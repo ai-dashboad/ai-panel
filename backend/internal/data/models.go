@@ -298,3 +298,81 @@ type RequestLog struct {
 }
 
 func (RequestLog) TableName() string { return "t_request_log" }
+
+// --- External order delivery (淘宝/闲鱼等渠道发货) ---
+
+type PlatformConfig struct {
+	ID               int64     `gorm:"primaryKey"`
+	Platform         string    `gorm:"uniqueIndex;size:32;not null"`
+	Name             string    `gorm:"size:64;not null"`
+	AppKey           string    `gorm:"size:128"`
+	AppSecret        string    `gorm:"size:256"`
+	WebhookSecret    string    `gorm:"size:128"`
+	WebhookURL       string    `gorm:"size:512"`
+	DeliveryTemplate string    `gorm:"type:text"`
+	AutoCreateUser   bool      `gorm:"default:true"`
+	AutoDelivery     bool      `gorm:"default:true"`
+	Enabled          bool      `gorm:"default:true"`
+	ConfigJSON       string    `gorm:"type:text"`
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+func (PlatformConfig) TableName() string { return "t_platform_config" }
+
+type ProductSKU struct {
+	ID           int64     `gorm:"primaryKey"`
+	Platform     string    `gorm:"size:32;index"`
+	SKU          string    `gorm:"size:100;not null;index"`
+	Name         string    `gorm:"size:128;not null"`
+	Description  string    `gorm:"size:512"`
+	QuotaType    string    `gorm:"size:32;default:tokens"`
+	QuotaTokens  int64     `gorm:"default:0"`
+	QuotaRequests int64    `gorm:"default:0"`
+	ValidityDays int       `gorm:"default:30"`
+	AllowedModels string   `gorm:"type:text"`
+	RateLimit    *int
+	Enabled      bool      `gorm:"default:true"`
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+func (ProductSKU) TableName() string { return "t_product_sku" }
+
+type ExternalOrder struct {
+	ID               int64      `gorm:"primaryKey"`
+	Platform         string     `gorm:"size:32;not null;index"`
+	ExternalOrderID  string     `gorm:"size:100;not null;index"`
+	ExternalItemID   string     `gorm:"size:100"`
+	SKU              string     `gorm:"size:100"`
+	BuyerNick        string     `gorm:"size:100"`
+	BuyerPhone       string     `gorm:"size:32"`
+	BuyerEmail       string     `gorm:"size:128"`
+	BuyerMessage     string     `gorm:"type:text"`
+	Quantity         int        `gorm:"default:1"`
+	Amount           float64
+	UserID           *int64
+	APIKeyID         string     `gorm:"size:32"`
+	Status           string     `gorm:"size:32;default:pending;index"`
+	DeliveryMethod   string     `gorm:"size:32"`
+	DeliveryContent  string     `gorm:"type:text"`
+	DeliveryTime     *time.Time
+	FailReason       string     `gorm:"size:512"`
+	RetryCount       int        `gorm:"default:0"`
+	RawJSON          string     `gorm:"type:text"`
+	CreatedAt        time.Time  `gorm:"index"`
+	UpdatedAt        time.Time
+}
+
+func (ExternalOrder) TableName() string { return "t_external_order" }
+
+type DeliveryLog struct {
+	ID        int64     `gorm:"primaryKey"`
+	OrderID   int64     `gorm:"index;not null"`
+	Action    string    `gorm:"size:32;not null"`
+	Status    string    `gorm:"size:32;not null"`
+	Message   string    `gorm:"type:text"`
+	CreatedAt time.Time
+}
+
+func (DeliveryLog) TableName() string { return "t_delivery_log" }

@@ -196,6 +196,18 @@ func SeedIfEmpty(db *gorm.DB) error {
 			}).Error
 		}
 	}
+
+	db.Model(&PlatformConfig{}).Count(&n)
+	if n == 0 {
+		now := time.Now()
+		_ = db.Create(&PlatformConfig{
+			Platform: "manual", Name: "Manual / Custom",
+			WebhookURL: "https://ai.dtok.io/api/v1/webhooks/manual",
+			DeliveryTemplate: "您的 API Key：{api_key}\nAPI 地址：{api_base}",
+			AutoCreateUser: true, AutoDelivery: false, Enabled: true,
+			CreatedAt: now, UpdatedAt: now,
+		}).Error
+	}
 	return nil
 }
 

@@ -65,6 +65,10 @@ func Open() (*gorm.DB, error) {
 		&SessionTurn{},
 		&RoutingConfig{},
 		&RequestLog{},
+		&PlatformConfig{},
+		&ProductSKU{},
+		&ExternalOrder{},
+		&DeliveryLog{},
 	); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
