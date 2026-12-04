@@ -55,6 +55,11 @@ export default function LoginPage() {
         </Form>
         <div className="auth-footer">
           <span>Don&apos;t have an account?</span> <Link to="/register">Create one</Link>
+          <div style={{ marginTop: 12 }}>
+            <Link to="/pricing">模型价格</Link>
+            <span style={{ margin: '0 8px', color: '#cbd5e1' }}>·</span>
+            <Link to="/docs">接入文档</Link>
+          </div>
         </div>
       </Card>
     </div>

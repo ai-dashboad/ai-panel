@@ -1,6 +1,7 @@
 import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router-dom'
 import { useUserStore } from '@/stores/user'
 import MainLayout from '@/layouts/MainLayout'
+import PublicLayout from '@/layouts/PublicLayout'
 import LoginPage from '@/pages/auth/LoginPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
 import SetupPage from '@/pages/setup/SetupPage'
@@ -23,6 +24,8 @@ import PlatformsPage from '@/pages/delivery/PlatformsPage'
 import SkusPage from '@/pages/delivery/SkusPage'
 import OrdersPage from '@/pages/delivery/OrdersPage'
 import NotFoundPage from '@/pages/error/NotFoundPage'
+import PricingPage from '@/pages/public/PricingPage'
+import DocsPage from '@/pages/public/DocsPage'
 
 function RequireAuth({ admin }: { admin?: boolean }) {
   const location = useLocation()
@@ -51,7 +54,23 @@ function GuestOnly() {
   return <Outlet />
 }
 
+function RootRedirect() {
+  const token = useUserStore((s) => s.token)
+  if (!token) {
+    return <Navigate to="/pricing" replace />
+  }
+  const setupComplete = localStorage.getItem('setupComplete')
+  return <Navigate to={setupComplete ? '/dashboard' : '/setup'} replace />
+}
+
 export const router = createBrowserRouter([
+  {
+    element: <PublicLayout />,
+    children: [
+      { path: '/pricing', element: <PricingPage /> },
+      { path: '/docs', element: <DocsPage /> },
+    ],
+  },
   {
     element: <GuestOnly />,
     children: [
@@ -64,35 +83,34 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [{ index: true, element: <SetupPage /> }],
   },
+  { path: '/', element: <RootRedirect /> },
   {
-    path: '/',
     element: <RequireAuth />,
     children: [
       {
         element: <MainLayout />,
         children: [
-          { index: true, element: <Navigate to="/dashboard" replace /> },
-          { path: 'dashboard', element: <DashboardPage /> },
-          { path: 'mcp', element: <McpPage /> },
-          { path: 'skills', element: <SkillsPage /> },
-          { path: 'prompts', element: <PromptsPage /> },
-          { path: 'sessions', element: <SessionsPage /> },
-          { path: 'usage', element: <UsagePage /> },
-          { path: 'recharge', element: <RechargePage /> },
-          { path: 'api-keys', element: <ApiKeysPage /> },
-          { path: 'settings', element: <SettingsPage /> },
+          { path: '/dashboard', element: <DashboardPage /> },
+          { path: '/mcp', element: <McpPage /> },
+          { path: '/skills', element: <SkillsPage /> },
+          { path: '/prompts', element: <PromptsPage /> },
+          { path: '/sessions', element: <SessionsPage /> },
+          { path: '/usage', element: <UsagePage /> },
+          { path: '/recharge', element: <RechargePage /> },
+          { path: '/api-keys', element: <ApiKeysPage /> },
+          { path: '/settings', element: <SettingsPage /> },
           {
             element: <RequireAuth admin />,
             children: [
-              { path: 'providers', element: <ProvidersPage /> },
-              { path: 'models', element: <ModelsPage /> },
-              { path: 'admin/users', element: <AdminUsersPage /> },
-              { path: 'admin/pool', element: <AdminPoolPage /> },
-              { path: 'admin/alerts', element: <AdminAlertsPage /> },
-              { path: 'subscription-requests', element: <SubscriptionPage /> },
-              { path: 'delivery/platforms', element: <PlatformsPage /> },
-              { path: 'delivery/skus', element: <SkusPage /> },
-              { path: 'delivery/orders', element: <OrdersPage /> },
+              { path: '/providers', element: <ProvidersPage /> },
+              { path: '/models', element: <ModelsPage /> },
+              { path: '/admin/users', element: <AdminUsersPage /> },
+              { path: '/admin/pool', element: <AdminPoolPage /> },
+              { path: '/admin/alerts', element: <AdminAlertsPage /> },
+              { path: '/subscription-requests', element: <SubscriptionPage /> },
+              { path: '/delivery/platforms', element: <PlatformsPage /> },
+              { path: '/delivery/skus', element: <SkusPage /> },
+              { path: '/delivery/orders', element: <OrdersPage /> },
             ],
           },
         ],

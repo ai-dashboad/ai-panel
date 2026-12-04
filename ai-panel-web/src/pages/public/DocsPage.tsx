@@ -1,0 +1,291 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Typography } from 'antd'
+import { modelApi } from '@/api/model'
+import type { CatalogModel } from '@/types/model'
+import CodeBlock from '@/components/CodeBlock'
+import './public.scss'
+
+function protocolLabel(p: string) {
+  if (p === 'anthropic') return 'Anthropic'
+  if (p === 'wand') return '图像/视频'
+  return 'OpenAI'
+}
+
+export default function DocsPage() {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ai.dtok.io'
+  const [models, setModels] = useState<CatalogModel[]>([])
+
+  useEffect(() => {
+    modelApi
+      .list()
+      .then((res) => setModels((res.data || []).filter((m) => m.enabled !== false).slice(0, 24)))
+      .catch(() => undefined)
+  }, [])
+
+  const toc = useMemo(
+    () => [
+      { id: 'quickstart', label: '快速开始' },
+      { id: 'endpoints', label: '接口地址' },
+      { id: 'models', label: '模型与接口' },
+      { id: 'claude-code', label: 'Claude Code' },
+      { id: 'sdk', label: 'SDK 示例' },
+      { id: 'wand', label: '图像与视频' },
+      { id: 'clients', label: '桌面客户端' },
+      { id: 'codex', label: 'Codex CLI' },
+      { id: 'errors', label: '错误码' },
+      { id: 'faq', label: '常见问题' },
+    ],
+    [],
+  )
+
+  const openaiChat = `curl ${origin}/v1/chat/completions \\
+  -H "Authorization: Bearer sk-你的密钥" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "gpt-4o-mini",
+    "messages": [{"role":"user","content":"你好"}]
+  }'`
+
+  const anthropicMsg = `curl ${origin}/v1/messages \\
+  -H "x-api-key: sk-你的密钥" \\
+  -H "anthropic-version: 2023-06-01" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "claude-sonnet-4",
+    "max_tokens": 1024,
+    "messages": [{"role":"user","content":"你好"}]
+  }'`
+
+  const openaiSdk = `from openai import OpenAI
+
+client = OpenAI(
+    api_key="sk-你的密钥",
+    base_url="${origin}/v1",
+)
+
+resp = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "你好"}],
+)
+print(resp.choices[0].message.content)`
+
+  const claudeSettings = `{
+  "env": {
+    "ANTHROPIC_BASE_URL": "${origin}",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的密钥",
+    "ANTHROPIC_MODEL": "claude-sonnet-4",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-4",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-4",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-3-5-haiku-20241022",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-4"
+  }
+}`
+
+  const wandExample = `curl ${origin}/v1/images/generations \\
+  -H "Authorization: Bearer sk-你的密钥" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "seedream-image-v5.5",
+    "prompt": "a calm lakeside cabin at dusk",
+    "size": "1024x1024"
+  }'`
+
+  return (
+    <div className="public-page">
+      <Typography.Title level={1}>接入文档</Typography.Title>
+      <p className="lead">
+        本站兼容 OpenAI 与 Anthropic 官方 API 格式。绝大多数工具只需修改「接口地址」和「API Key」，
+        再填上本站的模型名即可使用。价格见 <Link to="/pricing">模型价格</Link>。
+      </p>
+
+      <div className="docs-layout">
+        <aside className="docs-toc">
+          {toc.map((item) => (
+            <a key={item.id} href={`#${item.id}`}>
+              {item.label}
+            </a>
+          ))}
+        </aside>
+
+        <div className="docs-content">
+          <section id="quickstart">
+            <h2>快速开始</h2>
+            <ol>
+              <li>
+                <Link to="/register">注册</Link>并登录账号。
+              </li>
+              <li>
+                在控制台 <Link to="/api-keys">API Keys</Link> 创建密钥（只显示一次，请立即保存）。
+              </li>
+              <li>
+                如需代充会员/额度，前往 <Link to="/recharge">代充</Link> 提交申请（管理员履约，无在线支付）。
+              </li>
+              <li>把下方接口地址、密钥和模型名填入你使用的工具。</li>
+            </ol>
+          </section>
+
+          <section id="endpoints">
+            <h2>接口地址</h2>
+            <div className="endpoint-grid">
+              <div className="endpoint-card">
+                <div className="label">OpenAI 兼容</div>
+                <code>{origin}/v1</code>
+              </div>
+              <div className="endpoint-card">
+                <div className="label">Anthropic 兼容</div>
+                <code>{origin}</code>
+              </div>
+            </div>
+            <p>
+              认证：<code>Authorization: Bearer sk-...</code> 或 <code>x-api-key: sk-...</code>
+            </p>
+            <p>
+              支持：<code>/v1/chat/completions</code>、<code>/v1/messages</code>、<code>/v1/embeddings</code>、
+              <code>/v1/images/generations</code>、<code>/v1/wand/*</code>、<code>/v1/models</code>
+            </p>
+          </section>
+
+          <section id="models">
+            <h2>模型与接口</h2>
+            <p>
+              请求里的 <code>model</code> 必须是本站模型名。标有 OpenAI 的可用 OpenAI 兼容接口；标有 Anthropic
+              的可用 Anthropic Messages（Claude Code 需要）；标有图像/视频的请走 WAND / images 接口。
+            </p>
+            <div className="pricing-table-wrap">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+                <thead>
+                  <tr style={{ textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                    <th style={{ padding: 12 }}>模型名</th>
+                    <th style={{ padding: 12 }}>名称</th>
+                    <th style={{ padding: 12 }}>接口</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {models.map((m) => (
+                    <tr key={m.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: 12, fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
+                        {m.id}
+                      </td>
+                      <td style={{ padding: 12 }}>{m.displayName}</td>
+                      <td style={{ padding: 12 }}>
+                        {(m.protocols?.length ? m.protocols : ['openai']).map(protocolLabel).join(' · ')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p>
+              完整价目与峰谷价见 <Link to="/pricing">模型价格</Link>。
+            </p>
+          </section>
+
+          <section id="claude-code">
+            <h2>Claude Code</h2>
+            <p>
+              接入时把模型换成本站支持 Anthropic 接口的模型。推荐写入
+              <code> ~/.claude/settings.json</code>：
+            </p>
+            <CodeBlock language="json" code={claudeSettings} />
+            <p>或仅在当前终端临时设置：</p>
+            <CodeBlock
+              language="bash"
+              code={`export ANTHROPIC_BASE_URL=${origin}
+export ANTHROPIC_AUTH_TOKEN=sk-你的密钥
+export ANTHROPIC_MODEL=claude-sonnet-4
+claude`}
+            />
+          </section>
+
+          <section id="sdk">
+            <h2>SDK 示例</h2>
+            <p>OpenAI 官方 SDK（修改 base_url）：</p>
+            <CodeBlock language="python" code={openaiSdk} />
+            <p>cURL · Chat Completions：</p>
+            <CodeBlock language="bash" code={openaiChat} />
+            <p>cURL · Anthropic Messages：</p>
+            <CodeBlock language="bash" code={anthropicMsg} />
+          </section>
+
+          <section id="wand">
+            <h2>图像与视频（WAND 接口）</h2>
+            <p>
+              标有「图像/视频」协议的模型可通过 <code>/v1/images/generations</code> 或
+              <code> /v1/wand/*</code> 调用，按 token / 任务用量计费。
+            </p>
+            <CodeBlock language="bash" code={wandExample} />
+          </section>
+
+          <section id="clients">
+            <h2>桌面客户端（Cherry Studio / Chatbox 等）</h2>
+            <ol>
+              <li>添加自定义 OpenAI 兼容供应商</li>
+              <li>
+                API Host 填 <code>{origin}/v1</code>
+              </li>
+              <li>API Key 填控制台创建的密钥</li>
+              <li>
+                模型名从 <Link to="/pricing">模型价格</Link> 复制
+              </li>
+            </ol>
+          </section>
+
+          <section id="codex">
+            <h2>Codex CLI</h2>
+            <p>使用 OpenAI 兼容模式时：</p>
+            <CodeBlock
+              language="bash"
+              code={`export OPENAI_BASE_URL=${origin}/v1
+export OPENAI_API_KEY=sk-你的密钥
+# 按 CLI 文档指定本站模型名，例如 gpt-4o / gpt-4.1`}
+            />
+          </section>
+
+          <section id="errors">
+            <h2>错误码</h2>
+            <ul>
+              <li>
+                <code>401</code>：密钥无效或未提供
+              </li>
+              <li>
+                <code>403</code>：无权限或模型未授权
+              </li>
+              <li>
+                <code>429</code>：速率限制
+              </li>
+              <li>
+                <code>402</code> / 余额不足：请充值或联系管理员配额
+              </li>
+              <li>
+                <code>5xx</code>：上游或网关异常，可重试
+              </li>
+            </ul>
+          </section>
+
+          <section id="faq">
+            <h2>常见问题</h2>
+            <ul>
+              <li>
+                <strong>和官方 API 有什么区别？</strong>
+                协议兼容；计费、密钥、路由由本站网关统一管理。
+              </li>
+              <li>
+                <strong>Claude Code 连不上？</strong>
+                确认使用 Anthropic Base URL（不带 <code>/v1</code>），且模型支持 Anthropic 协议。
+              </li>
+              <li>
+                <strong>峰谷价怎么算？</strong>
+                以请求到达网关的北京时间为准；详见价格页说明。
+              </li>
+              <li>
+                <strong>代充如何交付？</strong>
+                提交申请后由管理员履约，可在代充页查看订单状态。
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
