@@ -18,6 +18,7 @@ import (
 	delivery "github.com/ai-dashboad/ai-panel/backend/app/delivery/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
 	recharge "github.com/ai-dashboad/ai-panel/backend/app/recharge/service"
+	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	key "github.com/ai-dashboad/ai-panel/backend/app/key/service"
 	mcp "github.com/ai-dashboad/ai-panel/backend/app/mcp/service"
 	model "github.com/ai-dashboad/ai-panel/backend/app/model/service"
@@ -70,6 +71,7 @@ func main() {
 	(&admin.AdminService{DB: db}).RegisterRoutes(mux)
 	(&delivery.DeliveryService{DB: db}).RegisterRoutes(mux)
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
+	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
 	admin.StartAlertTicker(db, 5*time.Minute)
 
 	webRoot := env("WEB_ROOT", "/app/web")

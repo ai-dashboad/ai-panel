@@ -20,6 +20,7 @@ import (
 	prompt "github.com/ai-dashboad/ai-panel/backend/app/prompt/service"
 	recharge "github.com/ai-dashboad/ai-panel/backend/app/recharge/service"
 	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
+	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	session "github.com/ai-dashboad/ai-panel/backend/app/session/service"
 	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
@@ -67,6 +68,7 @@ func main() {
 	(&admin.AdminService{DB: db}).RegisterRoutes(mux)
 	(&delivery.DeliveryService{DB: db}).RegisterRoutes(mux)
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
+	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
 	admin.StartAlertTicker(db, 5*time.Minute)
 
 	var handler http.Handler = mux
