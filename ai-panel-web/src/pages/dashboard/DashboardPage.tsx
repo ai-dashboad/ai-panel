@@ -34,7 +34,12 @@ export default function DashboardPage() {
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Spend" prefix="$" value={me?.summary?.totalCost ?? 0} precision={4} />
+            <Statistic
+              title="Spend"
+              prefix="$"
+              value={me?.summary?.totalCost ?? me?.totalSpent ?? 0}
+              precision={6}
+            />
           </Card>
         </Col>
       </Row>

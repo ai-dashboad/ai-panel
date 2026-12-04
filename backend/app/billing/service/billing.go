@@ -49,8 +49,12 @@ func (s *BillingService) me(w http.ResponseWriter, r *http.Request) {
 	q.Select("COALESCE(SUM(input_tokens),0), COALESCE(SUM(output_tokens),0), COALESCE(SUM(cost),0)").
 		Row().Scan(&input, &output, &cost)
 
+	spent := acc.TotalSpent
+	if cost > spent {
+		spent = cost
+	}
 	payload := map[string]interface{}{
-		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": acc.TotalSpent,
+		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": spent,
 		"currency": acc.Currency,
 		"summary": map[string]interface{}{
 			"totalRequests": totalReq, "totalInputTokens": input, "totalOutputTokens": output,

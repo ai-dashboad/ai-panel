@@ -36,7 +36,12 @@ export default function UsagePage() {
         </Col>
         <Col xs={24} md={8}>
           <Card>
-            <Statistic title="Spent" prefix="$" value={me?.totalSpent ?? 0} precision={4} />
+            <Statistic
+              title="Spent"
+              prefix="$"
+              value={me?.summary?.totalCost ?? me?.totalSpent ?? 0}
+              precision={6}
+            />
           </Card>
         </Col>
       </Row>
