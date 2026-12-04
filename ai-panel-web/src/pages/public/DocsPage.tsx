@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Typography } from 'antd'
-import { modelApi } from '@/api/model'
+import { fetchPublicModels } from '@/api/publicCatalog'
 import type { CatalogModel } from '@/types/model'
 import CodeBlock from '@/components/CodeBlock'
 import './public.scss'
@@ -17,9 +17,8 @@ export default function DocsPage() {
   const [models, setModels] = useState<CatalogModel[]>([])
 
   useEffect(() => {
-    modelApi
-      .list()
-      .then((res) => setModels((res.data || []).filter((m) => m.enabled !== false).slice(0, 24)))
+    fetchPublicModels()
+      .then((list) => setModels(list.filter((m) => m.enabled !== false).slice(0, 24)))
       .catch(() => undefined)
   }, [])
 

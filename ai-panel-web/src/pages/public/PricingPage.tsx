@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Input, Select, Table, Tag, Typography, message } from 'antd'
 import { CopyOutlined } from '@ant-design/icons'
-import { modelApi } from '@/api/model'
+import { fetchPublicModels } from '@/api/publicCatalog'
 import type { CatalogModel } from '@/types/model'
 import './public.scss'
 
@@ -25,12 +25,21 @@ export default function PricingPage() {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
 
   useEffect(() => {
+    let cancelled = false
     setLoading(true)
-    modelApi
-      .list()
-      .then((res) => setRows((res.data || []).filter((m) => m.enabled !== false)))
-      .catch(() => message.error('加载模型价格失败'))
-      .finally(() => setLoading(false))
+    fetchPublicModels()
+      .then((list) => {
+        if (!cancelled) setRows(list.filter((m) => m.enabled !== false))
+      })
+      .catch(() => {
+        if (!cancelled) message.error('加载模型价格失败')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const providers = useMemo(() => {
