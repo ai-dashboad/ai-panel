@@ -132,6 +132,14 @@ const mockApiResponses: Record<string, any> = {
       }
     ]
   },
+  '/api/v1/providers/presets': {
+    code: 200,
+    message: 'Success',
+    data: [
+      { code: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', protocol: 'openai', defaultModels: ['gpt-4o'], getKeyUrl: 'https://platform.openai.com/api-keys' },
+      { code: 'anthropic', name: 'Anthropic', baseUrl: 'https://api.anthropic.com', protocol: 'anthropic', defaultModels: ['claude-sonnet-4'], getKeyUrl: 'https://console.anthropic.com' },
+    ],
+  },
   '/api/v1/providers/status': {
     code: 200,
     message: 'Success',
@@ -487,16 +495,24 @@ export async function setupAuthState(page: Page) {
     // Set token for authentication check
     localStorage.setItem('user', JSON.stringify({
       token: 'mock-jwt-token-for-testing',
-      language: 'en'
+      language: 'en',
+      userInfo: {
+        id: 1,
+        username: 'admin',
+        email: 'admin@example.com',
+        displayName: 'Admin',
+        role: 'admin',
+      },
     }))
     // Skip first-time Setup Wizard for e2e authenticated pages
     localStorage.setItem('setupComplete', 'true')
     // Mock userInfo in sessionStorage (for components that need it)
     sessionStorage.setItem('userInfo', JSON.stringify({
       id: 1,
-      username: 'testuser',
-      email: 'testuser@example.com',
-      displayName: 'Test User'
+      username: 'admin',
+      email: 'admin@example.com',
+      displayName: 'Admin',
+      role: 'admin',
     }))
   })
 

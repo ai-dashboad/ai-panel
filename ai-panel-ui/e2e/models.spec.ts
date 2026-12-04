@@ -71,4 +71,11 @@ test.describe('Models Ops Page', () => {
     await page.locator('.el-radio-button', { hasText: '/1K' }).click()
     await expect(page.locator('.model-card .price-row').first()).toContainText('1K')
   })
+
+  test('admin can open manage groups drawer', async ({ page }) => {
+    await expect(page.getByTestId('manage-groups-btn')).toBeVisible()
+    await page.getByTestId('manage-groups-btn').click()
+    await expect(page.getByTestId('groups-drawer')).toBeVisible()
+    await expect(page.getByTestId('groups-table')).toBeVisible()
+  })
 })

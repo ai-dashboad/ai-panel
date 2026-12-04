@@ -264,89 +264,51 @@ const router = useRouter()
 const steps = ['配置供应商', '获取密钥', '测试连接']
 const currentStep = ref(0)
 
-// Preset providers data
-const presetProviders = ref([
-  {
-    type: 'openai',
-    name: 'OpenAI',
-    icon: 'O',
-    models: ['gpt-4o', 'gpt-4-turbo', 'gpt-3.5-turbo'],
-    getKeyUrl: 'https://platform.openai.com/api-keys',
-    keyPlaceholder: 'sk-proj-...',
-    apiKey: '',
-    configured: false,
-    validating: false,
-    balance: '',
-    error: ''
-  },
-  {
-    type: 'anthropic',
-    name: 'Anthropic',
-    icon: 'A',
-    models: ['claude-3-5-sonnet', 'claude-3-opus', 'claude-3-haiku'],
-    getKeyUrl: 'https://console.anthropic.com/settings/keys',
-    keyPlaceholder: 'sk-ant-...',
-    apiKey: '',
-    configured: false,
-    validating: false,
-    balance: '',
-    error: ''
-  },
-  {
-    type: 'deepseek',
-    name: 'DeepSeek',
-    icon: 'D',
-    models: ['deepseek-chat', 'deepseek-coder'],
-    getKeyUrl: 'https://platform.deepseek.com/api_keys',
-    keyPlaceholder: 'sk-...',
-    apiKey: '',
-    configured: false,
-    validating: false,
-    balance: '',
-    error: '',
-    badge: '💰 性价比之选',
-    badgeType: 'warning'
-  },
-  {
-    type: 'qwen',
-    name: '通义千问',
-    icon: 'Q',
-    models: ['qwen-turbo', 'qwen-plus', 'qwen-max'],
-    getKeyUrl: 'https://dashscope.console.aliyun.com/apiKey',
-    keyPlaceholder: 'sk-...',
-    apiKey: '',
-    configured: false,
-    validating: false,
-    balance: '',
-    error: ''
-  },
-  {
-    type: 'moonshot',
-    name: 'Moonshot (月之暗面)',
-    icon: 'M',
-    models: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k'],
-    getKeyUrl: 'https://platform.moonshot.cn/console/api-keys',
-    keyPlaceholder: 'sk-...',
-    apiKey: '',
-    configured: false,
-    validating: false,
-    balance: '',
-    error: ''
-  },
-  {
-    type: 'zhipu',
-    name: '智谱 AI',
-    icon: 'Z',
-    models: ['glm-4', 'glm-4-flash', 'glm-3-turbo'],
-    getKeyUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
-    keyPlaceholder: '...',
-    apiKey: '',
-    configured: false,
-    validating: false,
-    balance: '',
-    error: ''
+type WizardPreset = {
+  type: string
+  name: string
+  icon: string
+  models: string[]
+  getKeyUrl: string
+  keyPlaceholder: string
+  apiKey: string
+  configured: boolean
+  validating: boolean
+  balance: string
+  error: string
+  badge?: string
+  badgeType?: string
+}
+
+const fallbackPresets: WizardPreset[] = [
+  { type: 'openai', name: 'OpenAI', icon: 'O', models: ['gpt-4o', 'gpt-4o-mini'], getKeyUrl: 'https://platform.openai.com/api-keys', keyPlaceholder: 'sk-...', apiKey: '', configured: false, validating: false, balance: '', error: '' },
+  { type: 'anthropic', name: 'Anthropic', icon: 'A', models: ['claude-sonnet-4'], getKeyUrl: 'https://console.anthropic.com/settings/keys', keyPlaceholder: 'sk-ant-...', apiKey: '', configured: false, validating: false, balance: '', error: '' },
+  { type: 'deepseek', name: 'DeepSeek', icon: 'D', models: ['deepseek-chat'], getKeyUrl: 'https://platform.deepseek.com/api_keys', keyPlaceholder: 'sk-...', apiKey: '', configured: false, validating: false, balance: '', error: '', badge: '性价比', badgeType: 'warning' },
+]
+
+const presetProviders = ref<WizardPreset[]>([...fallbackPresets])
+
+async function loadPresetsFromApi() {
+  try {
+    const res = await providerApi.listPresets()
+    if (!res.data?.length) return
+    presetProviders.value = res.data.map((p) => ({
+      type: p.code,
+      name: p.name,
+      icon: (p.name || p.code).charAt(0).toUpperCase(),
+      models: p.defaultModels || [],
+      getKeyUrl: p.getKeyUrl || '#',
+      keyPlaceholder: 'sk-...',
+      apiKey: '',
+      configured: false,
+      validating: false,
+      balance: '',
+      error: '',
+    }))
+  } catch {
+    // keep fallback
   }
-])
+}
 
 const configuredCount = computed(() =>
   presetProviders.value.filter(p => p.configured).length
@@ -570,6 +532,7 @@ function finishSetup() {
 }
 
 onMounted(() => {
+  loadPresetsFromApi()
   // Check if already configured
   const setupComplete = localStorage.getItem('setupComplete')
   if (setupComplete) {

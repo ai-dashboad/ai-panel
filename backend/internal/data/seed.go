@@ -1,7 +1,6 @@
 package data
 
 import (
-	"encoding/json"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -68,86 +67,8 @@ func SeedIfEmpty(db *gorm.DB) error {
 		}).Error
 	}
 
-	db.Model(&Provider{}).Count(&n)
-	if n == 0 {
-		now := time.Now()
-		providers := []Provider{
-			{ProviderCode: "openai", ProviderName: "OpenAI", BaseURL: "https://api.openai.com/v1", Priority: 1, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "anthropic", ProviderName: "Anthropic", BaseURL: "https://api.anthropic.com/v1", Priority: 2, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "google", ProviderName: "Google AI", BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", Priority: 3, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "deepseek", ProviderName: "DeepSeek", BaseURL: "https://api.deepseek.com", Priority: 4, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "moonshot", ProviderName: "Moonshot", BaseURL: "https://api.moonshot.cn/v1", Priority: 5, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "zhipu", ProviderName: "Zhipu AI", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Priority: 6, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "qwen", ProviderName: "Qwen", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", Priority: 7, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "minimax", ProviderName: "MiniMax", BaseURL: "https://api.minimax.chat/v1", Priority: 8, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-			{ProviderCode: "openrouter", ProviderName: "OpenRouter", BaseURL: "https://openrouter.ai/api/v1", Priority: 9, Enabled: true, HealthStatus: 1, CreatedAt: now, UpdatedAt: now},
-		}
-		if err := db.Create(&providers).Error; err != nil {
-			return err
-		}
-	}
-
-	db.Model(&Model{}).Count(&n)
-	if n == 0 {
-		now := time.Now()
-		feat := func(v ...string) string { b, _ := json.Marshal(v); return string(b) }
-		models := []Model{
-			{ModelID: "gpt-4o", DisplayName: "GPT-4o", ProviderCode: "openai", ModelType: "CHAT", ContextWindow: intPtr(128000), MaxOutputTokens: intPtr(16384), InputPrice: 0.0025, OutputPrice: 0.01, FeaturesJSON: feat("vision", "function_calling"), FallbackJSON: "[]", Enabled: true, Description: "OpenAI flagship", CreatedAt: now, UpdatedAt: now},
-			{ModelID: "gpt-4o-mini", DisplayName: "GPT-4o Mini", ProviderCode: "openai", ModelType: "CHAT", ContextWindow: intPtr(128000), MaxOutputTokens: intPtr(16384), InputPrice: 0.00015, OutputPrice: 0.0006, FeaturesJSON: feat("vision", "function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "o3-mini", DisplayName: "o3 Mini", ProviderCode: "openai", ModelType: "CHAT", ContextWindow: intPtr(200000), MaxOutputTokens: intPtr(100000), InputPrice: 0.0011, OutputPrice: 0.0044, FeaturesJSON: feat("reasoning"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "claude-sonnet-4", DisplayName: "Claude Sonnet 4", ProviderCode: "anthropic", ModelType: "CHAT", ContextWindow: intPtr(200000), MaxOutputTokens: intPtr(64000), InputPrice: 0.003, OutputPrice: 0.015, FeaturesJSON: feat("vision", "function_calling"), FallbackJSON: `["gpt-4o"]`, Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "claude-opus-4", DisplayName: "Claude Opus 4", ProviderCode: "anthropic", ModelType: "CHAT", ContextWindow: intPtr(200000), MaxOutputTokens: intPtr(32000), InputPrice: 0.015, OutputPrice: 0.075, FeaturesJSON: feat("vision", "function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "claude-3-5-sonnet-20241022", DisplayName: "Claude 3.5 Sonnet", ProviderCode: "anthropic", ModelType: "CHAT", ContextWindow: intPtr(200000), MaxOutputTokens: intPtr(8192), InputPrice: 0.003, OutputPrice: 0.015, FeaturesJSON: feat("vision", "function_calling"), FallbackJSON: `["gpt-4o"]`, Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "gemini-2.0-flash", DisplayName: "Gemini 2.0 Flash", ProviderCode: "google", ModelType: "CHAT", ContextWindow: intPtr(1048576), MaxOutputTokens: intPtr(8192), InputPrice: 0.0001, OutputPrice: 0.0004, FeaturesJSON: feat("vision", "function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "deepseek-chat", DisplayName: "DeepSeek Chat", ProviderCode: "deepseek", ModelType: "CHAT", ContextWindow: intPtr(64000), MaxOutputTokens: intPtr(8192), InputPrice: 0.00014, OutputPrice: 0.00028, FeaturesJSON: feat("function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "kimi-k2.5", DisplayName: "Kimi K2.5", ProviderCode: "moonshot", ModelType: "CHAT", ContextWindow: intPtr(131072), MaxOutputTokens: intPtr(8192), InputPrice: 0.002, OutputPrice: 0.008, FeaturesJSON: feat("function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "glm-4", DisplayName: "GLM-4", ProviderCode: "zhipu", ModelType: "CHAT", ContextWindow: intPtr(128000), MaxOutputTokens: intPtr(4096), InputPrice: 0.001, OutputPrice: 0.001, FeaturesJSON: feat("vision", "function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "qwen-plus", DisplayName: "Qwen Plus", ProviderCode: "qwen", ModelType: "CHAT", ContextWindow: intPtr(131072), MaxOutputTokens: intPtr(8192), InputPrice: 0.0008, OutputPrice: 0.002, FeaturesJSON: feat("function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "MiniMax-Text-01", DisplayName: "MiniMax Text 01", ProviderCode: "minimax", ModelType: "CHAT", ContextWindow: intPtr(1000000), MaxOutputTokens: intPtr(8192), InputPrice: 0.001, OutputPrice: 0.001, FeaturesJSON: feat("function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{ModelID: "openrouter/auto", DisplayName: "OpenRouter Auto", ProviderCode: "openrouter", ModelType: "CHAT", ContextWindow: intPtr(128000), MaxOutputTokens: intPtr(8192), InputPrice: 0.002, OutputPrice: 0.008, FeaturesJSON: feat("function_calling"), FallbackJSON: "[]", Enabled: true, CreatedAt: now, UpdatedAt: now},
-		}
-		if err := db.Create(&models).Error; err != nil {
-			return err
-		}
-	}
-
-	db.Model(&ModelGroup{}).Count(&n)
-	if n == 0 {
-		now := time.Now()
-		groups := []ModelGroup{
-			{GroupCode: "claude-official", GroupName: "Claude-Official-Main", PriceMultiplier: 1.5, Description: "Official Claude pool", Enabled: true, SortOrder: 10, CreatedAt: now, UpdatedAt: now},
-			{GroupCode: "openai-main", GroupName: "OpenAI-Main", PriceMultiplier: 1.2, Description: "OpenAI pool", Enabled: true, SortOrder: 20, CreatedAt: now, UpdatedAt: now},
-			{GroupCode: "domestic-agg", GroupName: "Domestic-Aggregation", PriceMultiplier: 0.3, Description: "Domestic aggregation", Enabled: true, SortOrder: 30, CreatedAt: now, UpdatedAt: now},
-			{GroupCode: "gemini-main", GroupName: "Gemini-Main", PriceMultiplier: 1.1, Description: "Gemini pool", Enabled: true, SortOrder: 40, CreatedAt: now, UpdatedAt: now},
-			{GroupCode: "welfare", GroupName: "Welfare-Pool", PriceMultiplier: 0.07, Description: "Welfare pool", Enabled: true, SortOrder: 50, CreatedAt: now, UpdatedAt: now},
-		}
-		if err := db.Create(&groups).Error; err != nil {
-			return err
-		}
-		codeToID := map[string]int64{}
-		for _, g := range groups {
-			var row ModelGroup
-			db.Where("group_code = ?", g.GroupCode).First(&row)
-			codeToID[g.GroupCode] = row.ID
-		}
-		members := []ModelGroupMember{
-			{GroupID: codeToID["claude-official"], ModelID: "claude-sonnet-4", CreatedAt: now},
-			{GroupID: codeToID["claude-official"], ModelID: "claude-opus-4", CreatedAt: now},
-			{GroupID: codeToID["claude-official"], ModelID: "claude-3-5-sonnet-20241022", CreatedAt: now},
-			{GroupID: codeToID["openai-main"], ModelID: "gpt-4o", CreatedAt: now},
-			{GroupID: codeToID["openai-main"], ModelID: "gpt-4o-mini", CreatedAt: now},
-			{GroupID: codeToID["openai-main"], ModelID: "o3-mini", CreatedAt: now},
-			{GroupID: codeToID["domestic-agg"], ModelID: "deepseek-chat", CreatedAt: now},
-			{GroupID: codeToID["domestic-agg"], ModelID: "kimi-k2.5", CreatedAt: now},
-			{GroupID: codeToID["domestic-agg"], ModelID: "glm-4", CreatedAt: now},
-			{GroupID: codeToID["domestic-agg"], ModelID: "qwen-plus", CreatedAt: now},
-			{GroupID: codeToID["domestic-agg"], ModelID: "MiniMax-Text-01", CreatedAt: now},
-			{GroupID: codeToID["gemini-main"], ModelID: "gemini-2.0-flash", CreatedAt: now},
-			{GroupID: codeToID["welfare"], ModelID: "gpt-4o-mini", CreatedAt: now},
-			{GroupID: codeToID["welfare"], ModelID: "deepseek-chat", CreatedAt: now},
-			{GroupID: codeToID["welfare"], ModelID: "openrouter/auto", CreatedAt: now},
-		}
-		_ = db.Create(&members).Error
+	if err := EnsureCatalog(db); err != nil {
+		return err
 	}
 
 	var rc RoutingConfig

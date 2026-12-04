@@ -51,6 +51,7 @@ func Open() (*gorm.DB, error) {
 		&Model{},
 		&ModelGroup{},
 		&ModelGroupMember{},
+		&ModelLabel{},
 		&BillingAccount{},
 		&BillingRecord{},
 		&PoolAccount{},

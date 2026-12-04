@@ -42,6 +42,7 @@ type Provider struct {
 	ProviderName       string    `gorm:"size:128;not null"`
 	BaseURL            string    `gorm:"size:512;not null"`
 	APIKey             string    `gorm:"size:512"`
+	Protocol           string    `gorm:"size:32;default:openai"` // openai | anthropic | responses
 	Priority           int       `gorm:"default:0"`
 	RateLimitPerMinute *int
 	Timeout            *int
@@ -100,6 +101,15 @@ type ModelGroupMember struct {
 }
 
 func (ModelGroupMember) TableName() string { return "t_model_group_member" }
+
+type ModelLabel struct {
+	ID        int64     `gorm:"primaryKey"`
+	ModelID   string    `gorm:"uniqueIndex:uk_model_label;size:128;not null"`
+	Label     string    `gorm:"uniqueIndex:uk_model_label;size:64;not null"`
+	CreatedAt time.Time
+}
+
+func (ModelLabel) TableName() string { return "t_model_label" }
 
 type BillingAccount struct {
 	ID           int64     `gorm:"primaryKey"`
@@ -292,7 +302,10 @@ type RequestLog struct {
 	ProviderCode string    `gorm:"size:64"`
 	Mode         string    `gorm:"size:32"`
 	StatusCode   int
+	Success      bool      `gorm:"index"`
 	LatencyMs    int64
+	InputTokens  int64
+	OutputTokens int64
 	ErrorMessage string    `gorm:"size:512"`
 	CreatedAt    time.Time `gorm:"index"`
 }

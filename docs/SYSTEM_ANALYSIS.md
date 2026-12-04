@@ -84,14 +84,16 @@ Routes in `ai-panel-ui/src/router/index.ts`:
 
 ## Enterprise model ops (CC Switch–aligned)
 
-Internal deployment for employee resale adds a model marketplace console:
+Internal deployment for employee resale adds a model marketplace console (Go gateway):
 
 - Catalog UI with group filters, provider filters, card pricing ($/1M), and health metrics
-- `model_group` price multipliers → employee sell price = upstream cost × multiplier
-- Protocol adapters: Anthropic + OpenAI-compatible covering DeepSeek, Kimi, GLM, Qwen, MiniMax, OpenRouter, SiliconFlow, Gemini (compat), etc.
-- Metrics from `t_request_log`: success rate, latency, tokens/sec, recent-status sparkline
+- `model_group` CRUD + multipliers → employee sell price = upstream cost × multiplier
+- Admin model CRUD; Providers preset picker + upstream `/v1/models` discovery
+- Protocol adapters: Anthropic Messages + OpenAI-compatible (DeepSeek, Kimi, GLM, Qwen, MiniMax, OpenRouter, SiliconFlow, Gemini compat, Doubao, StepFun, Azure) + optional OpenAI Responses
+- Routing modes: Direct / Routing (failover retry) / Aggregation (group-aware provider order)
+- Metrics from `t_request_log` (tokens + success): success rate, latency, tokens/sec, recent-status sparkline; empty when no traffic
 
-See migration `scripts/sql/migrations/V005__model_catalog_groups.sql` and UI `ai-panel-ui/src/views/models/Index.vue`.
+Seed catalog aligns with `scripts/sql/migrations/V005__model_catalog_groups.sql` via `backend/internal/data/catalog.go`. UI: `ai-panel-ui/src/views/models/Index.vue`, `providers/Index.vue`.
 
 ## Conclusion
 

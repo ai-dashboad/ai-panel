@@ -20,6 +20,11 @@ test.describe('Providers Page', () => {
     await expect(addBtn).toBeVisible()
   })
 
+  test('should open preset picker', async ({ page }) => {
+    await page.getByTestId('add-from-preset').click()
+    await expect(page.getByTestId('preset-dialog')).toBeVisible()
+  })
+
   test('should display provider cards', async ({ page }) => {
     const providerCards = page.locator('.provider-card')
     await expect(providerCards).toHaveCount(4) // OpenAI, Anthropic, DeepSeek, Moonshot

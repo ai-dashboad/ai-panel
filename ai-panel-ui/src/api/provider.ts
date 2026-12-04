@@ -7,9 +7,27 @@ import type {
   ProviderStatus
 } from '@/types/provider'
 
+export interface ProviderPreset {
+  code: string
+  name: string
+  baseUrl: string
+  protocol: string
+  defaultModels: string[]
+  getKeyUrl?: string
+  docsUrl?: string
+}
+
 export const providerApi = {
   // Provider configuration
   listProviders: () => get<Provider[]>('/providers'),
+
+  listPresets: () => get<ProviderPreset[]>('/providers/presets'),
+
+  discoverModels: (code: string, apiKey?: string) =>
+    post<{ provider: string; source: string; models: string[]; count?: number }>(
+      `/providers/${encodeURIComponent(code)}/discover-models`,
+      apiKey ? { apiKey } : {},
+    ),
 
   getProvider: (id: number) => get<Provider>(`/providers/${id}`),
 

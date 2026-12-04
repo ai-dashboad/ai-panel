@@ -7,6 +7,10 @@
           <el-icon><Refresh /></el-icon>
           Reload Pool
         </el-button>
+        <el-button @click="openPresetDialog" data-testid="add-from-preset">
+          <el-icon><Plus /></el-icon>
+          Add from Preset
+        </el-button>
         <el-button type="primary" @click="showAddKeyDialog = true">
           <el-icon><Plus /></el-icon>
           Add API Key
@@ -99,6 +103,9 @@
           <el-button size="small" @click="viewProviderKeys(provider)">
             <el-icon><Key /></el-icon>
             Manage Keys
+          </el-button>
+          <el-button size="small" @click="discoverFor(provider)" :loading="discovering === provider.type">
+            Fetch Models
           </el-button>
           <el-button size="small" @click="editProvider(provider)">
             <el-icon><Edit /></el-icon>
@@ -270,6 +277,43 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="showPresetDialog" title="Add Provider from Preset" width="560px" data-testid="preset-dialog">
+      <el-form label-position="top">
+        <el-form-item label="Preset">
+          <el-select v-model="presetForm.code" filterable style="width: 100%" @change="onPresetPicked">
+            <el-option
+              v-for="p in presets"
+              :key="p.code"
+              :label="`${p.name} (${p.protocol})`"
+              :value="p.code"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="Name">
+          <el-input v-model="presetForm.name" />
+        </el-form-item>
+        <el-form-item label="Base URL">
+          <el-input v-model="presetForm.baseUrl" />
+        </el-form-item>
+        <el-form-item label="API Key">
+          <el-input v-model="presetForm.apiKey" type="password" show-password placeholder="Optional now; required to discover models" />
+        </el-form-item>
+        <el-form-item v-if="discoveredModels.length" label="Discovered models">
+          <div class="discovered">
+            <el-tag v-for="m in discoveredModels.slice(0, 20)" :key="m" size="small" style="margin: 2px">{{ m }}</el-tag>
+            <span v-if="discoveredModels.length > 20">+{{ discoveredModels.length - 20 }} more</span>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="!presetForm.code" :loading="discovering === presetForm.code" @click="discoverPreset">
+          Fetch /v1/models
+        </el-button>
+        <el-button @click="showPresetDialog = false">Cancel</el-button>
+        <el-button type="primary" :loading="savingProvider" @click="createFromPreset">Create</el-button>
+      </template>
+    </el-dialog>
+
     <!-- Edit Provider Dialog -->
     <el-dialog
       v-model="showEditProviderDialog"
@@ -348,8 +392,108 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { Provider, ProviderApiKey } from '@/types/provider'
 import { routingApi, type RoutingMode } from '@/api/routing'
+import { providerApi, type ProviderPreset } from '@/api/provider'
 
 const providerStore = useProviderStore()
+const showPresetDialog = ref(false)
+const presets = ref<ProviderPreset[]>([])
+const discoveredModels = ref<string[]>([])
+const discovering = ref('')
+const presetForm = reactive({
+  code: '',
+  name: '',
+  baseUrl: '',
+  protocol: 'openai',
+  apiKey: '',
+})
+
+async function openPresetDialog() {
+  showPresetDialog.value = true
+  discoveredModels.value = []
+  if (!presets.value.length) {
+    try {
+      const res = await providerApi.listPresets()
+      presets.value = res.data || []
+    } catch {
+      ElMessage.error('Failed to load presets')
+    }
+  }
+}
+
+function onPresetPicked(code: string) {
+  const p = presets.value.find((x) => x.code === code)
+  if (!p) return
+  presetForm.code = p.code
+  presetForm.name = p.name
+  presetForm.baseUrl = p.baseUrl
+  presetForm.protocol = p.protocol
+  discoveredModels.value = [...(p.defaultModels || [])]
+}
+
+async function discoverPreset() {
+  if (!presetForm.code) return
+  discovering.value = presetForm.code
+  try {
+    // Ensure provider exists or pass key only after create — discover by code needs DB row.
+    // If not created yet, just show preset defaults / try after create.
+    const existing = providerStore.providers.find((p) => p.type === presetForm.code)
+    if (!existing) {
+      ElMessage.info('Create the provider first, or use default models from preset')
+      const p = presets.value.find((x) => x.code === presetForm.code)
+      discoveredModels.value = p?.defaultModels || []
+      return
+    }
+    const res = await providerApi.discoverModels(presetForm.code, presetForm.apiKey || undefined)
+    discoveredModels.value = res.data.models || []
+    ElMessage.success(`Found ${discoveredModels.value.length} models`)
+  } catch (e: any) {
+    ElMessage.error(e?.message || 'Discover failed')
+  } finally {
+    discovering.value = ''
+  }
+}
+
+async function createFromPreset() {
+  if (!presetForm.code) return
+  savingProvider.value = true
+  try {
+    await providerApi.createProvider({
+      name: presetForm.name || presetForm.code,
+      type: presetForm.code,
+      baseUrl: presetForm.baseUrl,
+      apiKey: presetForm.apiKey,
+      protocol: presetForm.protocol,
+    } as any)
+    if (presetForm.apiKey) {
+      try {
+        const res = await providerApi.discoverModels(presetForm.code, presetForm.apiKey)
+        discoveredModels.value = res.data.models || []
+      } catch {
+        // optional
+      }
+    }
+    ElMessage.success('Provider created')
+    showPresetDialog.value = false
+    await providerStore.fetchProviders()
+  } catch (e: any) {
+    ElMessage.error(e?.message || 'Create failed')
+  } finally {
+    savingProvider.value = false
+  }
+}
+
+async function discoverFor(provider: Provider) {
+  discovering.value = provider.type
+  try {
+    const res = await providerApi.discoverModels(provider.type)
+    ElMessage.success(`${provider.name}: ${res.data.models?.length || 0} models from ${res.data.source}`)
+    await providerStore.fetchProviders()
+  } catch (e: any) {
+    ElMessage.error(e?.message || 'Discover failed')
+  } finally {
+    discovering.value = ''
+  }
+}
 
 const modes = [
   { value: 'direct' as RoutingMode, label: 'Direct', desc: 'Model → its provider' },

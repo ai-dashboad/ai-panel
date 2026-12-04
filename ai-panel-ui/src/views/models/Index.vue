@@ -89,6 +89,21 @@
           </span>
         </div>
         <div class="toolbar-right">
+          <el-button
+            v-if="userStore.isAdmin"
+            size="small"
+            data-testid="manage-groups-btn"
+            @click="openGroupsDrawer"
+          >
+            Manage Groups
+          </el-button>
+          <el-button
+            v-if="userStore.isAdmin"
+            size="small"
+            @click="openModelDialog()"
+          >
+            Add Model
+          </el-button>
           <el-input
             v-model="searchQuery"
             placeholder="Search models..."
@@ -129,19 +144,110 @@
 
       <el-empty v-if="!loading && !filteredModels.length" description="No models match filters" />
     </main>
+
+    <el-drawer v-model="groupsDrawer" title="Manage Model Groups" size="480px" data-testid="groups-drawer">
+      <div class="group-ops">
+        <el-form label-position="top" class="group-form">
+          <el-form-item label="Code">
+            <el-input v-model="groupForm.code" :disabled="!!editingGroupCode" placeholder="e.g. enterprise" />
+          </el-form-item>
+          <el-form-item label="Name">
+            <el-input v-model="groupForm.name" placeholder="Display name" />
+          </el-form-item>
+          <el-form-item label="Price multiplier">
+            <el-input-number v-model="groupForm.priceMultiplier" :min="0.01" :step="0.1" :precision="4" />
+          </el-form-item>
+          <el-form-item label="Models">
+            <el-select
+              v-model="groupForm.modelIds"
+              multiple
+              filterable
+              collapse-tags
+              collapse-tags-tooltip
+              placeholder="Assign models"
+              style="width: 100%"
+            >
+              <el-option v-for="m in models" :key="m.id" :label="m.id" :value="m.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Enabled">
+            <el-switch v-model="groupForm.enabled" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="savingGroup" @click="saveGroup">Save Group</el-button>
+            <el-button @click="resetGroupForm">Reset</el-button>
+          </el-form-item>
+        </el-form>
+
+        <el-table :data="allGroups" size="small" data-testid="groups-table">
+          <el-table-column prop="code" label="Code" width="120" />
+          <el-table-column prop="name" label="Name" />
+          <el-table-column prop="priceMultiplier" label="×" width="70" />
+          <el-table-column prop="modelCount" label="#" width="50" />
+          <el-table-column label="" width="120">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="editGroup(row)">Edit</el-button>
+              <el-button link type="danger" @click="removeGroup(row)">Del</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </el-drawer>
+
+    <el-dialog v-model="modelDialog" :title="editingModelId ? 'Edit Model' : 'Add Model'" width="520px">
+      <el-form label-position="top">
+        <el-form-item label="Model ID">
+          <el-input v-model="modelForm.id" :disabled="!!editingModelId" placeholder="gpt-4o" />
+        </el-form-item>
+        <el-form-item label="Display name">
+          <el-input v-model="modelForm.displayName" />
+        </el-form-item>
+        <el-form-item label="Provider">
+          <el-input v-model="modelForm.provider" placeholder="openai" />
+        </el-form-item>
+        <el-form-item label="Group">
+          <el-select v-model="modelForm.groupCode" clearable style="width: 100%">
+            <el-option v-for="g in groups" :key="g.code" :label="g.name" :value="g.code" />
+          </el-select>
+        </el-form-item>
+        <el-row :gutter="12">
+          <el-col :span="12">
+            <el-form-item label="Input $/1K">
+              <el-input-number v-model="modelForm.inputPrice" :min="0" :step="0.0001" :precision="6" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="Output $/1K">
+              <el-input-number v-model="modelForm.outputPrice" :min="0" :step="0.0001" :precision="6" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="Enabled">
+          <el-switch v-model="modelForm.enabled" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="modelDialog = false">Cancel</el-button>
+        <el-button type="primary" :loading="savingModel" @click="saveModel">Save</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import ModelCard from '@/components/models/ModelCard.vue'
 import { modelApi } from '@/api/model'
 import { FALLBACK_GROUPS, FALLBACK_MODELS, PROVIDER_META } from '@/data/catalogFallback'
 import type { CatalogModel, ModelGroup, PriceUnit, ViewMode } from '@/types/model'
+import { useUserStore } from '@/stores/modules/user'
 
+const userStore = useUserStore()
 const loading = ref(true)
 const models = ref<CatalogModel[]>([])
 const groups = ref<ModelGroup[]>([])
+const allGroups = ref<ModelGroup[]>([])
 const searchQuery = ref('')
 const filterGroup = ref('')
 const filterProvider = ref('')
@@ -149,6 +255,30 @@ const filterPricing = ref('')
 const priceUnit = ref<PriceUnit>('1M')
 const sortBy = ref<'name' | 'provider' | 'price'>('name')
 const viewMode = ref<ViewMode>('grid')
+
+const groupsDrawer = ref(false)
+const savingGroup = ref(false)
+const editingGroupCode = ref('')
+const groupForm = reactive({
+  code: '',
+  name: '',
+  priceMultiplier: 1,
+  enabled: true,
+  modelIds: [] as string[],
+})
+
+const modelDialog = ref(false)
+const savingModel = ref(false)
+const editingModelId = ref('')
+const modelForm = reactive({
+  id: '',
+  displayName: '',
+  provider: '',
+  groupCode: '',
+  inputPrice: 0,
+  outputPrice: 0,
+  enabled: true,
+})
 
 const usageCount = computed(
   () => models.value.filter((m) => (m.pricingType || 'usage') === 'usage').length,
@@ -252,10 +382,135 @@ async function loadCatalog() {
   }
 }
 
+async function openGroupsDrawer() {
+  groupsDrawer.value = true
+  resetGroupForm()
+  try {
+    const res = await modelApi.listGroups(false)
+    allGroups.value = res.data || []
+  } catch {
+    allGroups.value = groups.value
+  }
+}
+
+function resetGroupForm() {
+  editingGroupCode.value = ''
+  groupForm.code = ''
+  groupForm.name = ''
+  groupForm.priceMultiplier = 1
+  groupForm.enabled = true
+  groupForm.modelIds = []
+}
+
+async function editGroup(row: ModelGroup) {
+  editingGroupCode.value = row.code
+  groupForm.code = row.code
+  groupForm.name = row.name
+  groupForm.priceMultiplier = row.priceMultiplier
+  groupForm.enabled = row.enabled !== false
+  try {
+    const res = await modelApi.getGroup(row.code)
+    groupForm.modelIds = res.data.modelIds || []
+  } catch {
+    groupForm.modelIds = []
+  }
+}
+
+async function saveGroup() {
+  if (!groupForm.code || !groupForm.name) {
+    ElMessage.warning('Code and name required')
+    return
+  }
+  savingGroup.value = true
+  try {
+    const payload = {
+      code: groupForm.code,
+      name: groupForm.name,
+      priceMultiplier: groupForm.priceMultiplier,
+      enabled: groupForm.enabled,
+      modelIds: groupForm.modelIds,
+    }
+    if (editingGroupCode.value) {
+      await modelApi.updateGroup(editingGroupCode.value, payload)
+    } else {
+      await modelApi.saveGroup(payload)
+    }
+    ElMessage.success('Group saved')
+    await openGroupsDrawer()
+    await loadCatalog()
+  } catch (e: any) {
+    ElMessage.error(e?.message || 'Save failed')
+  } finally {
+    savingGroup.value = false
+  }
+}
+
+async function removeGroup(row: ModelGroup) {
+  await ElMessageBox.confirm(`Delete group ${row.code}?`, 'Confirm')
+  await modelApi.deleteGroup(row.code)
+  ElMessage.success('Deleted')
+  await openGroupsDrawer()
+  await loadCatalog()
+}
+
+function openModelDialog(m?: CatalogModel) {
+  editingModelId.value = m?.id || ''
+  modelForm.id = m?.id || ''
+  modelForm.displayName = m?.displayName || ''
+  modelForm.provider = m?.provider || ''
+  modelForm.groupCode = m?.groupCode || ''
+  modelForm.inputPrice = m?.inputPrice || 0
+  modelForm.outputPrice = m?.outputPrice || 0
+  modelForm.enabled = m?.enabled !== false
+  modelDialog.value = true
+}
+
+async function saveModel() {
+  if (!modelForm.id || !modelForm.displayName || !modelForm.provider) {
+    ElMessage.warning('id, displayName, provider required')
+    return
+  }
+  savingModel.value = true
+  try {
+    const payload = {
+      id: modelForm.id,
+      displayName: modelForm.displayName,
+      provider: modelForm.provider,
+      groupCode: modelForm.groupCode,
+      inputPrice: modelForm.inputPrice,
+      outputPrice: modelForm.outputPrice,
+      enabled: modelForm.enabled,
+    }
+    if (editingModelId.value) {
+      await modelApi.update(editingModelId.value, payload)
+    } else {
+      await modelApi.create(payload)
+    }
+    ElMessage.success('Model saved')
+    modelDialog.value = false
+    await loadCatalog()
+  } catch (e: any) {
+    ElMessage.error(e?.message || 'Save failed')
+  } finally {
+    savingModel.value = false
+  }
+}
+
 onMounted(loadCatalog)
 </script>
 
 <style scoped lang="scss">
+.group-ops {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group-form {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e8ecf1;
+}
+
 .models-ops {
   display: grid;
   grid-template-columns: 260px 1fr;

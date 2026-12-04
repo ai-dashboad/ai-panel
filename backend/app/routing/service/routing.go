@@ -84,8 +84,17 @@ func modeDTO(row data.RoutingConfig) map[string]interface{} {
 	}
 }
 
-// ResolveProvider picks upstream provider code based on routing mode.
+// ResolveProvider picks the first available upstream provider for the model.
 func ResolveProvider(db *gorm.DB, model data.Model) (data.Provider, string, error) {
+	list, mode := ResolveProviderCandidates(db, model)
+	if len(list) == 0 {
+		return data.Provider{}, mode, gorm.ErrRecordNotFound
+	}
+	return list[0], mode, nil
+}
+
+// ResolveProviderCandidates returns ordered providers for failover attempts.
+func ResolveProviderCandidates(db *gorm.DB, model data.Model) ([]data.Provider, string) {
 	var cfg data.RoutingConfig
 	_ = db.First(&cfg, 1).Error
 	mode := cfg.Mode
@@ -93,36 +102,65 @@ func ResolveProvider(db *gorm.DB, model data.Model) (data.Provider, string, erro
 		mode = "direct"
 	}
 
+	codes := []string{}
+	seen := map[string]bool{}
+	add := func(code string) {
+		code = strings.TrimSpace(code)
+		if code == "" || seen[code] {
+			return
+		}
+		seen[code] = true
+		codes = append(codes, code)
+	}
+
 	switch mode {
 	case "routing":
-		codes := []string{}
-		_ = json.Unmarshal([]byte(cfg.FailoverJSON), &codes)
-		if cfg.DefaultProvider != "" {
-			codes = append([]string{cfg.DefaultProvider}, codes...)
+		add(cfg.DefaultProvider)
+		var failover []string
+		_ = json.Unmarshal([]byte(cfg.FailoverJSON), &failover)
+		for _, c := range failover {
+			add(c)
 		}
-		codes = append(codes, model.ProviderCode)
-		for _, code := range codes {
-			var p data.Provider
-			if err := db.Where("provider_code = ? AND deleted = ? AND enabled = ?", code, false, true).First(&p).Error; err == nil {
-				return p, mode, nil
-			}
-		}
+		add(model.ProviderCode)
 	case "aggregation":
-		// Prefer group's mapped provider via model membership → still use model.ProviderCode,
-		// but validate model is in default group when configured.
+		// Prefer providers of models in the default group, then model provider, then failover.
 		if cfg.DefaultGroupCode != "" {
 			var g data.ModelGroup
 			if err := db.Where("group_code = ? AND deleted = ? AND enabled = ?", cfg.DefaultGroupCode, false, true).First(&g).Error; err == nil {
-				var n int64
-				db.Model(&data.ModelGroupMember{}).Where("group_id = ? AND model_id = ?", g.ID, model.ModelID).Count(&n)
-				if n == 0 {
-					// still allow if model exists; aggregation means multi-provider model list
+				var members []data.ModelGroupMember
+				db.Where("group_id = ?", g.ID).Find(&members)
+				for _, m := range members {
+					var sibling data.Model
+					if err := db.Where("model_id = ? AND deleted = ? AND enabled = ?", m.ModelID, false, true).First(&sibling).Error; err == nil {
+						add(sibling.ProviderCode)
+					}
 				}
 			}
 		}
+		add(model.ProviderCode)
+		var failover []string
+		_ = json.Unmarshal([]byte(cfg.FailoverJSON), &failover)
+		for _, c := range failover {
+			add(c)
+		}
+		add(cfg.DefaultProvider)
+	default: // direct
+		add(model.ProviderCode)
 	}
 
-	var p data.Provider
-	err := db.Where("provider_code = ? AND deleted = ? AND enabled = ?", model.ProviderCode, false, true).First(&p).Error
-	return p, mode, err
+	out := make([]data.Provider, 0, len(codes))
+	for _, code := range codes {
+		var p data.Provider
+		if err := db.Where("provider_code = ? AND deleted = ? AND enabled = ?", code, false, true).First(&p).Error; err == nil {
+			if p.Protocol == "" {
+				if code == "anthropic" {
+					p.Protocol = "anthropic"
+				} else {
+					p.Protocol = "openai"
+				}
+			}
+			out = append(out, p)
+		}
+	}
+	return out, mode
 }

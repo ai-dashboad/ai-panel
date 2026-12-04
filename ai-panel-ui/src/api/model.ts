@@ -1,4 +1,4 @@
-import { get, post } from './request'
+import { get, post, put, del } from './request'
 import type { CatalogModel, ModelGroup, ModelMetrics } from '@/types/model'
 
 export const modelApi = {
@@ -7,6 +7,14 @@ export const modelApi = {
 
   getById: (modelId: string) => get<CatalogModel>(`/models/${encodeURIComponent(modelId)}`),
 
+  create: (data: Partial<CatalogModel> & { id: string; displayName: string; provider: string }) =>
+    post<CatalogModel>('/models', data),
+
+  update: (modelId: string, data: Partial<CatalogModel>) =>
+    put<CatalogModel>(`/models/${encodeURIComponent(modelId)}`, data),
+
+  remove: (modelId: string) => del(`/models/${encodeURIComponent(modelId)}`),
+
   listGroups: (enabledOnly = true) =>
     get<ModelGroup[]>('/model-groups', { params: { enabledOnly } }),
 
@@ -14,6 +22,11 @@ export const modelApi = {
 
   saveGroup: (data: Partial<ModelGroup> & { code: string; name: string }) =>
     post<ModelGroup>('/model-groups', data),
+
+  updateGroup: (code: string, data: Partial<ModelGroup>) =>
+    put<ModelGroup>(`/model-groups/${encodeURIComponent(code)}`, data),
+
+  deleteGroup: (code: string) => del(`/model-groups/${encodeURIComponent(code)}`),
 
   healthMetrics: (hours = 24, sparkline = 24) =>
     get<Record<string, ModelMetrics>>('/stats/models/health', { params: { hours, sparkline } }),

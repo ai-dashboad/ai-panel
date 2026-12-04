@@ -43,6 +43,8 @@ export interface CreateProviderRequest {
   name: string
   type: string
   baseUrl?: string
+  apiKey?: string
+  protocol?: string
   enabled?: boolean
   priority?: number
   timeoutSeconds?: number

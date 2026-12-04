@@ -73,7 +73,9 @@ const sparkline = computed(() => {
 
 const successText = computed(() => {
   const r = props.model.metrics?.successRate
-  return r == null ? '—' : `${r.toFixed(2)}%`
+  if (r == null) return '—'
+  const pct = r <= 1 ? r * 100 : r
+  return `${pct.toFixed(1)}%`
 })
 
 const latencyText = computed(() => {

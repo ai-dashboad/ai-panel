@@ -16,9 +16,9 @@ export interface ModelGroup {
 
 export interface ModelMetrics {
   modelId: string
-  successRate: number
-  avgLatencySeconds: number
-  throughputTokensPerSecond: number
+  successRate: number | null
+  avgLatencySeconds: number | null
+  throughputTokensPerSecond: number | null
   requestCount: number
   recentStatuses: number[]
 }
@@ -34,6 +34,7 @@ export interface CatalogModel {
   inputPrice: number
   outputPrice: number
   features?: string[]
+  enabled?: boolean
   deprecated?: boolean
   description?: string
   groupCode?: string

@@ -17,16 +17,20 @@ type ProviderService struct{ DB *gorm.DB }
 
 func (s *ProviderService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/providers", s.list)
+	mux.HandleFunc("GET /api/v1/providers/presets", s.listPresets)
+	mux.HandleFunc("GET /api/v1/providers/status", s.status)
+	mux.HandleFunc("GET /api/v1/providers/keys", s.listKeys)
+	mux.HandleFunc("POST /api/v1/providers/keys", s.createKey)
+	mux.HandleFunc("PUT /api/v1/providers/keys/{id}", s.updateKey)
+	mux.HandleFunc("DELETE /api/v1/providers/keys/{id}", s.deleteKey)
+	mux.HandleFunc("POST /api/v1/providers/reload", func(w http.ResponseWriter, r *http.Request) {
+		response.WriteOKMsg(w, true, "Key pool reloaded")
+	})
+	mux.HandleFunc("POST /api/v1/providers/{code}/discover-models", s.discoverModels)
 	mux.HandleFunc("GET /api/v1/providers/{id}", s.get)
 	mux.HandleFunc("POST /api/v1/providers", s.create)
 	mux.HandleFunc("PUT /api/v1/providers/{id}", s.update)
 	mux.HandleFunc("DELETE /api/v1/providers/{id}", s.delete)
-	mux.HandleFunc("GET /api/v1/providers/keys", s.listKeys)
-	mux.HandleFunc("POST /api/v1/providers/keys", s.createKey)
-	mux.HandleFunc("GET /api/v1/providers/status", s.status)
-	mux.HandleFunc("POST /api/v1/providers/reload", func(w http.ResponseWriter, r *http.Request) {
-		response.WriteOKMsg(w, true, "Key pool reloaded")
-	})
 }
 
 func (s *ProviderService) list(w http.ResponseWriter, r *http.Request) {
@@ -52,9 +56,32 @@ func (s *ProviderService) create(w http.ResponseWriter, r *http.Request) {
 	var body map[string]interface{}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	now := time.Now()
+	code := str(body["type"])
+	if code == "" {
+		code = str(body["code"])
+	}
+	preset := findPreset(code)
+	base := str(body["baseUrl"])
+	if base == "" {
+		base = preset.BaseURL
+	}
+	name := str(body["name"])
+	if name == "" {
+		name = preset.Name
+	}
+	if name == "" {
+		name = code
+	}
+	proto := str(body["protocol"])
+	if proto == "" {
+		proto = preset.Protocol
+	}
+	if proto == "" {
+		proto = "openai"
+	}
 	p := data.Provider{
-		ProviderCode: str(body["type"]), ProviderName: str(body["name"]),
-		BaseURL: str(body["baseUrl"]), Enabled: true, Priority: intVal(body["priority"], 100),
+		ProviderCode: code, ProviderName: name, BaseURL: base, Protocol: proto,
+		APIKey: str(body["apiKey"]), Enabled: true, Priority: intVal(body["priority"], 100),
 		CreatedAt: now, UpdatedAt: now,
 	}
 	if p.ProviderCode == "" {
@@ -63,6 +90,13 @@ func (s *ProviderService) create(w http.ResponseWriter, r *http.Request) {
 	if err := s.DB.Create(&p).Error; err != nil {
 		response.WriteFail(w, 200, bizerr.Conflict, err.Error())
 		return
+	}
+	if p.APIKey != "" {
+		_ = s.DB.Create(&data.ProviderAPIKey{
+			ProviderID: p.ID, KeyName: "primary", KeyPrefix: "sk-****", KeyCipher: p.APIKey,
+			Enabled: true, Weight: 100, RateLimitPerMinute: 60, Status: "active",
+			CreatedAt: now, UpdatedAt: now,
+		}).Error
 	}
 	response.WriteOK(w, s.providerDTO(p))
 }
@@ -86,6 +120,12 @@ func (s *ProviderService) update(w http.ResponseWriter, r *http.Request) {
 	}
 	if v, ok := body["priority"].(float64); ok {
 		p.Priority = int(v)
+	}
+	if v, ok := body["protocol"].(string); ok && v != "" {
+		p.Protocol = v
+	}
+	if v, ok := body["apiKey"].(string); ok && v != "" {
+		p.APIKey = v
 	}
 	p.UpdatedAt = time.Now()
 	s.DB.Save(&p)
@@ -133,6 +173,36 @@ func (s *ProviderService) createKey(w http.ResponseWriter, r *http.Request) {
 	response.WriteOK(w, k)
 }
 
+func (s *ProviderService) updateKey(w http.ResponseWriter, r *http.Request) {
+	var k data.ProviderAPIKey
+	if err := s.DB.First(&k, r.PathValue("id")).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.NotFound, "Key not found")
+		return
+	}
+	var body map[string]interface{}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if v := str(body["keyName"]); v != "" {
+		k.KeyName = v
+	}
+	if v := str(body["apiKey"]); v != "" {
+		k.KeyCipher = v
+	}
+	if v, ok := body["enabled"].(bool); ok {
+		k.Enabled = v
+	}
+	if v, ok := body["weight"].(float64); ok {
+		k.Weight = int(v)
+	}
+	k.UpdatedAt = time.Now()
+	s.DB.Save(&k)
+	response.WriteOK(w, k)
+}
+
+func (s *ProviderService) deleteKey(w http.ResponseWriter, r *http.Request) {
+	s.DB.Delete(&data.ProviderAPIKey{}, r.PathValue("id"))
+	response.WriteOK(w, nil)
+}
+
 func (s *ProviderService) status(w http.ResponseWriter, r *http.Request) {
 	var rows []data.Provider
 	s.DB.Where("deleted = ?", false).Find(&rows)
@@ -158,9 +228,13 @@ func (s *ProviderService) providerDTO(p data.Provider) map[string]interface{} {
 	var models []string
 	s.DB.Model(&data.Model{}).Where("provider_code = ? AND deleted = ?", p.ProviderCode, false).
 		Pluck("model_id", &models)
+	proto := p.Protocol
+	if proto == "" {
+		proto = "openai"
+	}
 	return map[string]interface{}{
 		"id": p.ID, "name": p.ProviderName, "type": p.ProviderCode, "baseUrl": p.BaseURL,
-		"enabled": p.Enabled, "priority": p.Priority, "timeoutSeconds": 60, "retryCount": 3,
+		"protocol": proto, "enabled": p.Enabled, "priority": p.Priority, "timeoutSeconds": 60, "retryCount": 3,
 		"description": "", "createdAt": p.CreatedAt, "updatedAt": p.UpdatedAt,
 		"keyCount": keyCount, "activeKeyCount": active, "models": models,
 	}
