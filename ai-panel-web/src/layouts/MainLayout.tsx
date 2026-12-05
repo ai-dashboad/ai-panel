@@ -48,7 +48,7 @@ const sections: Section[] = [
       { path: '/prompts', title: 'Prompts', icon: <FileTextOutlined /> },
       { path: '/sessions', title: 'Sessions', icon: <MessageOutlined /> },
       { path: '/usage', title: 'My Quota', icon: <FundOutlined /> },
-      { path: '/recharge', title: '代充', icon: <WalletOutlined /> },
+      { path: '/recharge', title: 'Top-up', icon: <WalletOutlined /> },
       { path: '/api-keys', title: 'API Keys', icon: <KeyOutlined /> },
       { path: '/settings', title: 'Account', icon: <UserOutlined /> },
     ],
