@@ -66,6 +66,9 @@ export default function UsagePage() {
           </Typography.Title>
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>
             Your allocated quota and call history
+            {me?.billingRate && me.billingRate !== 1
+              ? ` · billing rate ${Number(me.billingRate).toFixed(2)}× (shown costs include rate)`
+              : ''}
           </Typography.Text>
         </div>
         <RangePicker

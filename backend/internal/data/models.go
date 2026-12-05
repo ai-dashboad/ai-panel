@@ -125,6 +125,9 @@ type BillingAccount struct {
 	Balance      float64   `gorm:"default:0"` // employee allocated remaining quota (USD)
 	TotalGranted float64   `gorm:"default:0"` // cumulative allocations
 	TotalSpent   float64   `gorm:"default:0"` // cumulative spend
+	// BillingRate multiplies listed model cost when charging the employee (e.g. 2 = burn quota 2× faster).
+	// Displayed costs use the marked-up amount; pool consumed still tracks pre-rate cost basis.
+	BillingRate  float64   `gorm:"default:1"`
 	Currency     string    `gorm:"size:8;default:USD"`
 	UpdatedAt    time.Time
 }
@@ -139,8 +142,10 @@ type BillingRecord struct {
 	ProviderCode  string    `gorm:"size:64"`
 	InputTokens   int64
 	OutputTokens  int64
-	Cost          float64
-	RequestID     string    `gorm:"size:64"`
+	Cost          float64 // amount charged to employee (includes billing rate)
+	CostBasis     float64 // pre-rate model cost
+	BillingRate   float64 // rate applied at charge time
+	RequestID     string  `gorm:"size:64"`
 	CreatedAt     time.Time `gorm:"index"`
 }
 

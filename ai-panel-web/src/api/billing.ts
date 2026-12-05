@@ -5,6 +5,7 @@ export interface BillingMe {
   totalGranted: number
   totalSpent: number
   currency: string
+  billingRate?: number
   summary: {
     totalRequests: number
     totalInputTokens: number
@@ -29,6 +30,8 @@ export interface BillingRecord {
   inputTokens: number
   outputTokens: number
   cost: number
+  costBasis?: number
+  billingRate?: number
   requestId?: string
   createdAt: string
 }

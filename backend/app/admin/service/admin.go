@@ -23,6 +23,7 @@ func (s *AdminService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/admin/users", s.createUser)
 	mux.HandleFunc("PUT /api/v1/admin/users/{id}/role", s.setRole)
 	mux.HandleFunc("PUT /api/v1/admin/users/{id}/status", s.setStatus)
+	mux.HandleFunc("PUT /api/v1/admin/users/{id}/billing-rate", s.setBillingRate)
 	mux.HandleFunc("POST /api/v1/admin/quota/allocate", s.allocate)
 	mux.HandleFunc("GET /api/v1/admin/quota/ledger", s.ledger)
 	mux.HandleFunc("GET /api/v1/admin/pool", s.pool)
@@ -50,23 +51,28 @@ func (s *AdminService) listUsers(w http.ResponseWriter, r *http.Request) {
 		if role == "" {
 			role = "employee"
 		}
+		rate := acc.BillingRate
+		if rate <= 0 {
+			rate = 1
+		}
 		out = append(out, map[string]interface{}{
 			"id": u.ID, "username": u.Username, "email": u.Email,
 			"displayName": u.DisplayName, "role": role, "status": u.Status,
 			"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": acc.TotalSpent,
-			"createdAt": u.CreatedAt,
+			"billingRate": rate, "createdAt": u.CreatedAt,
 		})
 	}
 	response.WriteOK(w, out)
 }
 
 type createUserReq struct {
-	Username    string  `json:"username"`
-	Email       string  `json:"email"`
-	Password    string  `json:"password"`
-	DisplayName string  `json:"displayName"`
-	Role        string  `json:"role"`
+	Username     string  `json:"username"`
+	Email        string  `json:"email"`
+	Password     string  `json:"password"`
+	DisplayName  string  `json:"displayName"`
+	Role         string  `json:"role"`
 	InitialQuota float64 `json:"initialQuota"`
+	BillingRate  float64 `json:"billingRate"`
 }
 
 func (s *AdminService) createUser(w http.ResponseWriter, r *http.Request) {
@@ -106,7 +112,11 @@ func (s *AdminService) createUser(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.Conflict, "username or email exists")
 		return
 	}
-	acc := data.BillingAccount{UserID: u.ID, Currency: "USD", UpdatedAt: now}
+	rate := req.BillingRate
+	if rate <= 0 {
+		rate = 1
+	}
+	acc := data.BillingAccount{UserID: u.ID, Currency: "USD", BillingRate: rate, UpdatedAt: now}
 	_ = s.DB.Create(&acc).Error
 	if req.InitialQuota > 0 {
 		if err := s.doAllocate(adminID, u.ID, req.InitialQuota, "Initial quota on create"); err != nil {
@@ -117,7 +127,7 @@ func (s *AdminService) createUser(w http.ResponseWriter, r *http.Request) {
 	_ = s.DB.Where("user_id = ?", u.ID).First(&acc).Error
 	response.WriteOK(w, map[string]interface{}{
 		"id": u.ID, "username": u.Username, "email": u.Email, "role": u.Role,
-		"balance": acc.Balance, "displayName": u.DisplayName,
+		"balance": acc.Balance, "displayName": u.DisplayName, "billingRate": NormalizeAdminRate(acc.BillingRate),
 	})
 }
 
@@ -159,6 +169,47 @@ func (s *AdminService) setStatus(w http.ResponseWriter, r *http.Request) {
 	response.WriteOK(w, map[string]interface{}{"id": id, "status": body.Status})
 }
 
+func (s *AdminService) setBillingRate(w http.ResponseWriter, r *http.Request) {
+	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
+		return
+	}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	var body struct {
+		BillingRate float64 `json:"billingRate"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		response.WriteFail(w, 200, bizerr.ParamError, "invalid body")
+		return
+	}
+	if body.BillingRate <= 0 || body.BillingRate > 100 {
+		response.WriteFail(w, 200, bizerr.ParamError, "billingRate must be between 0 exclusive and 100")
+		return
+	}
+	var acc data.BillingAccount
+	if err := s.DB.Where("user_id = ?", id).First(&acc).Error; err != nil {
+		acc = data.BillingAccount{UserID: id, Currency: "USD", BillingRate: body.BillingRate, UpdatedAt: time.Now()}
+		if err := s.DB.Create(&acc).Error; err != nil {
+			response.WriteFail(w, 200, bizerr.NotFound, "user billing account missing")
+			return
+		}
+	} else {
+		acc.BillingRate = body.BillingRate
+		acc.UpdatedAt = time.Now()
+		if err := s.DB.Save(&acc).Error; err != nil {
+			response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+			return
+		}
+	}
+	response.WriteOK(w, map[string]interface{}{"userId": id, "billingRate": acc.BillingRate})
+}
+
+func NormalizeAdminRate(rate float64) float64 {
+	if rate <= 0 {
+		return 1
+	}
+	return rate
+}
+
 type allocateReq struct {
 	UserID int64   `json:"userId"`
 	Amount float64 `json:"amount"`
@@ -196,7 +247,7 @@ func (s *AdminService) doAllocate(adminID, userID int64, amount float64, note st
 		}
 		var acc data.BillingAccount
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&acc).Error; err != nil {
-			acc = data.BillingAccount{UserID: userID, Currency: "USD", UpdatedAt: time.Now()}
+			acc = data.BillingAccount{UserID: userID, Currency: "USD", BillingRate: 1, UpdatedAt: time.Now()}
 			if err := tx.Create(&acc).Error; err != nil {
 				return err
 			}
@@ -339,8 +390,18 @@ func (s *AdminService) billingRecords(w http.ResponseWriter, r *http.Request) {
 	q.Count(&total)
 	var rows []data.BillingRecord
 	q.Order("created_at desc").Limit(size).Offset((page - 1) * size).Find(&rows)
+	list := make([]map[string]interface{}, 0, len(rows))
+	for _, row := range rows {
+		list = append(list, map[string]interface{}{
+			"id": row.ID, "userId": row.UserID, "apiKeyId": row.APIKeyID, "modelId": row.ModelID,
+			"providerCode": row.ProviderCode,
+			"inputTokens": row.InputTokens, "outputTokens": row.OutputTokens,
+			"cost": row.Cost, "costBasis": row.CostBasis, "billingRate": row.BillingRate,
+			"requestId": row.RequestID, "createdAt": row.CreatedAt,
+		})
+	}
 	response.WriteOK(w, map[string]interface{}{
-		"pageNum": page, "pageSize": size, "total": total, "list": rows,
+		"pageNum": page, "pageSize": size, "total": total, "list": list,
 	})
 }
 

@@ -26,6 +26,8 @@ interface BillingRecord {
   inputTokens: number
   outputTokens: number
   cost: number
+  costBasis?: number
+  billingRate?: number
 }
 
 export default function UsersPage() {
@@ -39,6 +41,9 @@ export default function UsersPage() {
 
   const [allocateVisible, setAllocateVisible] = useState(false)
   const [allocateForm] = Form.useForm()
+
+  const [rateVisible, setRateVisible] = useState(false)
+  const [rateForm] = Form.useForm()
 
   const [billsVisible, setBillsVisible] = useState(false)
   const [bills, setBills] = useState<BillingRecord[]>([])
@@ -69,24 +74,47 @@ export default function UsersPage() {
       displayName: '',
       role: 'employee',
       initialQuota: 20,
+      billingRate: 1,
     })
     setCreateVisible(true)
+  }
+
+  const handleRate = (row: AdminUser) => {
+    setCurrent(row)
+    rateForm.setFieldsValue({ billingRate: row.billingRate && row.billingRate > 0 ? row.billingRate : 1 })
+    setRateVisible(true)
+  }
+
+  const handleSaveRate = async () => {
+    if (!current) return
+    try {
+      const values = await rateForm.validateFields()
+      setSaving(true)
+      await adminApi.setBillingRate(current.id, values.billingRate)
+      message.success('Billing rate updated')
+      setRateVisible(false)
+      load()
+    } catch (error: any) {
+      message.error(error.message || 'Failed to update rate')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleSaveCreate = async () => {
     try {
       const values = await createForm.validateFields()
       if (!values.username || !values.email || values.password.length < 6) {
-        message.warning('用户名、邮箱必填，密码至少 6 位')
+        message.warning('Username, email required; password at least 6 chars')
         return
       }
       setSaving(true)
       await adminApi.createUser(values)
-      message.success('用户已创建')
+      message.success('User created')
       setCreateVisible(false)
       load()
     } catch (error: any) {
-      message.error(error.message || '创建失败')
+      message.error(error.message || 'Create failed')
     } finally {
       setSaving(false)
     }
@@ -111,11 +139,11 @@ export default function UsersPage() {
         amount: values.amount,
         note: values.note,
       })
-      message.success('配额已更新')
+      message.success('Quota updated')
       setAllocateVisible(false)
       load()
     } catch (error: any) {
-      message.error(error.message || '分配失败')
+      message.error(error.message || 'Allocate failed')
     } finally {
       setSaving(false)
     }
@@ -125,10 +153,10 @@ export default function UsersPage() {
     const newStatus = row.status === 1 ? 0 : 1
     try {
       await adminApi.setStatus(row.id, newStatus)
-      message.success(`用户已${newStatus === 1 ? '启用' : '禁用'}`)
+      message.success(newStatus === 1 ? 'User enabled' : 'User disabled')
       load()
     } catch (error: any) {
-      message.error(error.message || '更新失败')
+      message.error(error.message || 'Update failed')
     }
   }
 
@@ -156,11 +184,13 @@ export default function UsersPage() {
     <div style={{ padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>用户与配额</h1>
-          <Text type="secondary">创建员工并从模型池分配配额</Text>
+          <h1 style={{ margin: 0, fontSize: 24 }}>Users & Quota</h1>
+          <Text type="secondary">
+            Allocate pool quota and set per-user billing rate (shown costs include the rate)
+          </Text>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
-          添加用户
+          Add user
         </Button>
       </div>
 
@@ -168,64 +198,73 @@ export default function UsersPage() {
         rowKey="id"
         loading={loading}
         dataSource={rows}
-        scroll={{ x: 1200 }}
+        scroll={{ x: 1280 }}
         columns={[
-          { title: '用户名', dataIndex: 'username', width: 120 },
-          { title: '邮箱', dataIndex: 'email', width: 160 },
+          { title: 'User', dataIndex: 'username', width: 120 },
+          { title: 'Email', dataIndex: 'email', width: 160 },
           {
-            title: '角色',
+            title: 'Role',
             dataIndex: 'role',
-            width: 120,
+            width: 100,
             render: (role: string) => (
               <Tag color={role === 'admin' ? 'red' : 'default'}>{role}</Tag>
             ),
           },
           {
-            title: '已分配余额',
+            title: 'Balance',
             dataIndex: 'balance',
-            width: 140,
+            width: 110,
             render: (balance: number) => `$${Number(balance || 0).toFixed(2)}`,
           },
           {
-            title: '已授予',
+            title: 'Rate',
+            dataIndex: 'billingRate',
+            width: 90,
+            render: (rate: number) => `${Number(rate && rate > 0 ? rate : 1).toFixed(2)}×`,
+          },
+          {
+            title: 'Granted',
             dataIndex: 'totalGranted',
-            width: 110,
+            width: 100,
             render: (granted: number) => `$${Number(granted || 0).toFixed(2)}`,
           },
           {
-            title: '已消费',
+            title: 'Spent',
             dataIndex: 'totalSpent',
-            width: 110,
+            width: 100,
             render: (spent: number) => `$${Number(spent || 0).toFixed(2)}`,
           },
           {
-            title: '状态',
+            title: 'Status',
             dataIndex: 'status',
-            width: 100,
+            width: 90,
             render: (status: number) => (
               <Tag color={status === 1 ? 'success' : 'default'}>
-                {status === 1 ? '活跃' : '禁用'}
+                {status === 1 ? 'Active' : 'Disabled'}
               </Tag>
             ),
           },
           {
-            title: '操作',
-            width: 260,
+            title: 'Actions',
+            width: 320,
             fixed: 'right',
             render: (_, row) => (
-              <Space>
+              <Space wrap>
                 <Button size="small" type="primary" onClick={() => handleAllocate(row)}>
-                  添加配额
+                  Quota
+                </Button>
+                <Button size="small" onClick={() => handleRate(row)}>
+                  Rate
                 </Button>
                 <Button size="small" onClick={() => handleViewBills(row)}>
-                  账单
+                  Bills
                 </Button>
                 <Button
                   size="small"
                   type={row.status === 1 ? 'default' : 'primary'}
                   onClick={() => handleToggleStatus(row)}
                 >
-                  {row.status === 1 ? '禁用' : '启用'}
+                  {row.status === 1 ? 'Disable' : 'Enable'}
                 </Button>
               </Space>
             ),
@@ -233,90 +272,121 @@ export default function UsersPage() {
         ]}
       />
 
-      {/* Create User Modal */}
       <Modal
-        title="创建用户"
+        title="Create user"
         open={createVisible}
         onCancel={() => setCreateVisible(false)}
         onOk={handleSaveCreate}
         confirmLoading={saving}
         width={520}
-        okText="创建"
-        cancelText="取消"
+        okText="Create"
+        cancelText="Cancel"
       >
         <Form form={createForm} layout="vertical">
-          <Form.Item name="username" label="用户名" rules={[{ required: true, message: '请输入用户名' }]}>
+          <Form.Item name="username" label="Username" rules={[{ required: true, message: 'Required' }]}>
             <Input />
           </Form.Item>
           <Form.Item
             name="email"
-            label="邮箱"
+            label="Email"
             rules={[
-              { required: true, message: '请输入邮箱' },
-              { type: 'email', message: '请输入有效邮箱' },
+              { required: true, message: 'Required' },
+              { type: 'email', message: 'Invalid email' },
             ]}
           >
             <Input />
           </Form.Item>
           <Form.Item
             name="password"
-            label="密码"
+            label="Password"
             rules={[
-              { required: true, message: '请输入密码' },
-              { min: 6, message: '密码至少 6 位' },
+              { required: true, message: 'Required' },
+              { min: 6, message: 'At least 6 characters' },
             ]}
           >
             <Input.Password />
           </Form.Item>
-          <Form.Item name="displayName" label="显示名称">
+          <Form.Item name="displayName" label="Display name">
             <Input />
           </Form.Item>
-          <Form.Item name="role" label="角色">
+          <Form.Item name="role" label="Role">
             <Select>
               <Select.Option value="employee">employee</Select.Option>
               <Select.Option value="admin">admin</Select.Option>
             </Select>
           </Form.Item>
-          <Form.Item name="initialQuota" label="初始配额 (USD)">
+          <Form.Item
+            name="billingRate"
+            label="Billing rate"
+            extra="2× means employee sees/pays double vs model list cost"
+            rules={[{ required: true, message: 'Required' }]}
+          >
+            <InputNumber min={0.01} max={100} step={0.1} style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="initialQuota" label="Initial quota (USD)">
             <InputNumber min={0} step={10} style={{ width: '100%' }} />
           </Form.Item>
         </Form>
       </Modal>
 
-      {/* Allocate Modal */}
       <Modal
-        title="分配配额"
+        title="Allocate quota"
         open={allocateVisible}
         onCancel={() => setAllocateVisible(false)}
         onOk={handleSaveAllocate}
         confirmLoading={saving}
         width={440}
-        okText="确认"
-        cancelText="取消"
+        okText="Confirm"
+        cancelText="Cancel"
       >
         <div style={{ marginBottom: 12, color: '#666' }}>
-          {current?.username} · 当前 ${Number(current?.balance || 0).toFixed(2)}
+          {current?.username} · balance ${Number(current?.balance || 0).toFixed(2)} · rate{' '}
+          {Number(current?.billingRate && current.billingRate > 0 ? current.billingRate : 1).toFixed(2)}×
         </div>
         <Form form={allocateForm} layout="vertical">
           <Form.Item
             name="amount"
-            label="金额 (USD，负数表示回收)"
-            rules={[{ required: true, message: '请输入金额' }]}
+            label="Amount (USD, negative to revoke)"
+            rules={[{ required: true, message: 'Required' }]}
           >
             <InputNumber step={10} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="note" label="备注">
+          <Form.Item name="note" label="Note">
             <Input />
           </Form.Item>
         </Form>
       </Modal>
 
-      {/* Bills Drawer */}
+      <Modal
+        title="Billing rate"
+        open={rateVisible}
+        onCancel={() => setRateVisible(false)}
+        onOk={handleSaveRate}
+        confirmLoading={saving}
+        width={440}
+        okText="Save"
+        cancelText="Cancel"
+      >
+        <div style={{ marginBottom: 12, color: '#666' }}>
+          {current?.username} — usage is billed at list cost × group multiplier × this rate. Higher rate
+          burns quota faster and shows higher spend.
+        </div>
+        <Form form={rateForm} layout="vertical">
+          <Form.Item
+            name="billingRate"
+            label="Rate"
+            rules={[{ required: true, message: 'Required' }]}
+          >
+            <InputNumber min={0.01} max={100} step={0.1} style={{ width: '100%' }} addonAfter="×" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
       <Drawer
-        title={`账单 · ${current?.username || ''}`}
+        title={`Bills · ${current?.username || ''}`}
         open={billsVisible}
         onClose={() => setBillsVisible(false)}
-        width={520}
+        width={560}
       >
         <Table
           rowKey="id"
@@ -326,22 +396,28 @@ export default function UsersPage() {
           pagination={false}
           columns={[
             {
-              title: '时间',
+              title: 'Time',
               dataIndex: 'createdAt',
-              width: 160,
+              width: 150,
               render: (time: string) => formatTime(time),
             },
-            { title: '模型', dataIndex: 'modelId' },
+            { title: 'Model', dataIndex: 'modelId', ellipsis: true },
             {
               title: 'Tokens',
-              width: 100,
+              width: 80,
               render: (_, row: BillingRecord) => (row.inputTokens || 0) + (row.outputTokens || 0),
             },
             {
-              title: '费用',
+              title: 'Charged',
               dataIndex: 'cost',
               width: 90,
               render: (cost: number) => `$${Number(cost || 0).toFixed(4)}`,
+            },
+            {
+              title: 'Rate',
+              dataIndex: 'billingRate',
+              width: 70,
+              render: (rate: number) => (rate ? `${Number(rate).toFixed(2)}×` : '—'),
             },
           ]}
         />

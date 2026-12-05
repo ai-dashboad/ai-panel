@@ -55,7 +55,7 @@ func (s *BillingService) me(w http.ResponseWriter, r *http.Request) {
 	}
 	payload := map[string]interface{}{
 		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": spent,
-		"currency": acc.Currency,
+		"currency": acc.Currency, "billingRate": NormalizeBillingRate(acc.BillingRate),
 		"summary": map[string]interface{}{
 			"totalRequests": totalReq, "totalInputTokens": input, "totalOutputTokens": output,
 			"totalTokens": input + output, "totalCost": cost,
@@ -124,7 +124,8 @@ func (s *BillingService) records(w http.ResponseWriter, r *http.Request) {
 		list = append(list, map[string]interface{}{
 			"id": row.ID, "userId": row.UserID, "apiKeyId": row.APIKeyID, "modelId": row.ModelID,
 			"providerCode": row.ProviderCode,
-			"inputTokens": row.InputTokens, "outputTokens": row.OutputTokens, "cost": row.Cost,
+			"inputTokens": row.InputTokens, "outputTokens": row.OutputTokens,
+			"cost": row.Cost, "costBasis": row.CostBasis, "billingRate": row.BillingRate,
 			"requestId": row.RequestID, "createdAt": row.CreatedAt,
 		})
 	}
@@ -141,7 +142,7 @@ func (s *BillingService) balance(w http.ResponseWriter, r *http.Request) {
 	acc := s.ensureAccount(uid)
 	response.WriteOK(w, map[string]interface{}{
 		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": acc.TotalSpent,
-		"currency": acc.Currency,
+		"currency": acc.Currency, "billingRate": NormalizeBillingRate(acc.BillingRate),
 	})
 }
 
@@ -206,13 +207,61 @@ func resolveScopedUser(w http.ResponseWriter, r *http.Request, db *gorm.DB) (int
 func (s *BillingService) ensureAccount(uid int64) data.BillingAccount {
 	var acc data.BillingAccount
 	if err := s.DB.Where("user_id = ?", uid).First(&acc).Error; err != nil {
-		acc = data.BillingAccount{UserID: uid, Balance: 0, Currency: "USD", UpdatedAt: time.Now()}
+		acc = data.BillingAccount{UserID: uid, Balance: 0, BillingRate: 1, Currency: "USD", UpdatedAt: time.Now()}
 		_ = s.DB.Create(&acc).Error
 	}
 	return acc
 }
 
-// ChargeUsage deducts employee balance and updates pool consumed.
+// NormalizeBillingRate treats missing/invalid rates as 1×.
+func NormalizeBillingRate(rate float64) float64 {
+	if rate <= 0 {
+		return 1
+	}
+	return rate
+}
+
+// UserBillingRate loads the employee's charge multiplier (default 1).
+func UserBillingRate(db *gorm.DB, userID int64) float64 {
+	if userID <= 0 || db == nil {
+		return 1
+	}
+	var acc data.BillingAccount
+	if err := db.Where("user_id = ?", userID).First(&acc).Error; err != nil {
+		return 1
+	}
+	return NormalizeBillingRate(acc.BillingRate)
+}
+
+// ModelGroupMultiplier returns the primary model-group price multiplier (default 1).
+func ModelGroupMultiplier(db *gorm.DB, modelID string) float64 {
+	if db == nil || modelID == "" {
+		return 1
+	}
+	type row struct {
+		Mult float64
+		Sort int
+	}
+	var rows []row
+	db.Table("t_model_group_member m").
+		Select("g.price_multiplier as mult, g.sort_order as sort").
+		Joins("JOIN t_model_group g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
+		Where("m.model_id = ?", modelID).
+		Order("g.sort_order asc").
+		Limit(1).
+		Scan(&rows)
+	if len(rows) == 0 || rows[0].Mult <= 0 {
+		return 1
+	}
+	return rows[0].Mult
+}
+
+// ChargeUsage deducts employee balance using:
+//
+//	charge = costBasis × groupMultiplier × userBillingRate
+//
+// `cost` is the raw model cost (EstimateCost*). Pool consumed tracks that cost basis;
+// billing records store the marked-up charge shown to the employee.
 func ChargeUsage(db *gorm.DB, userID int64, apiKeyID, modelID, provider string, inTok, outTok int64, cost float64, requestID string) error {
 	if userID <= 0 {
 		return nil
@@ -223,29 +272,34 @@ func ChargeUsage(db *gorm.DB, userID int64, apiKeyID, modelID, provider string, 
 	return db.Transaction(func(tx *gorm.DB) error {
 		var acc data.BillingAccount
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&acc).Error; err != nil {
-			acc = data.BillingAccount{UserID: userID, Currency: "USD", UpdatedAt: time.Now()}
+			acc = data.BillingAccount{UserID: userID, Currency: "USD", BillingRate: 1, UpdatedAt: time.Now()}
 			if err := tx.Create(&acc).Error; err != nil {
 				return err
 			}
 		}
-		if acc.Balance+1e-9 < cost {
+		groupMult := ModelGroupMultiplier(tx, modelID)
+		rate := NormalizeBillingRate(acc.BillingRate)
+		charge := cost * groupMult * rate
+		if acc.Balance+1e-9 < charge {
 			return bizerr.New(bizerr.InsufficientQuota, "insufficient allocated quota")
 		}
-		acc.Balance -= cost
-		acc.TotalSpent += cost
+		acc.Balance -= charge
+		acc.TotalSpent += charge
 		acc.UpdatedAt = time.Now()
 		if err := tx.Save(&acc).Error; err != nil {
 			return err
 		}
 		var pool data.PoolAccount
 		if tx.First(&pool, 1).Error == nil {
-			pool.Consumed += cost
+			pool.Consumed += cost // raw model cost, not employee markup
 			pool.UpdatedAt = time.Now()
 			_ = tx.Save(&pool).Error
 		}
 		return tx.Create(&data.BillingRecord{
 			UserID: userID, APIKeyID: apiKeyID, ModelID: modelID, ProviderCode: provider,
-			InputTokens: inTok, OutputTokens: outTok, Cost: cost, RequestID: requestID, CreatedAt: time.Now(),
+			InputTokens: inTok, OutputTokens: outTok,
+			Cost: charge, CostBasis: cost, BillingRate: rate,
+			RequestID: requestID, CreatedAt: time.Now(),
 		}).Error
 	})
 }

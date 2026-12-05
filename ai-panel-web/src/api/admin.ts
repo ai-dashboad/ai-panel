@@ -10,6 +10,8 @@ export interface AdminUser {
   balance: number
   totalGranted: number
   totalSpent: number
+  /** Employee charge multiplier; displayed costs include this rate. */
+  billingRate?: number
   createdAt?: string
 }
 
@@ -57,9 +59,12 @@ export const adminApi = {
     displayName?: string
     role?: string
     initialQuota?: number
+    billingRate?: number
   }) => post('/admin/users', data),
   setRole: (id: number, role: string) => put(`/admin/users/${id}/role`, { role }),
   setStatus: (id: number, status: number) => put(`/admin/users/${id}/status`, { status }),
+  setBillingRate: (id: number, billingRate: number) =>
+    put(`/admin/users/${id}/billing-rate`, { billingRate }),
   allocate: (data: { userId: number; amount: number; note?: string }) =>
     post('/admin/quota/allocate', data),
   ledger: (limit = 50) => get('/admin/quota/ledger', { params: { limit } }),

@@ -78,6 +78,18 @@ func (s *ModelService) modelLabels(modelID string) []string {
 	return out
 }
 
+func (s *ModelService) viewerBillingRate(r *http.Request) float64 {
+	uid, ok := mw.UserID(r.Context())
+	if !ok || uid <= 0 {
+		return 1
+	}
+	var acc data.BillingAccount
+	if err := s.DB.Where("user_id = ?", uid).First(&acc).Error; err != nil || acc.BillingRate <= 0 {
+		return 1
+	}
+	return acc.BillingRate
+}
+
 func (s *ModelService) listModels(w http.ResponseWriter, r *http.Request) {
 	q := s.DB.Where("deleted = ?", false)
 	if p := r.URL.Query().Get("provider"); p != "" {
@@ -89,9 +101,10 @@ func (s *ModelService) listModels(w http.ResponseWriter, r *http.Request) {
 	var rows []data.Model
 	q.Find(&rows)
 	groups := s.primaryGroups()
+	userRate := s.viewerBillingRate(r)
 	list := make([]map[string]interface{}, 0, len(rows))
 	for _, m := range rows {
-		dto := catalogDTO(m, groups[m.ModelID])
+		dto := catalogDTO(m, groups[m.ModelID], userRate)
 		dto["labels"] = s.modelLabels(m.ModelID)
 		list = append(list, dto)
 	}
@@ -104,7 +117,7 @@ func (s *ModelService) getModel(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.ModelNotFound, "Model not found")
 		return
 	}
-	dto := catalogDTO(m, s.primaryGroups()[m.ModelID])
+	dto := catalogDTO(m, s.primaryGroups()[m.ModelID], s.viewerBillingRate(r))
 	dto["labels"] = s.modelLabels(m.ModelID)
 	response.WriteOK(w, dto)
 }
@@ -170,7 +183,7 @@ func (s *ModelService) createModel(w http.ResponseWriter, r *http.Request) {
 	if req.GroupCode != "" {
 		s.assignGroup(m.ModelID, req.GroupCode)
 	}
-	dto := catalogDTO(m, s.primaryGroups()[m.ModelID])
+	dto := catalogDTO(m, s.primaryGroups()[m.ModelID], 1)
 	dto["labels"] = s.modelLabels(m.ModelID)
 	response.WriteOK(w, dto)
 }
@@ -235,7 +248,7 @@ func (s *ModelService) updateModel(w http.ResponseWriter, r *http.Request) {
 	if req.GroupCode != "" {
 		s.assignGroup(m.ModelID, req.GroupCode)
 	}
-	dto := catalogDTO(m, s.primaryGroups()[m.ModelID])
+	dto := catalogDTO(m, s.primaryGroups()[m.ModelID], 1)
 	dto["labels"] = s.modelLabels(m.ModelID)
 	response.WriteOK(w, dto)
 }
@@ -529,11 +542,15 @@ func (s *ModelService) health(w http.ResponseWriter, r *http.Request) {
 	response.WriteOK(w, out)
 }
 
-func catalogDTO(m data.Model, g groupInfo) map[string]interface{} {
+func catalogDTO(m data.Model, g groupInfo, userRate float64) map[string]interface{} {
 	mult := 1.0
 	if g.Multiplier > 0 {
 		mult = g.Multiplier
 	}
+	if userRate <= 0 {
+		userRate = 1
+	}
+	sellMult := mult * userRate
 	var features []string
 	_ = json.Unmarshal([]byte(m.FeaturesJSON), &features)
 	var fallback []string
@@ -560,14 +577,15 @@ func catalogDTO(m data.Model, g groupInfo) map[string]interface{} {
 		"peakEnabled": m.PeakEnabled, "currency": currency, "protocols": protocols,
 		"features": features, "fallbackChain": fallback,
 		"enabled": m.Enabled, "deprecated": m.Deprecated, "description": m.Description,
-		"groupCode": nullIfEmpty(g.Code), "groupName": nullIfEmpty(g.Name), "priceMultiplier": mult,
-		"sellInputPricePerMillion":  round4(m.InputPrice * mult * 1000),
-		"sellOutputPricePerMillion": round4(m.OutputPrice * mult * 1000),
-		"sellCacheReadPricePerMillion":  round4(m.CacheReadPrice * mult * 1000),
-		"sellCacheWritePricePerMillion": round4(m.CacheWritePrice * mult * 1000),
-		"sellOffPeakInputPricePerMillion":  round4(m.OffPeakInputPrice * mult * 1000),
-		"sellOffPeakOutputPricePerMillion": round4(m.OffPeakOutputPrice * mult * 1000),
-		"pricingType": "usage",
+		"groupCode": nullIfEmpty(g.Code), "groupName": nullIfEmpty(g.Name),
+		"priceMultiplier": mult, "billingRate": userRate,
+		"sellInputPricePerMillion":         round4(m.InputPrice * sellMult * 1000),
+		"sellOutputPricePerMillion":        round4(m.OutputPrice * sellMult * 1000),
+		"sellCacheReadPricePerMillion":     round4(m.CacheReadPrice * sellMult * 1000),
+		"sellCacheWritePricePerMillion":    round4(m.CacheWritePrice * sellMult * 1000),
+		"sellOffPeakInputPricePerMillion":  round4(m.OffPeakInputPrice * sellMult * 1000),
+		"sellOffPeakOutputPricePerMillion": round4(m.OffPeakOutputPrice * sellMult * 1000),
+		"pricingType":                      "usage",
 	}
 }
 
