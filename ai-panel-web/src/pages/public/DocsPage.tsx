@@ -1,10 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Typography } from 'antd'
+import { Button, Space, Typography, message } from 'antd'
+import { DownloadOutlined } from '@ant-design/icons'
 import { fetchPublicModels } from '@/api/publicCatalog'
 import type { CatalogModel } from '@/types/model'
 import CodeBlock from '@/components/CodeBlock'
+import {
+  claudeSettingsJson,
+  cursorSnippet,
+  downloadTextFile,
+  installScript,
+  shellEnvFile,
+  siteUrls,
+} from '@/lib/clientOnboard'
 import './public.scss'
+
+const PLACEHOLDER_KEY = 'sk-你的密钥'
 
 function protocolLabel(p: string) {
   if (p === 'anthropic') return 'Anthropic'
@@ -22,12 +33,16 @@ export default function DocsPage() {
       .catch(() => undefined)
   }, [])
 
+  const urls = useMemo(() => siteUrls(origin), [origin])
+
   const toc = useMemo(
     () => [
       { id: 'quickstart', label: '快速开始' },
+      { id: 'one-click', label: '一键配置' },
       { id: 'endpoints', label: '接口地址' },
       { id: 'models', label: '模型与接口' },
       { id: 'claude-code', label: 'Claude Code' },
+      { id: 'cursor', label: 'Cursor' },
       { id: 'sdk', label: 'SDK 示例' },
       { id: 'wand', label: '图像与视频' },
       { id: 'clients', label: '桌面客户端' },
@@ -37,6 +52,27 @@ export default function DocsPage() {
     ],
     [],
   )
+
+  const downloadTemplate = (kind: 'claude' | 'script' | 'env' | 'cursor') => {
+    message.info('模板含占位密钥，请换成控制台创建的 sk-...')
+    if (kind === 'claude') {
+      downloadTextFile(
+        'claude-settings.template.json',
+        claudeSettingsJson(PLACEHOLDER_KEY, urls),
+        'application/json;charset=utf-8',
+      )
+      return
+    }
+    if (kind === 'script') {
+      downloadTextFile('ai-panel-setup.template.sh', installScript(PLACEHOLDER_KEY, urls), 'text/x-shellscript')
+      return
+    }
+    if (kind === 'env') {
+      downloadTextFile('ai-panel.template.env', shellEnvFile(PLACEHOLDER_KEY, urls))
+      return
+    }
+    downloadTextFile('cursor-setup.template.txt', cursorSnippet(PLACEHOLDER_KEY, urls))
+  }
 
   const openaiChat = `curl ${origin}/v1/chat/completions \\
   -H "Authorization: Bearer sk-你的密钥" \\
@@ -118,10 +154,39 @@ print(resp.choices[0].message.content)`
                 在控制台 <Link to="/api-keys">API Keys</Link> 创建密钥（只显示一次，请立即保存）。
               </li>
               <li>
+                创建成功后可直接<strong>下载 Claude 配置 / 安装脚本</strong>，或一键复制 Cursor 配置——无需再去官方申请
+                OpenAI / Anthropic Key。
+              </li>
+              <li>
                 如需代充会员/额度，前往 <Link to="/recharge">代充</Link> 提交申请（管理员履约，无在线支付）。
               </li>
-              <li>把下方接口地址、密钥和模型名填入你使用的工具。</li>
             </ol>
+          </section>
+
+          <section id="one-click">
+            <h2>一键配置（推荐）</h2>
+            <p>
+              登录后在 <Link to="/api-keys">API Keys</Link> 创建密钥，弹窗内即可下载带<strong>真实 Key</strong>
+              的配置。下面是公开模板（含占位符），方便先看文件结构：
+            </p>
+            <Space wrap size={[8, 8]} style={{ marginBottom: 12 }}>
+              <Button icon={<DownloadOutlined />} onClick={() => downloadTemplate('claude')}>
+                Claude settings.json 模板
+              </Button>
+              <Button type="primary" icon={<DownloadOutlined />} onClick={() => downloadTemplate('script')}>
+                安装脚本模板
+              </Button>
+              <Button icon={<DownloadOutlined />} onClick={() => downloadTemplate('cursor')}>
+                Cursor 说明模板
+              </Button>
+              <Button icon={<DownloadOutlined />} onClick={() => downloadTemplate('env')}>
+                .env 模板
+              </Button>
+            </Space>
+            <p>
+              安装脚本会备份已有 <code>~/.claude/settings.json</code>，再写入本站 Base URL 与密钥；Cursor
+              需在 Settings → Models 粘贴 Base URL（带 <code>/v1</code>）与 API Key。
+            </p>
           </section>
 
           <section id="endpoints">
@@ -184,7 +249,7 @@ print(resp.choices[0].message.content)`
             <h2>Claude Code</h2>
             <p>
               接入时把模型换成本站支持 Anthropic 接口的模型。推荐写入
-              <code> ~/.claude/settings.json</code>：
+              <code> ~/.claude/settings.json</code>（控制台可一键下载，无需手改）：
             </p>
             <CodeBlock language="json" code={claudeSettings} />
             <p>或仅在当前终端临时设置：</p>
@@ -195,6 +260,26 @@ export ANTHROPIC_AUTH_TOKEN=sk-你的密钥
 export ANTHROPIC_MODEL=claude-sonnet-4
 claude`}
             />
+          </section>
+
+          <section id="cursor">
+            <h2>Cursor</h2>
+            <ol>
+              <li>打开 Cursor → Settings → Models</li>
+              <li>
+                启用 OpenAI Compatible / Override，API Base 填 <code>{origin}/v1</code>
+              </li>
+              <li>
+                API Key 填控制台创建的 <code>sk-...</code>（不是 OpenAI 官网 Key）
+              </li>
+              <li>
+                模型名选本站目录中的，例如 <code>gpt-4o-mini</code>
+              </li>
+            </ol>
+            <CodeBlock language="text" code={cursorSnippet(PLACEHOLDER_KEY, urls)} />
+            <p>
+              控制台创建 Key 后点「一键复制配置」可直接粘贴以上内容（已填入真实密钥）。
+            </p>
           </section>
 
           <section id="sdk">
@@ -271,7 +356,12 @@ export OPENAI_API_KEY=sk-你的密钥
               </li>
               <li>
                 <strong>Claude Code 连不上？</strong>
-                确认使用 Anthropic Base URL（不带 <code>/v1</code>），且模型支持 Anthropic 协议。
+                确认使用 Anthropic Base URL（不带 <code>/v1</code>），且模型支持 Anthropic 协议。可用控制台下载的
+                settings.json / 安装脚本避免手误。
+              </li>
+              <li>
+                <strong>Cursor 连不上？</strong>
+                Base URL 必须带 <code>/v1</code>；Key 用本站 <code>sk-...</code>。
               </li>
               <li>
                 <strong>峰谷价怎么算？</strong>

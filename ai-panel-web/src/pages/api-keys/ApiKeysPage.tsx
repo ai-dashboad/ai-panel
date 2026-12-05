@@ -18,10 +18,12 @@ import {
 import {
   CopyOutlined,
   DeleteOutlined,
+  DownloadOutlined,
   PlusOutlined,
   ReloadOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import ClientOnboardPanel from '@/components/ClientOnboardPanel'
 import { useApiKeyStore } from '@/stores/apiKeys'
 import type { ApiKey, CreateApiKeyResponse } from '@/types/apiKey'
 import './ApiKeysPage.scss'
@@ -46,6 +48,8 @@ export default function ApiKeysPage() {
   const { keys, loading, fetchKeys, createKey, deleteKey, regenerateKey } = useApiKeyStore()
   const [createOpen, setCreateOpen] = useState(false)
   const [keyDialogOpen, setKeyDialogOpen] = useState(false)
+  const [onboardOpen, setOnboardOpen] = useState(false)
+  const [onboardKey, setOnboardKey] = useState('')
   const [newApiKey, setNewApiKey] = useState('')
   const [keyDialogTitle, setKeyDialogTitle] = useState('API Key 已创建')
   const [autoCopied, setAutoCopied] = useState(false)
@@ -53,6 +57,15 @@ export default function ApiKeysPage() {
   const [regenerating, setRegenerating] = useState(false)
   const [form] = Form.useForm()
   const [fullKeyCache, setFullKeyCache] = useState<Record<string, string>>(loadCache())
+
+  const openOnboard = (full: string) => {
+    if (!full) {
+      message.warning('完整 Key 不可用，请重新生成后再下载配置')
+      return
+    }
+    setOnboardKey(full)
+    setOnboardOpen(true)
+  }
 
   useEffect(() => {
     fetchKeys()
@@ -247,6 +260,18 @@ export default function ApiKeysPage() {
               </div>
 
               <div className="key-actions">
+                {canCopyFull(row) && (
+                  <Tooltip title="下载 / 复制客户端配置" placement="top">
+                    <button
+                      type="button"
+                      className="icon-action"
+                      aria-label="客户端配置"
+                      onClick={() => openOnboard(fullKeyCache[row.id])}
+                    >
+                      <DownloadOutlined />
+                    </button>
+                  </Tooltip>
+                )}
                 <Tooltip title="复制" placement="top">
                   <button
                     type="button"
@@ -352,24 +377,34 @@ export default function ApiKeysPage() {
         open={keyDialogOpen}
         onCancel={() => setKeyDialogOpen(false)}
         footer={
-          <Button
-            type="primary"
-            onClick={async () => {
-              await copyText(newApiKey, 'API Key 已复制')
-              setKeyDialogOpen(false)
-            }}
-          >
-            完成
-          </Button>
+          <Space>
+            <Button
+              icon={<DownloadOutlined />}
+              onClick={() => {
+                openOnboard(newApiKey)
+              }}
+            >
+              配置客户端
+            </Button>
+            <Button
+              type="primary"
+              onClick={async () => {
+                await copyText(newApiKey, 'API Key 已复制')
+                setKeyDialogOpen(false)
+              }}
+            >
+              完成
+            </Button>
+          </Space>
         }
-        width={560}
+        width={720}
         closable={false}
         maskClosable={false}
       >
         <div className={`reveal-banner ${autoCopied ? 'ok' : ''}`}>
           {autoCopied
-            ? '已自动复制到剪贴板。请立刻保存，关闭后无法再看完整 Key。'
-            : '请立即复制保存，关闭后无法再看完整 Key。'}
+            ? '已自动复制到剪贴板。请立刻保存；本会话内仍可下载客户端配置。'
+            : '请立即复制保存；本会话内仍可下载客户端配置。'}
         </div>
         <div className="reveal-box">
           <code>{newApiKey}</code>
@@ -381,6 +416,23 @@ export default function ApiKeysPage() {
             再复制一次
           </Button>
         </div>
+        <div className="reveal-onboard">
+          <ClientOnboardPanel apiKey={newApiKey} />
+        </div>
+      </Modal>
+
+      <Modal
+        title="客户端一键配置"
+        open={onboardOpen}
+        onCancel={() => setOnboardOpen(false)}
+        footer={
+          <Button type="primary" onClick={() => setOnboardOpen(false)}>
+            关闭
+          </Button>
+        }
+        width={720}
+      >
+        <ClientOnboardPanel apiKey={onboardKey} />
       </Modal>
     </div>
   )

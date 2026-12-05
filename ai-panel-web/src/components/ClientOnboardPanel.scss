@@ -1,0 +1,96 @@
+.client-onboard {
+  .onboard-lead {
+    margin: 0 0 14px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+
+    code {
+      font-size: 12px;
+      background: #fff7ed;
+      color: #c2410c;
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+  }
+
+  .onboard-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .onboard-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 14px 16px;
+    background: #fff;
+
+    header {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+
+      > .anticon {
+        margin-top: 2px;
+        color: #ea580c;
+        font-size: 18px;
+      }
+
+      h3 {
+        margin: 0 0 2px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      p {
+        margin: 0;
+        color: #64748b;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+    }
+
+    .hint {
+      margin: 10px 0 0;
+      font-size: 12px;
+
+      code {
+        font-size: 11px;
+      }
+    }
+
+    .kv {
+      margin-top: 10px;
+      display: grid;
+      gap: 6px;
+
+      > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+
+        span {
+          color: #64748b;
+          min-width: 64px;
+        }
+
+        code {
+          font-family: 'Courier New', monospace;
+          background: #1a1512;
+          color: #fb923c;
+          padding: 4px 8px;
+          border-radius: 8px;
+          font-size: 12px;
+        }
+      }
+    }
+  }
+
+  &.compact .onboard-card {
+    padding: 12px;
+  }
+}
