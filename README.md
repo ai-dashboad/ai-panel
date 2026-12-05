@@ -56,6 +56,10 @@ Health: `GET /healthz` · Login: `POST /api/v1/auth/login` · Details: [deploy/c
 { "code": 200, "message": "Success", "data": {}, "timestamp": 0, "requestId": "" }
 ```
 
+## Delivery status
+
+See **[docs/DELIVERY.md](docs/DELIVERY.md)** for actual completion vs go-live ops (upstream keys + quota required for real LLM traffic). Production does **not** enable demo chat unless `AI_PANEL_DEMO_CHAT=1`.
+
 ## Testing
 
 ```bash

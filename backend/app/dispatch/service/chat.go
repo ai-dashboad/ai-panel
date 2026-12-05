@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -93,8 +94,14 @@ func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
 		}).Error
 	}()
 
-	// Demo path when no upstream keys on any candidate.
+	// Optional local-only demo when AI_PANEL_DEMO_CHAT=1. Production must have upstream keys.
 	if !anyUpstreamKey(s.DB, candidates) {
+		if !demoChatEnabled() {
+			statusCode = 503
+			errMsg = "No upstream key available"
+			response.WriteFail(w, 200, bizerr.ModelUnavailable, "No upstream key available — configure Providers API keys")
+			return
+		}
 		usedProvider = candidates[0]
 		inTok, outTok = 12, 24
 		cost := billing.EstimateCost(model, inTok, outTok)
@@ -329,6 +336,11 @@ func anyUpstreamKey(db *gorm.DB, providers []data.Provider) bool {
 		}
 	}
 	return false
+}
+
+func demoChatEnabled() bool {
+	v := strings.TrimSpace(os.Getenv("AI_PANEL_DEMO_CHAT"))
+	return v == "1" || strings.EqualFold(v, "true") || strings.EqualFold(v, "yes")
 }
 
 func parseUsage(body []byte) (int64, int64) {

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Card, Col, Radio, Row, Statistic, Table, Typography } from 'antd'
+import { Alert, Card, Col, Radio, Row, Space, Statistic, Table, Typography } from 'antd'
 import type { RadioChangeEvent } from 'antd'
 import { Link } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { billingApi, type BillingMe, type BillingRecord } from '@/api/billing'
 import { apiKeyApi } from '@/api/apiKey'
+import { providerApi } from '@/api/provider'
 import { loadUsageMock } from '@/api/usageMock'
 import { useUserStore } from '@/stores/user'
 
@@ -25,6 +26,8 @@ export default function DashboardPage() {
     modelDistribution: [],
   })
   const [recentCalls, setRecentCalls] = useState<BillingRecord[]>([])
+  const [upstreamKeys, setUpstreamKeys] = useState<number | null>(null)
+  const isAdmin = user?.role === 'admin'
 
   useEffect(() => {
     // Load billing data
@@ -44,7 +47,18 @@ export default function DashboardPage() {
         modelDistribution: mock.dashboard.modelDistribution,
       })
     }).catch(() => undefined)
-  }, [])
+
+    if (isAdmin) {
+      providerApi
+        .listProviders()
+        .then((res) => {
+          const list = res.data || []
+          const keys = list.reduce((n, p) => n + (p.keyCount || p.activeKeyCount || 0), 0)
+          setUpstreamKeys(keys)
+        })
+        .catch(() => setUpstreamKeys(null))
+    }
+  }, [isAdmin])
 
   const handlePeriodChange = (e: RadioChangeEvent) => {
     setChartPeriod(e.target.value)
@@ -56,11 +70,43 @@ export default function DashboardPage() {
     return num.toString()
   }
 
+  const needsUpstream = isAdmin && upstreamKeys === 0
+  const needsBalance = (me?.balance ?? 0) <= 0
+
   return (
     <div>
       <Typography.Title level={3} style={{ marginTop: 0 }}>
         Welcome, {user?.username || 'user'}
       </Typography.Title>
+
+      {(needsUpstream || needsBalance) && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Go-live incomplete — console is ready; live LLM traffic is not"
+          description={
+            <Space direction="vertical" size={4}>
+              {needsUpstream ? (
+                <span>
+                  No upstream Provider API keys configured. Add keys under{' '}
+                  <Link to="/providers">Providers</Link> before clients can call models.
+                </span>
+              ) : null}
+              {needsBalance ? (
+                <span>
+                  Current balance is $0. Allocate quota in{' '}
+                  <Link to="/admin/users">Users &amp; Quota</Link> (admins) or ask an admin.
+                </span>
+              ) : null}
+              <span>
+                Delivery facts: <Link to="/docs">/docs</Link> · see repo{' '}
+                <code>docs/DELIVERY.md</code>
+              </span>
+            </Space>
+          }
+        />
+      )}
       
       {/* Stats Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>

@@ -26,4 +26,5 @@
 1. Split `cmd/apiserver` into per-service binaries + Kratos registry
 2. Add protobuf `api/**/*.proto` and generate HTTP/gRPC bindings
 3. Wire DI per service
-4. Replace demo chat fallback with mandatory upstream keys in production
+
+Demo chat is **off by default**; set `AI_PANEL_DEMO_CHAT=1` only for local smoke without upstream keys. See [docs/DELIVERY.md](../docs/DELIVERY.md).
