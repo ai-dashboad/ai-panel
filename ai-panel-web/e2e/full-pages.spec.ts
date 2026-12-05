@@ -33,7 +33,7 @@ test.describe('full console pages', () => {
     await assertPageLoads(page, '/providers', /provider|OpenAI|Anthropic|base.?url|api.?key/i)
     await assertPageLoads(page, '/api-keys', /api.?key|create|sk-/i)
     await assertPageLoads(page, '/usage', /usage|token|request|cost|spend/i)
-    await assertPageLoads(page, '/recharge', /SKU|充值|代充|¥|CNY|apply|order/i)
+    await assertPageLoads(page, '/recharge', /Top-up|SKU|¥|CNY|apply|order|request/i)
   })
 
   test('delivery + admin pages render', async ({ page }) => {
@@ -77,6 +77,8 @@ test.describe('full console pages', () => {
 
   test('recharge SKU list loads', async ({ page }) => {
     await page.goto('/recharge')
-    await expect(page.locator('body')).toContainText(/¥|CNY|SKU|充值|代充/i, { timeout: 20_000 })
+    await expect(page.locator('body')).toContainText(/Top-up|¥|CNY|SKU|Apply|request/i, {
+      timeout: 20_000,
+    })
   })
 })

@@ -1,16 +1,37 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Card, Form, Input, InputNumber, Modal, Space, Table, Tag, Typography, message } from 'antd'
+import {
+  Button,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Spin,
+  Table,
+  Tag,
+  message,
+} from 'antd'
+import { ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { rechargeApi, type RechargeOrder, type RechargeSKU } from '@/api/recharge'
+import '../../styles/resource-page.scss'
 import './RechargePage.scss'
 
 const categories = [
-  { value: '', label: '全部' },
-  { value: 'gpt_membership', label: 'GPT · Codex 会员' },
-  { value: 'codex_pack', label: 'Codex 额度包' },
+  { value: '', label: 'All' },
+  { value: 'gpt_membership', label: 'GPT · Codex' },
+  { value: 'codex_pack', label: 'Codex packs' },
   { value: 'grok', label: 'Grok' },
-  { value: 'finished_account', label: '成品号 / 增值' },
+  { value: 'finished_account', label: 'Accounts' },
 ]
+
+function statusColor(status: string) {
+  const s = (status || '').toLowerCase()
+  if (s.includes('deliver') || s === 'done' || s === 'completed' || s === 'success') return 'success'
+  if (s.includes('cancel') || s.includes('fail') || s.includes('reject')) return 'error'
+  if (s.includes('pending') || s.includes('process') || s.includes('wait')) return 'processing'
+  return 'default'
+}
 
 export default function RechargePage() {
   const [skus, setSkus] = useState<RechargeSKU[]>([])
@@ -37,9 +58,12 @@ export default function RechargePage() {
     setOrders(res.data || [])
   }
 
+  const refresh = async () => {
+    await Promise.all([loadSkus(), loadOrders().catch(() => undefined)])
+  }
+
   useEffect(() => {
-    loadSkus()
-    loadOrders().catch(() => undefined)
+    refresh()
   }, [])
 
   const filtered = useMemo(
@@ -47,85 +71,117 @@ export default function RechargePage() {
     [skus, filter],
   )
 
+  const openApply = (sku: RechargeSKU) => {
+    setCurrent(sku)
+    form.setFieldsValue({ quantity: 1, buyerPhone: '', buyerMessage: '' })
+    setOpen(true)
+  }
+
   return (
-    <div className="recharge-page" data-testid="recharge-page">
-      <header className="hero">
-        <Typography.Title level={2}>GPT · Codex · Grok 专业代充</Typography.Title>
-        <Typography.Paragraph type="secondary">
-          官方会员与额度代充 · 成品号核验 · 管理员履约交付（无需在线支付）
-        </Typography.Paragraph>
-      </header>
+    <div className="resource-page recharge-page" data-testid="recharge-page">
+      <div className="page-header">
+        <div>
+          <h1>Top-up</h1>
+          <p className="subtitle">
+            Membership & quota fulfillment by admin — no online payment gateway
+          </p>
+        </div>
+        <Button icon={<ReloadOutlined />} onClick={() => refresh()}>
+          Refresh
+        </Button>
+      </div>
 
-      <Space wrap style={{ marginBottom: 16 }}>
+      <div className="filter-row">
         {categories.map((c) => (
-          <Button key={c.value || 'all'} type={filter === c.value ? 'primary' : 'default'} onClick={() => setFilter(c.value)}>
+          <button
+            key={c.value || 'all'}
+            type="button"
+            className={`filter-chip${filter === c.value ? ' active' : ''}`}
+            onClick={() => setFilter(c.value)}
+          >
             {c.label}
-          </Button>
-        ))}
-      </Space>
-
-      <div className="grid">
-        {filtered.map((sku) => (
-          <Card key={sku.sku} className="sku-card" loading={loading} data-testid="recharge-sku-card">
-            {sku.badge ? <Tag color="orange">{sku.badge}</Tag> : null}
-            <Typography.Title level={4}>{sku.name}</Typography.Title>
-            <Typography.Paragraph type="secondary">{sku.description}</Typography.Paragraph>
-            <div className="price">
-              <strong>¥{Number(sku.priceCny).toFixed(2)}</strong>
-              {sku.officialUsd ? <span>官方 ${sku.officialUsd}</span> : null}
-            </div>
-            <Button
-              type="primary"
-              block
-              onClick={() => {
-                setCurrent(sku)
-                form.setFieldsValue({ quantity: 1, buyerPhone: '', buyerMessage: '' })
-                setOpen(true)
-              }}
-            >
-              申请办理
-            </Button>
-          </Card>
+          </button>
         ))}
       </div>
 
-      <section style={{ marginTop: 32 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            我的申请
-          </Typography.Title>
+      <Spin spinning={loading}>
+        <div className="card-grid">
+          {filtered.map((sku) => (
+            <article key={sku.sku} className="resource-card" data-testid="recharge-sku-card">
+              <div className="card-top">
+                <div>
+                  <h3>{sku.name}</h3>
+                  <div className="tag-row">
+                    {sku.badge ? <Tag color="orange">{sku.badge}</Tag> : null}
+                    {sku.category ? <Tag>{sku.category}</Tag> : null}
+                  </div>
+                </div>
+              </div>
+              <p className="desc">{sku.description || 'No description'}</p>
+              <code className="mono">
+                ¥{Number(sku.priceCny).toFixed(2)}
+                {sku.officialUsd != null ? ` · official $${sku.officialUsd}` : ''}
+                {sku.sku ? ` · ${sku.sku}` : ''}
+              </code>
+              <div className="card-actions">
+                <Button type="primary" onClick={() => openApply(sku)}>
+                  Apply
+                </Button>
+              </div>
+            </article>
+          ))}
+          {!loading && filtered.length === 0 && <Empty description="No SKUs in this category" />}
+        </div>
+      </Spin>
+
+      <section className="orders-block">
+        <div className="section-header">
+          <div>
+            <h2>My requests</h2>
+            <p className="subtitle">Track fulfillment status and delivery notes</p>
+          </div>
           <Button type="link" onClick={() => loadOrders()}>
-            刷新
+            Refresh
           </Button>
         </div>
         <Table
           rowKey="id"
           dataSource={orders}
           data-testid="recharge-orders"
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          locale={{ emptyText: <Empty description="No requests yet" /> }}
           columns={[
-            { title: '订单号', dataIndex: 'externalOrderId' },
+            { title: 'Order', dataIndex: 'externalOrderId', ellipsis: true },
             { title: 'SKU', dataIndex: 'sku', width: 140 },
             {
-              title: '金额',
+              title: 'Amount',
               dataIndex: 'amount',
               width: 100,
               render: (v: number) => `¥${Number(v).toFixed(2)}`,
             },
-            { title: '状态', dataIndex: 'status', width: 110 },
             {
-              title: '时间',
-              dataIndex: 'createdAt',
-              render: (v: string) => dayjs(v).format('YYYY-MM-DD HH:mm'),
+              title: 'Status',
+              dataIndex: 'status',
+              width: 120,
+              render: (v: string) => <Tag color={statusColor(v)}>{v || '—'}</Tag>,
             },
-            { title: '交付信息', dataIndex: 'deliveryContent', ellipsis: true },
+            {
+              title: 'Created',
+              dataIndex: 'createdAt',
+              width: 150,
+              render: (v: string) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm') : '—'),
+            },
+            { title: 'Delivery', dataIndex: 'deliveryContent', ellipsis: true },
           ]}
         />
       </section>
 
       <Modal
-        title="申请代充办理"
+        title="Apply for top-up"
         open={open}
         confirmLoading={submitting}
+        okText="Submit"
+        cancelText="Cancel"
         onCancel={() => setOpen(false)}
         onOk={async () => {
           if (!current) return
@@ -138,7 +194,7 @@ export default function RechargePage() {
               buyerPhone: values.buyerPhone,
               buyerMessage: values.buyerMessage,
             })
-            message.success('申请已提交')
+            message.success('Request submitted')
             setOpen(false)
             loadOrders()
           } finally {
@@ -147,17 +203,22 @@ export default function RechargePage() {
         }}
       >
         <Form form={form} layout="vertical">
-          <Form.Item label="商品">
-            <Input disabled value={current ? `${current.name}（¥${Number(current.priceCny).toFixed(2)}）` : ''} />
+          <Form.Item label="Product">
+            <Input
+              disabled
+              value={
+                current ? `${current.name} (¥${Number(current.priceCny).toFixed(2)})` : ''
+              }
+            />
           </Form.Item>
-          <Form.Item name="quantity" label="数量" rules={[{ required: true }]}>
+          <Form.Item name="quantity" label="Quantity" rules={[{ required: true }]}>
             <InputNumber min={1} max={20} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="buyerPhone" label="联系电话">
-            <Input placeholder="可选" />
+          <Form.Item name="buyerPhone" label="Phone">
+            <Input placeholder="Optional" />
           </Form.Item>
-          <Form.Item name="buyerMessage" label="备注 / 账号信息">
-            <Input.TextArea rows={3} placeholder="填写需要代充的账号或特殊要求" />
+          <Form.Item name="buyerMessage" label="Notes / account">
+            <Input.TextArea rows={3} placeholder="Account to top up or special requirements" />
           </Form.Item>
         </Form>
       </Modal>

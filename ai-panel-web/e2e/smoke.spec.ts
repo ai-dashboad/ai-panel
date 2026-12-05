@@ -23,6 +23,6 @@ test.describe('console smoke', () => {
     await expect(page.locator('body')).toContainText(/model|模型|GPT|Claude/i, { timeout: 15_000 })
 
     await page.goto('/recharge')
-    await expect(page.locator('body')).toContainText(/SKU|充值|代充|¥|CNY/i, { timeout: 15_000 })
+    await expect(page.locator('body')).toContainText(/Top-up|SKU|¥|CNY|Apply/i, { timeout: 15_000 })
   })
 })
