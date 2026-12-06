@@ -38,7 +38,7 @@ export async function initObservability(): Promise<void> {
     environment: cfg.environment || import.meta.env.MODE || 'production',
     release: release || undefined,
     integrations: [Sentry.browserTracingIntegration()],
-    tracesSampleRate: 0.15,
+    tracesSampleRate: 1,
     // GlitchTip Logs — not always present on BrowserOptions typings
     enableLogs: true,
   } as Parameters<typeof Sentry.init>[0] & { enableLogs?: boolean })
