@@ -2,6 +2,7 @@ package observability
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"log"
@@ -46,11 +47,26 @@ func Init(component string) (flush func(), err error) {
 			event.Tags["component"] = component
 			return event
 		},
+		BeforeSendLog: func(entry *sentry.Log) *sentry.Log {
+			if entry == nil || strings.TrimSpace(entry.Body) == "" {
+				return nil
+			}
+			return entry
+		},
 	})
 	if err != nil {
 		return func() {}, err
 	}
 	log.Printf("observability: sentry enabled (component=%s env=%s)", component, env)
+	// GlitchTip Logs: structured boot + session lines (not Issues)
+	logger := sentry.NewLogger(context.Background())
+	logger.Info().
+		String("component", component).
+		Emit("ai-panel-gateway observability ready")
+	logger.Info().
+		String("component", component).
+		String("source", "boot").
+		Emit("ai-panel-gateway log collection started")
 	return func() { sentry.Flush(3 * time.Second) }, nil
 }
 
@@ -69,6 +85,21 @@ func CaptureHTTPError(r *http.Request, status int, msg string, err error) {
 		}
 		scope.SetLevel(sentry.LevelError)
 	})
+	// Also emit into GlitchTip Logs for ongoing operational signal.
+	body := msg
+	if err != nil {
+		body = err.Error()
+	}
+	if strings.TrimSpace(body) == "" {
+		body = fmt.Sprintf("http %d", status)
+	}
+	sentry.NewLogger(r.Context()).Error().
+		String("component", "gateway").
+		String("source", "http").
+		String("http.method", r.Method).
+		String("http.path", r.URL.Path).
+		Int("http.status_code", status).
+		Emit(body)
 	if err != nil {
 		hub.CaptureException(err)
 		return
