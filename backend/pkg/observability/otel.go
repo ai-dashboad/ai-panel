@@ -19,7 +19,6 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 )
 
 // Init configures OpenTelemetry OTLP exporters when OTEL_EXPORTER_OTLP_ENDPOINT is set.
@@ -40,14 +39,15 @@ func Init(component string) (flush func(), err error) {
 		env = "production"
 	}
 
+	// Use attribute.String only (no semconv SchemaURL) to avoid resource merge conflicts.
 	res, err := resource.New(ctx,
 		resource.WithFromEnv(),
 		resource.WithTelemetrySDK(),
 		resource.WithHost(),
 		resource.WithAttributes(
-			semconv.ServiceName(serviceName),
-			semconv.ServiceNamespace("ai-panel"),
-			semconv.DeploymentEnvironmentName(env),
+			attribute.String("service.name", serviceName),
+			attribute.String("service.namespace", "ai-panel"),
+			attribute.String("deployment.environment", env),
 			attribute.String("service.component", component),
 		),
 	)
