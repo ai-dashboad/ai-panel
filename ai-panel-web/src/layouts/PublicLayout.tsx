@@ -29,7 +29,7 @@ export default function PublicLayout() {
                 {item.label}
               </NavLink>
             ))}
-            <Link to={token ? '/recharge' : '/login'}>代充</Link>
+            <Link to={token ? '/recharge' : '/login'}>Top-up</Link>
           </nav>
           <div className="public-actions">
             {token ? (
@@ -52,7 +52,7 @@ export default function PublicLayout() {
       </main>
       <footer className="public-footer">
         <div className="public-footer__inner">
-          <span>AI Panel · OpenAI / Anthropic 兼容网关</span>
+          <span>AI Panel · self-hosted OpenAI / Anthropic gateway · BYOK upstream</span>
           <div className="public-footer__links">
             <Link to="/pricing">模型价格</Link>
             <Link to="/docs">接入文档</Link>

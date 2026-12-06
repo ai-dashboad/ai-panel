@@ -2,7 +2,7 @@
 
 ## Overview
 
-Self-hosted enterprise AI gateway: OpenAI-compatible API, multi-provider routing, API keys, groups/pricing, billing.
+Self-hosted AI API gateway + console: one OpenAI/Anthropic-compatible endpoint, BYOK upstream providers, Panel-issued keys, groups/billing rate, delivery top-up. Honest delivery status: `docs/DELIVERY.md`.
 
 ## Architecture (Go / Kratos)
 

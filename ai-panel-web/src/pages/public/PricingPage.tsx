@@ -64,9 +64,9 @@ export default function PricingPage() {
     <div className="public-page">
       <Typography.Title level={1}>模型价格</Typography.Title>
       <p className="lead">
-        价格单位为每百万 tokens；缓存读/写为提示词缓存命中与写入价格；实际扣费以调用日志为准。
-        「接口」列标出模型支持的调用方式：OpenAI 兼容适用于多数 SDK，Anthropic 可用于 Claude Code，
-        图像/视频对应 WAND 多模态接口。
+        统一网关售价（每百万 tokens）；峰谷与缓存价按模型配置。员工用本站 Key 调用；上游厂商 Key
+        由运营在 Providers 自备。实际扣费 = 成本 × 分组倍率 × 用户计费倍率，以调用日志为准。
+        OpenAI 兼容适用于多数 SDK；Anthropic 可用于 Claude Code；图像/视频走 WAND。
       </p>
 
       <div className="endpoint-grid">

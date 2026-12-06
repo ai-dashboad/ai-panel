@@ -130,8 +130,9 @@ print(resp.choices[0].message.content)`
     <div className="public-page">
       <Typography.Title level={1}>接入文档</Typography.Title>
       <p className="lead">
-        本站兼容 OpenAI 与 Anthropic 官方 API 格式。绝大多数工具只需修改「接口地址」和「API Key」，
-        再填上本站的模型名即可使用。价格见 <Link to="/pricing">模型价格</Link>。
+        一个 OpenAI / Anthropic 兼容入口。员工只需本站 <code>sk-…</code> 和 Base URL，即可接入 Claude Code /
+        Cursor；上游厂商 Key 由管理员在 Providers 配置（自备）。价格见{' '}
+        <Link to="/pricing">模型价格</Link>。
       </p>
 
       <div className="docs-layout">
