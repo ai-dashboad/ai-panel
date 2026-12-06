@@ -3,7 +3,7 @@
 Generated from `ai-panel-promo/` (Remotion + HyperFrames TTS).
 
 Visual direction: **Swiss Pulse** (OpenMontage `hyperframes-creative`) — near-black, `#0066FF`, grid + registration marks, no teal/particle spam.
-Voice: Kokoro `zf_xiaobei` @ 1.0 — natural spoken Chinese (no letter-spaced brands).
+Voice: Edge TTS `zh-CN-XiaoxiaoNeural` (switch with `EDGE_TTS_VOICE=zh-CN-XiaoyiNeural`).
 
 | File | Use |
 |------|-----|

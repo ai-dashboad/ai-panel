@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Per-beat HyperFrames TTS → concat WAV → beats.json with exact boundaries.
- * Avoids unreliable Chinese ASR for cue matching.
+ * Per-beat TTS → concat WAV → beats.json with exact boundaries.
+ *
+ * Default provider: Microsoft Edge neural TTS (zh-CN-XiaoxiaoNeural).
+ * Fallback: HyperFrames Kokoro when TTS_PROVIDER=kokoro.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -10,8 +12,19 @@ import { spawnSync } from 'node:child_process'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FPS = 30
-const python = process.env.HYPERFRAMES_PYTHON || path.join(root, '.venv-tts/bin/python')
-const markers = JSON.parse(fs.readFileSync(path.join(root, 'voice/beats-markers.json'), 'utf8'))
+const provider = (process.env.TTS_PROVIDER || 'edge').toLowerCase()
+const edgeVoice = process.env.EDGE_TTS_VOICE || 'zh-CN-XiaoxiaoNeural'
+const edgeRate = process.env.EDGE_TTS_RATE || '+0%'
+const python =
+  process.env.EDGE_TTS_PYTHON ||
+  process.env.HYPERFRAMES_PYTHON ||
+  'python3'
+const kokoroPython =
+  process.env.HYPERFRAMES_PYTHON || path.join(root, '.venv-tts/bin/python')
+
+const markers = JSON.parse(
+  fs.readFileSync(path.join(root, 'voice/beats-markers.json'), 'utf8'),
+)
 const fullScript = fs.readFileSync(path.join(root, 'voice/narration.txt'), 'utf8')
 const paragraphs = fullScript
   .split(/\n\s*\n/)
@@ -32,13 +45,42 @@ fs.mkdirSync(path.join(root, 'public/audio'), { recursive: true })
 const partFiles = []
 const durations = []
 
-for (let i = 0; i < markers.beats.length; i++) {
-  const beat = markers.beats[i]
-  const textFile = path.join(partsDir, `${beat.id}.txt`)
-  const wavFile = path.join(partsDir, `${beat.id}.wav`)
-  fs.writeFileSync(textFile, paragraphs[i] + '\n')
+function ffprobeDuration(file) {
+  const p = spawnSync(
+    'ffprobe',
+    ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file],
+    { encoding: 'utf8' },
+  )
+  if (p.status !== 0) return 10
+  return Number(String(p.stdout || '').trim()) || 10
+}
 
-  console.log(`TTS ${beat.id}...`)
+function synthEdge(textFile, wavFile, beatId) {
+  const mp3File = path.join(partsDir, `${beatId}.mp3`)
+  console.log(`TTS ${beatId} (edge/${edgeVoice})...`)
+  const r = spawnSync(
+    python,
+    [path.join(root, 'scripts/edge-tts-beat.py'), textFile, edgeVoice, mp3File, edgeRate],
+    { cwd: root, encoding: 'utf8' },
+  )
+  if (r.status !== 0) {
+    console.error(r.stdout || r.stderr)
+    process.exit(1)
+  }
+  const ff = spawnSync(
+    'ffmpeg',
+    ['-y', '-i', mp3File, '-ar', '44100', '-ac', '1', wavFile],
+    { encoding: 'utf8' },
+  )
+  if (ff.status !== 0) {
+    console.error(ff.stderr)
+    process.exit(1)
+  }
+  return ffprobeDuration(wavFile)
+}
+
+function synthKokoro(textFile, wavFile, beatId) {
+  console.log(`TTS ${beatId} (kokoro)...`)
   const r = spawnSync(
     'npx',
     [
@@ -57,7 +99,7 @@ for (let i = 0; i < markers.beats.length; i++) {
     ],
     {
       cwd: root,
-      env: { ...process.env, HYPERFRAMES_PYTHON: python },
+      env: { ...process.env, HYPERFRAMES_PYTHON: kokoroPython },
       encoding: 'utf8',
     },
   )
@@ -65,19 +107,30 @@ for (let i = 0; i < markers.beats.length; i++) {
     console.error(r.stdout || r.stderr)
     process.exit(1)
   }
-  let meta
   try {
-    meta = JSON.parse((r.stdout || '').trim().split('\n').pop())
+    const meta = JSON.parse((r.stdout || '').trim().split('\n').pop())
+    return Number(meta.durationSeconds || ffprobeDuration(wavFile))
   } catch {
-    meta = { durationSeconds: 10 }
+    return ffprobeDuration(wavFile)
   }
-  const dur = Number(meta.durationSeconds || 10)
+}
+
+for (let i = 0; i < markers.beats.length; i++) {
+  const beat = markers.beats[i]
+  const textFile = path.join(partsDir, `${beat.id}.txt`)
+  const wavFile = path.join(partsDir, `${beat.id}.wav`)
+  fs.writeFileSync(textFile, paragraphs[i] + '\n')
+
+  const dur =
+    provider === 'kokoro'
+      ? synthKokoro(textFile, wavFile, beat.id)
+      : synthEdge(textFile, wavFile, beat.id)
+
   durations.push(dur)
   partFiles.push(wavFile)
   console.log(`  ${dur.toFixed(2)}s`)
 }
 
-// Concat with ffmpeg
 const listFile = path.join(partsDir, 'concat.txt')
 fs.writeFileSync(listFile, partFiles.map((f) => `file '${f}'`).join('\n') + '\n')
 const outWav = path.join(root, 'public/audio/narration.wav')
@@ -113,6 +166,8 @@ const beats = markers.beats.map((b, i) => {
 const totalFrames = beats.reduce((s, b) => s + b.durationInFrames, 0)
 const out = {
   fps: FPS,
+  provider,
+  voice: provider === 'edge' ? edgeVoice : process.env.HYPERFRAMES_VOICE || 'zf_xiaobei',
   audioFile: 'audio/narration.wav',
   audioDurationSec: +cursor.toFixed(3),
   totalFrames,

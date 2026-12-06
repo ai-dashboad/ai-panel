@@ -1,8 +1,8 @@
 # Narration Script — Model Resale Explainer
 
-Spoken Chinese for HyperFrames TTS (`zf_xiaobei`, speed `1.0`).
+Spoken Chinese via **Edge TTS** (`zh-CN-XiaoxiaoNeural`, optional `zh-CN-XiaoyiNeural`).
+Kokoro fallback: `TTS_PROVIDER=kokoro npm run voice:kokoro`.
 
-**Do NOT letter-space brands** (`A I`, `B Y O K`, `A P I`) — Kokoro then spells like a robot.
 Write what a person would actually say; put product jargon on screen, not in the VO.
 
 ---

@@ -25,9 +25,10 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "voice:tts": "HYPERFRAMES_PYTHON=${HYPERFRAMES_PYTHON:-./.venv-tts/bin/python} npx hyperframes tts voice/narration.txt --voice ${HYPERFRAMES_VOICE:-zf_xiaobei} --lang zh --speed ${HYPERFRAMES_SPEED:-1.0} -o public/audio/narration.wav",
+    "voice:tts": "TTS_PROVIDER=${TTS_PROVIDER:-edge} EDGE_TTS_VOICE=${EDGE_TTS_VOICE:-zh-CN-XiaoxiaoNeural} node scripts/build-voice.mjs",
+    "voice:kokoro": "TTS_PROVIDER=kokoro HYPERFRAMES_PYTHON=${HYPERFRAMES_PYTHON:-./.venv-tts/bin/python} node scripts/build-voice.mjs",
     "voice:transcribe": "npx hyperframes transcribe public/audio/narration.wav -o public/audio/transcript.json",
     "voice:beats": "node scripts/build-beats.mjs",
-    "voice": "node scripts/build-voice.mjs"
+    "voice": "TTS_PROVIDER=${TTS_PROVIDER:-edge} EDGE_TTS_VOICE=${EDGE_TTS_VOICE:-zh-CN-XiaoxiaoNeural} node scripts/build-voice.mjs"
   }
 }
