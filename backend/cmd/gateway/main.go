@@ -103,6 +103,7 @@ func main() {
 	handler = mw.JWTOptional(jwtMgr)(handler)
 	handler = observability.Capture5xxMiddleware(handler)
 	handler = observability.RecoverMiddleware(handler)
+	handler = observability.TracingMiddleware(handler)
 	handler = mw.RequestID(handler)
 	handler = mw.CORS(handler)
 

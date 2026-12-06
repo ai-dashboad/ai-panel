@@ -5,8 +5,23 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"strings"
+
+	sentryhttp "github.com/getsentry/sentry-go/http"
 )
+
+// TracingMiddleware wraps handlers with sentry-go HTTP tracing when SENTRY_DSN is set.
+// Real requests then produce Performance transactions in GlitchTip (sampled by TracesSampleRate).
+func TracingMiddleware(next http.Handler) http.Handler {
+	if strings.TrimSpace(os.Getenv("SENTRY_DSN")) == "" {
+		return next
+	}
+	return sentryhttp.New(sentryhttp.Options{
+		Repanic:         true,
+		WaitForDelivery: false,
+	}).Handle(next)
+}
 
 type statusWriter struct {
 	http.ResponseWriter
