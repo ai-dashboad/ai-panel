@@ -45,6 +45,12 @@ export async function initObservability(): Promise<void> {
     enableLogs: true,
   } as Parameters<typeof Sentry.init>[0] & { enableLogs?: boolean; traceLifecycle?: string })
   Sentry.setTag('component', 'web')
+  // GlitchTip Logs — one real boot log so Logs page has data
+  try {
+    Sentry.logger.info('ai-panel web observability ready', { component: 'web' })
+  } catch {
+    /* logger optional on older SDK builds */
+  }
 }
 
 export function captureApiError(error: unknown, context?: Record<string, unknown>) {
