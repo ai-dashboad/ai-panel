@@ -58,16 +58,42 @@ func Init(component string) (flush func(), err error) {
 		return func() {}, err
 	}
 	log.Printf("observability: sentry enabled (component=%s env=%s)", component, env)
-	// GlitchTip Logs: structured boot + session lines (not Issues)
-	logger := sentry.NewLogger(context.Background())
-	logger.Info().
+	// Bridge process logs into GlitchTip Logs (stdout/stderr style via std log).
+	sentryLog := sentry.NewLogger(context.Background())
+	sentryLog.Info().
 		String("component", component).
 		Emit("ai-panel-gateway observability ready")
-	logger.Info().
+	sentryLog.Info().
 		String("component", component).
 		String("source", "boot").
 		Emit("ai-panel-gateway log collection started")
+	log.SetOutput(io.MultiWriter(os.Stderr, &sentryLogWriter{logger: sentryLog}))
 	return func() { sentry.Flush(3 * time.Second) }, nil
+}
+
+// sentryLogWriter forwards stdlib log lines into GlitchTip structured Logs.
+type sentryLogWriter struct {
+	logger sentry.Logger
+}
+
+func (w *sentryLogWriter) Write(p []byte) (int, error) {
+	if w == nil || w.logger == nil {
+		return len(p), nil
+	}
+	msg := strings.TrimRight(string(p), "\n")
+	if msg == "" {
+		return len(p), nil
+	}
+	lower := strings.ToLower(msg)
+	switch {
+	case strings.Contains(lower, "error") || strings.Contains(lower, "panic") || strings.Contains(lower, "fatal"):
+		w.logger.Error().String("source", "stdlib").Emit(msg)
+	case strings.Contains(lower, "warn"):
+		w.logger.Warn().String("source", "stdlib").Emit(msg)
+	default:
+		w.logger.Info().String("source", "stdlib").Emit(msg)
+	}
+	return len(p), nil
 }
 
 // CaptureHTTPError reports 5xx / unexpected handler failures.
