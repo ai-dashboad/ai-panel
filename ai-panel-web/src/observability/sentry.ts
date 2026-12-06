@@ -37,17 +37,32 @@ export async function initObservability(): Promise<void> {
     tunnel: cfg.sentryTunnel || '/api/v1/public/sentry-tunnel',
     environment: cfg.environment || import.meta.env.MODE || 'production',
     release: release || undefined,
-    integrations: [Sentry.browserTracingIntegration()],
+    integrations: [
+      Sentry.browserTracingIntegration(),
+      // Forward console.* into GlitchTip Logs (not Issues)
+      Sentry.consoleLoggingIntegration({ levels: ['log', 'info', 'warn', 'error'] }),
+    ],
     tracesSampleRate: 1,
     // GlitchTip expects classic transaction envelopes (SDK 11 defaults to span streaming)
     traceLifecycle: 'static',
     // GlitchTip Logs — not always present on BrowserOptions typings
     enableLogs: true,
-  } as Parameters<typeof Sentry.init>[0] & { enableLogs?: boolean; traceLifecycle?: string })
+    beforeSendLog: (log) => {
+      if (!String(log.message || '').trim()) return null
+      return log
+    },
+  } as Parameters<typeof Sentry.init>[0] & {
+    enableLogs?: boolean
+    traceLifecycle?: string
+    beforeSendLog?: (log: { message?: string }) => unknown
+  })
   Sentry.setTag('component', 'web')
-  // GlitchTip Logs — one real boot log so Logs page has data
   try {
     Sentry.logger.info('ai-panel web observability ready', { component: 'web' })
+    Sentry.logger.info('ai-panel page session started', {
+      component: 'web',
+      path: window.location.pathname,
+    })
   } catch {
     /* logger optional on older SDK builds */
   }
@@ -55,6 +70,17 @@ export async function initObservability(): Promise<void> {
 
 export function captureApiError(error: unknown, context?: Record<string, unknown>) {
   if (!initialized) return
+  const message = error instanceof Error ? error.message : String(error)
+  try {
+    Sentry.logger.error('ai-panel api error', {
+      component: 'web',
+      source: 'api',
+      message,
+      ...(context || {}),
+    })
+  } catch {
+    /* logger optional */
+  }
   Sentry.withScope((scope) => {
     scope.setTag('source', 'api')
     if (context) {
