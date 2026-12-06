@@ -5,6 +5,7 @@ type ObservabilityConfig = {
   sentryDsn?: string
   sentryTunnel?: string
   environment?: string
+  release?: string
 }
 
 let initialized = false
@@ -27,13 +28,19 @@ export async function initObservability(): Promise<void> {
   const dsn = cfg.sentryDsn || (import.meta.env.VITE_SENTRY_DSN as string | undefined)
   if (!dsn || cfg.sentryEnabled === false) return
 
+  const release =
+    cfg.release ||
+    (import.meta.env.VITE_SENTRY_RELEASE as string | undefined) ||
+    (import.meta.env.VITE_APP_VERSION as string | undefined)
   Sentry.init({
     dsn,
     tunnel: cfg.sentryTunnel || '/api/v1/public/sentry-tunnel',
     environment: cfg.environment || import.meta.env.MODE || 'production',
+    release: release || undefined,
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 0.15,
-    sendDefaultPii: false,
+    enableLogs: true,
+    autoSessionTracking: false,
   })
   Sentry.setTag('component', 'web')
 }

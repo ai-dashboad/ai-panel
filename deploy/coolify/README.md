@@ -59,15 +59,23 @@ SENTRY_ENVIRONMENT=production
 | DTOK | `dtok-eureka` | `https://a0c7f37d9a4d40edbd8835c88de2670a@errors.dtok.io/15` |
 | OpenMontage | `openmontage` | `https://985af6a3fac74289a3ab5dbf7949c2eb@errors.dtok.io/16` |
 
-Recommended AI Panel Coolify env split: `SENTRY_DSN` → gateway project `/17`, `SENTRY_DSN_PUBLIC` → console project `/1`. Set `SENTRY_TRACES_SAMPLE_RATE=0.1`–`0.15` for Performance metrics.
+Recommended AI Panel Coolify env split: `SENTRY_DSN` → gateway project `/17`, `SENTRY_DSN_PUBLIC` → console project `/1`. Set `SENTRY_TRACES_SAMPLE_RATE=0.1`–`0.15` for Performance metrics. Optional: `SENTRY_RELEASE=<git-sha|version>`, `SENTRY_HEARTBEAT_URL=<GlitchTip heartbeat endpoint>`.
 
-**Uptime monitors** (GlitchTip → Uptime): `web.dtok.io`, `admin.dtok.io`, `ai.dtok.io`, `openmontage.dtok.io`, `api.dtok.io`, `live.dtok.io`, `minio.dtok.io`, `cicd.dtok.io`, `errors.dtok.io` (60s Ping).
+**Capabilities in use**
+- Issues + Performance traces (`enableLogs` / `tracesSampleRate` in SDKs)
+- Uptime Ping: `web.dtok.io`, `admin.dtok.io`, `ai.dtok.io`, `openmontage.dtok.io`, `api.dtok.io`, `live.dtok.io`, `minio.dtok.io`, `cicd.dtok.io`, `errors.dtok.io`
+- Heartbeat monitors: ai-panel-gateway / dtok-gateway / dtok-eureka / openmontage (POST the `heartbeatEndpoint` URL)
+- Project alerts: production error + uptime email → `aipanel@dtok.io` on all projects
+- Status pages (API): `dtok-status`, `ai-panel-status`, `openmontage-status` (attach monitors in GlitchTip UI if needed)
+- MCP: set `GLITCHTIP_ENABLE_MCP=True` on the GlitchTip service → `https://errors.dtok.io/mcp`
+- Logs: `GLITCHTIP_ENABLE_LOGS=True` (default); JS SDKs use `enableLogs: true`
+- Releases: set `SENTRY_RELEASE` / `VITE_SENTRY_RELEASE`; upload sourcemaps with `sentry-cli` pointed at `errors.dtok.io`
 
 **SDK wiring status**
-- `ai-panel` / gateway: Sentry SDK + tunnel + traces
+- `ai-panel` / gateway: Sentry SDK + tunnel + traces + logs + heartbeat
 - `dtok-web`: `@sentry/browser` (Coolify `SENTRY_DSN` → GlitchTip `/2`)
-- `dtok-admin`: `@sentry/vue` + traces (`VITE_SENTRY_DSN` or default `/3`)
-- `OpenMontage studio`: `@sentry/react` + traces (default `/16`)
+- `dtok-admin`: `@sentry/vue` + traces/logs (`VITE_SENTRY_DSN` or default `/3`)
+- `OpenMontage studio`: `@sentry/react` + traces/logs (default `/16`)
 - `greatbear-dtok-*`: `sentry-spring-boot-starter-jakarta` in common (set `SENTRY_DSN` per service, redeploy)
 - Flutter Android: GlitchTip DSN `/2`
 

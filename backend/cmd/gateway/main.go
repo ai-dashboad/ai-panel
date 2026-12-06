@@ -47,6 +47,7 @@ func main() {
 		helper.Errorf("sentry init: %v", err)
 	}
 	defer flushSentry()
+	observability.StartHeartbeat()
 
 	db, err := data.Open()
 	if err != nil {

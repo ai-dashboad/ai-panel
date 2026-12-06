@@ -245,5 +245,45 @@ func PublicConfigJSON() map[string]any {
 	if out["environment"] == "" {
 		out["environment"] = "production"
 	}
+	if rel := strings.TrimSpace(os.Getenv("SENTRY_RELEASE")); rel != "" {
+		out["release"] = rel
+	}
 	return out
+}
+
+// StartHeartbeat pings a GlitchTip Heartbeat monitor URL on an interval.
+// Set SENTRY_HEARTBEAT_URL to the monitor's heartbeatEndpoint. No-op when empty.
+func StartHeartbeat() {
+	heartbeatURL := strings.TrimSpace(os.Getenv("SENTRY_HEARTBEAT_URL"))
+	if heartbeatURL == "" {
+		return
+	}
+	interval := 50 * time.Second
+	if v := strings.TrimSpace(os.Getenv("SENTRY_HEARTBEAT_INTERVAL_SEC")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 15 {
+			interval = time.Duration(n) * time.Second
+		}
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	ping := func() {
+		req, err := http.NewRequest(http.MethodPost, heartbeatURL, nil)
+		if err != nil {
+			return
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			log.Printf("observability: heartbeat ping failed: %v", err)
+			return
+		}
+		_ = resp.Body.Close()
+	}
+	go func() {
+		ping()
+		t := time.NewTicker(interval)
+		defer t.Stop()
+		for range t.C {
+			ping()
+		}
+	}()
+	log.Printf("observability: heartbeat enabled (interval=%s)", interval)
 }
