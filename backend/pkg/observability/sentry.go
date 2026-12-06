@@ -1,0 +1,185 @@
+package observability
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/getsentry/sentry-go"
+)
+
+// Init configures sentry-go when SENTRY_DSN is set. No-op when empty.
+func Init(component string) (flush func(), err error) {
+	dsn := strings.TrimSpace(os.Getenv("SENTRY_DSN"))
+	if dsn == "" {
+		return func() {}, nil
+	}
+	env := strings.TrimSpace(os.Getenv("SENTRY_ENVIRONMENT"))
+	if env == "" {
+		env = "production"
+	}
+	err = sentry.Init(sentry.ClientOptions{
+		Dsn:              dsn,
+		Environment:      env,
+		Release:          strings.TrimSpace(os.Getenv("SENTRY_RELEASE")),
+		TracesSampleRate: 0.05,
+		AttachStacktrace: true,
+		ServerName:       "ai-panel-gateway",
+		BeforeSend: func(event *sentry.Event, hint *sentry.EventHint) *sentry.Event {
+			if event.Tags == nil {
+				event.Tags = map[string]string{}
+			}
+			event.Tags["component"] = component
+			return event
+		},
+	})
+	if err != nil {
+		return func() {}, err
+	}
+	log.Printf("observability: sentry enabled (component=%s env=%s)", component, env)
+	return func() { sentry.Flush(3 * time.Second) }, nil
+}
+
+// CaptureHTTPError reports 5xx / unexpected handler failures.
+func CaptureHTTPError(r *http.Request, status int, msg string, err error) {
+	if strings.TrimSpace(os.Getenv("SENTRY_DSN")) == "" {
+		return
+	}
+	hub := sentry.CurrentHub().Clone()
+	hub.ConfigureScope(func(scope *sentry.Scope) {
+		scope.SetTag("http.status_code", fmt.Sprintf("%d", status))
+		scope.SetTag("http.method", r.Method)
+		scope.SetTag("http.path", r.URL.Path)
+		if rid := r.Header.Get("X-Request-ID"); rid != "" {
+			scope.SetTag("request_id", rid)
+		}
+		scope.SetLevel(sentry.LevelError)
+	})
+	if err != nil {
+		hub.CaptureException(err)
+		return
+	}
+	hub.CaptureMessage(msg)
+}
+
+// RecoverMiddleware catches panics, reports to GlitchTip/Sentry, returns 500.
+func RecoverMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				sentry.CurrentHub().RecoverWithContext(r.Context(), rec)
+				sentry.Flush(2 * time.Second)
+				http.Error(w, "internal server error", http.StatusInternalServerError)
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// TunnelHandler proxies browser Sentry envelopes to GlitchTip (avoids mixed-content / CORS).
+// Clients should set Sentry.init({ tunnel: "/sentry-tunnel", dsn: "..." }).
+func TunnelHandler() http.HandlerFunc {
+	upstream := strings.TrimRight(strings.TrimSpace(os.Getenv("GLITCHTIP_UPSTREAM")), "/")
+	if upstream == "" {
+		// Derive from DSN host when possible.
+		if dsn := strings.TrimSpace(os.Getenv("SENTRY_DSN")); dsn != "" {
+			if u, err := url.Parse(dsn); err == nil && u.Host != "" {
+				scheme := u.Scheme
+				if scheme == "" {
+					scheme = "http"
+				}
+				upstream = scheme + "://" + u.Host
+			}
+		}
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if upstream == "" {
+			http.Error(w, "sentry upstream not configured", http.StatusServiceUnavailable)
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil {
+			http.Error(w, "bad body", http.StatusBadRequest)
+			return
+		}
+		_ = r.Body.Close()
+
+		dsn := strings.TrimSpace(os.Getenv("SENTRY_DSN_PUBLIC"))
+		if dsn == "" {
+			dsn = strings.TrimSpace(os.Getenv("SENTRY_DSN"))
+		}
+		projectID, key := parseDSN(dsn)
+		if projectID == "" || key == "" {
+			http.Error(w, "invalid sentry dsn", http.StatusServiceUnavailable)
+			return
+		}
+
+		target := fmt.Sprintf("%s/api/%s/envelope/", upstream, projectID)
+		req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, target, bytes.NewReader(body))
+		if err != nil {
+			http.Error(w, "bad upstream", http.StatusBadGateway)
+			return
+		}
+		req.Header.Set("Content-Type", r.Header.Get("Content-Type"))
+		if req.Header.Get("Content-Type") == "" {
+			req.Header.Set("Content-Type", "application/x-sentry-envelope")
+		}
+		req.Header.Set("X-Sentry-Auth", fmt.Sprintf("Sentry sentry_version=7,sentry_key=%s,sentry_client=ai-panel-tunnel/1.0", key))
+
+		resp, err := client.Do(req)
+		if err != nil {
+			http.Error(w, "upstream unreachable", http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(resp.StatusCode)
+		_, _ = io.Copy(w, resp.Body)
+	}
+}
+
+func parseDSN(dsn string) (projectID, key string) {
+	u, err := url.Parse(dsn)
+	if err != nil || u.User == nil {
+		return "", ""
+	}
+	key = u.User.Username()
+	projectID = strings.Trim(u.Path, "/")
+	if i := strings.Index(projectID, "/"); i >= 0 {
+		projectID = projectID[i+1:]
+	}
+	return projectID, key
+}
+
+// PublicConfigJSON returns browser-safe observability settings.
+func PublicConfigJSON() map[string]any {
+	dsn := strings.TrimSpace(os.Getenv("SENTRY_DSN_PUBLIC"))
+	if dsn == "" {
+		dsn = strings.TrimSpace(os.Getenv("SENTRY_DSN"))
+	}
+	enabled := dsn != ""
+	out := map[string]any{
+		"sentryEnabled": enabled,
+		"sentryTunnel":  "/sentry-tunnel",
+		"environment":   strings.TrimSpace(os.Getenv("SENTRY_ENVIRONMENT")),
+	}
+	if enabled {
+		out["sentryDsn"] = dsn
+	}
+	if out["environment"] == "" {
+		out["environment"] = "production"
+	}
+	return out
+}

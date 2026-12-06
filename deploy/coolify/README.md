@@ -27,7 +27,16 @@ DATABASE_DSN=file:/data/ai_panel.db?cache=shared&_fk=1
 AI_PANEL_DEMO_SEED=1
 # Optional: local fake chat replies when no real upstream keys (demo only).
 AI_PANEL_DEMO_CHAT=1
+
+# GlitchTip (Coolify service) — error monitoring for console + gateway
+# Create a project in GlitchTip → copy DSN (include :8080 if using sslip.io host).
+SENTRY_DSN=http://<key>@glitchtip-<uuid>.<server-ip>.sslip.io:8080/<project_id>
+SENTRY_DSN_PUBLIC=http://<key>@glitchtip-<uuid>.<server-ip>.sslip.io:8080/<project_id>
+GLITCHTIP_UPSTREAM=http://glitchtip-<uuid>.<server-ip>.sslip.io:8080
+SENTRY_ENVIRONMENT=production
 ```
+
+Browser events go to `https://ai.dtok.io/sentry-tunnel` (same-origin) and the gateway forwards to GlitchTip, so you do **not** need a public HTTPS domain on GlitchTip for the console to report.
 
 For MySQL instead of SQLite:
 

@@ -2,6 +2,7 @@ import axios from 'axios'
 import type { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios'
 import { message } from 'antd'
 import { useUserStore } from '@/stores/user'
+import { captureApiError } from '@/observability/sentry'
 
 export interface ApiResponse<T = unknown> {
   code: number
@@ -49,7 +50,15 @@ request.interceptors.response.use(
       else if (code === 429) message.error('Rate limit exceeded, please try again later')
       else message.error(msg || 'Request failed')
     }
-    return Promise.reject(new Error(msg || 'Request failed'))
+    const err = new Error(msg || 'Request failed')
+    if (code >= 500 || code === 404) {
+      captureApiError(err, {
+        url: response.config?.url,
+        method: response.config?.method,
+        businessCode: code,
+      })
+    }
+    return Promise.reject(err)
   },
   (error) => {
     const silent = Boolean(error.config?.skipErrorToast)
@@ -60,9 +69,17 @@ request.interceptors.response.use(
         window.location.href = '/login'
       }
       if (!silent) message.error(data?.message || `Request failed: ${status}`)
+      if (status >= 500 || status === 404) {
+        captureApiError(error, {
+          url: error.config?.url,
+          method: error.config?.method,
+          httpStatus: status,
+        })
+      }
     } else if (!silent) {
       if (error.request) message.error('Network error, please check your connection')
       else message.error(error.message || 'Request failed')
+      captureApiError(error, { url: error.config?.url, network: true })
     }
     return Promise.reject(error)
   },

@@ -30,6 +30,8 @@ import (
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/observability"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/log"
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
@@ -39,6 +41,12 @@ import (
 func main() {
 	logger := log.With(log.NewStdLogger(os.Stdout), "ts", log.DefaultTimestamp, "caller", log.DefaultCaller)
 	helper := log.NewHelper(logger)
+
+	flushSentry, err := observability.Init("gateway")
+	if err != nil {
+		helper.Errorf("sentry init: %v", err)
+	}
+	defer flushSentry()
 
 	db, err := data.Open()
 	if err != nil {
@@ -55,6 +63,10 @@ func main() {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
+	})
+	mux.HandleFunc("POST /sentry-tunnel", observability.TunnelHandler())
+	mux.HandleFunc("GET /api/v1/public/observability", func(w http.ResponseWriter, r *http.Request) {
+		response.WriteOK(w, observability.PublicConfigJSON())
 	})
 
 	(&user.UserService{DB: db, JWT: jwtMgr}).RegisterRoutes(mux)
@@ -78,7 +90,7 @@ func main() {
 	spa := spaHandler(webRoot)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/v1/") || p == "/healthz" {
+		if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/v1/") || p == "/healthz" || p == "/sentry-tunnel" {
 			http.NotFound(w, r)
 			return
 		}
@@ -87,6 +99,8 @@ func main() {
 
 	var handler http.Handler = mux
 	handler = mw.JWTOptional(jwtMgr)(handler)
+	handler = observability.Capture5xxMiddleware(handler)
+	handler = observability.RecoverMiddleware(handler)
 	handler = mw.RequestID(handler)
 	handler = mw.CORS(handler)
 

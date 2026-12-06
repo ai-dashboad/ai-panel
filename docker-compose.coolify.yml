@@ -15,6 +15,10 @@ services:
       # Demo host defaults — override to empty/0 on non-demo installs
       AI_PANEL_DEMO_SEED: ${AI_PANEL_DEMO_SEED:-1}
       AI_PANEL_DEMO_CHAT: ${AI_PANEL_DEMO_CHAT:-1}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_DSN_PUBLIC: ${SENTRY_DSN_PUBLIC:-}
+      GLITCHTIP_UPSTREAM: ${GLITCHTIP_UPSTREAM:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
     volumes:
       - gateway_data:/data
     healthcheck:

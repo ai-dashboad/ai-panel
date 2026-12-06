@@ -1,0 +1,54 @@
+import * as Sentry from '@sentry/react'
+
+type ObservabilityConfig = {
+  sentryEnabled?: boolean
+  sentryDsn?: string
+  sentryTunnel?: string
+  environment?: string
+}
+
+let initialized = false
+
+export async function initObservability(): Promise<void> {
+  if (initialized || typeof window === 'undefined') return
+  initialized = true
+
+  let cfg: ObservabilityConfig = {}
+  try {
+    const res = await fetch('/api/v1/public/observability', { credentials: 'same-origin' })
+    if (res.ok) {
+      const body = await res.json()
+      cfg = (body?.data || body || {}) as ObservabilityConfig
+    }
+  } catch {
+    // offline / API down — skip
+  }
+
+  const dsn = cfg.sentryDsn || (import.meta.env.VITE_SENTRY_DSN as string | undefined)
+  if (!dsn || cfg.sentryEnabled === false) return
+
+  Sentry.init({
+    dsn,
+    tunnel: cfg.sentryTunnel || '/sentry-tunnel',
+    environment: cfg.environment || import.meta.env.MODE || 'production',
+    integrations: [Sentry.browserTracingIntegration()],
+    tracesSampleRate: 0.05,
+    sendDefaultPii: false,
+  })
+  Sentry.setTag('component', 'web')
+}
+
+export function captureApiError(error: unknown, context?: Record<string, unknown>) {
+  if (!initialized) return
+  Sentry.withScope((scope) => {
+    scope.setTag('source', 'api')
+    if (context) {
+      Object.entries(context).forEach(([k, v]) => scope.setExtra(k, v))
+    }
+    if (error instanceof Error) {
+      Sentry.captureException(error)
+    } else {
+      Sentry.captureMessage(String(error), 'error')
+    }
+  })
+}
