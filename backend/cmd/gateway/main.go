@@ -42,12 +42,11 @@ func main() {
 	logger := log.With(log.NewStdLogger(os.Stdout), "ts", log.DefaultTimestamp, "caller", log.DefaultCaller)
 	helper := log.NewHelper(logger)
 
-	flushSentry, err := observability.Init("gateway")
+	flushOTel, err := observability.Init("gateway")
 	if err != nil {
-		helper.Errorf("sentry init: %v", err)
+		helper.Errorf("otel init: %v", err)
 	}
-	defer flushSentry()
-	observability.StartHeartbeat()
+	defer flushOTel()
 
 	db, err := data.Open()
 	if err != nil {
@@ -65,8 +64,6 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	mux.HandleFunc("POST /sentry-tunnel", observability.TunnelHandler())
-	mux.HandleFunc("POST /api/v1/public/sentry-tunnel", observability.TunnelHandler())
 	mux.HandleFunc("GET /api/v1/public/observability", func(w http.ResponseWriter, r *http.Request) {
 		response.WriteOK(w, observability.PublicConfigJSON())
 	})
@@ -92,7 +89,7 @@ func main() {
 	spa := spaHandler(webRoot)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/v1/") || p == "/healthz" || p == "/sentry-tunnel" {
+		if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/v1/") || p == "/healthz" {
 			http.NotFound(w, r)
 			return
 		}
