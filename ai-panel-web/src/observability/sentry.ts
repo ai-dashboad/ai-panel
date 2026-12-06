@@ -32,7 +32,7 @@ export async function initObservability(): Promise<void> {
     tunnel: cfg.sentryTunnel || '/api/v1/public/sentry-tunnel',
     environment: cfg.environment || import.meta.env.MODE || 'production',
     integrations: [Sentry.browserTracingIntegration()],
-    tracesSampleRate: 0.05,
+    tracesSampleRate: 0.15,
     sendDefaultPii: false,
   })
   Sentry.setTag('component', 'web')

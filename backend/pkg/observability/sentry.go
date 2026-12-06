@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,11 +25,18 @@ func Init(component string) (flush func(), err error) {
 	if env == "" {
 		env = "production"
 	}
+	tracesRate := 0.15
+	if v := strings.TrimSpace(os.Getenv("SENTRY_TRACES_SAMPLE_RATE")); v != "" {
+		if parsed, perr := strconv.ParseFloat(v, 64); perr == nil && parsed >= 0 && parsed <= 1 {
+			tracesRate = parsed
+		}
+	}
 	err = sentry.Init(sentry.ClientOptions{
 		Dsn:              dsn,
 		Environment:      env,
 		Release:          strings.TrimSpace(os.Getenv("SENTRY_RELEASE")),
-		TracesSampleRate: 0.05,
+		EnableTracing:    true,
+		TracesSampleRate: tracesRate,
 		AttachStacktrace: true,
 		ServerName:       "ai-panel-gateway",
 		BeforeSend: func(event *sentry.Event, hint *sentry.EventHint) *sentry.Event {
