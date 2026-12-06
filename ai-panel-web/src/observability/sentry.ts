@@ -39,9 +39,11 @@ export async function initObservability(): Promise<void> {
     release: release || undefined,
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 1,
+    // GlitchTip expects classic transaction envelopes (SDK 11 defaults to span streaming)
+    traceLifecycle: 'static',
     // GlitchTip Logs — not always present on BrowserOptions typings
     enableLogs: true,
-  } as Parameters<typeof Sentry.init>[0] & { enableLogs?: boolean })
+  } as Parameters<typeof Sentry.init>[0] & { enableLogs?: boolean; traceLifecycle?: string })
   Sentry.setTag('component', 'web')
 }
 
