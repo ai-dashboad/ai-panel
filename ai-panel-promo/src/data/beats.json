@@ -1,8 +1,8 @@
 {
   "fps": 30,
   "audioFile": "audio/narration.wav",
-  "audioDurationSec": 134.316,
-  "totalFrames": 4030,
+  "audioDurationSec": 139.947,
+  "totalFrames": 4198,
   "beats": [
     {
       "id": "hook",
@@ -10,9 +10,9 @@
       "visual": "graphic",
       "footage": null,
       "startSec": 0,
-      "endSec": 13.099,
-      "durationSec": 13.099,
-      "durationInFrames": 393,
+      "endSec": 15.253,
+      "durationSec": 15.253,
+      "durationInFrames": 458,
       "fromFrame": 0
     },
     {
@@ -20,99 +20,99 @@
       "title": "Fragmented vendors",
       "visual": "graphic",
       "footage": null,
-      "startSec": 13.099,
-      "endSec": 26.006,
+      "startSec": 15.253,
+      "endSec": 28.16,
       "durationSec": 12.907,
       "durationInFrames": 387,
-      "fromFrame": 393
+      "fromFrame": 458
     },
     {
       "id": "unify",
       "title": "Unified gateway",
       "visual": "graphic",
       "footage": null,
-      "startSec": 26.006,
-      "endSec": 39.233,
-      "durationSec": 13.227,
-      "durationInFrames": 397,
-      "fromFrame": 780
+      "startSec": 28.16,
+      "endSec": 41.621,
+      "durationSec": 13.461,
+      "durationInFrames": 404,
+      "fromFrame": 845
     },
     {
       "id": "catalog",
       "title": "Model ops console",
       "visual": "footage",
       "footage": "catalog.webm",
-      "startSec": 39.233,
-      "endSec": 52.14,
+      "startSec": 41.621,
+      "endSec": 54.528,
       "durationSec": 12.907,
       "durationInFrames": 387,
-      "fromFrame": 1177
+      "fromFrame": 1249
     },
     {
       "id": "pricing",
       "title": "Groups & multipliers",
       "visual": "footage",
       "footage": "pricing.webm",
-      "startSec": 52.14,
-      "endSec": 67.372,
-      "durationSec": 15.232,
-      "durationInFrames": 457,
-      "fromFrame": 1564
+      "startSec": 54.528,
+      "endSec": 69.056,
+      "durationSec": 14.528,
+      "durationInFrames": 436,
+      "fromFrame": 1636
     },
     {
       "id": "providers",
       "title": "Upstream providers",
       "visual": "footage",
       "footage": "providers.webm",
-      "startSec": 67.372,
-      "endSec": 78.764,
-      "durationSec": 11.392,
-      "durationInFrames": 342,
-      "fromFrame": 2021
+      "startSec": 69.056,
+      "endSec": 83.456,
+      "durationSec": 14.4,
+      "durationInFrames": 432,
+      "fromFrame": 2072
     },
     {
       "id": "keys",
       "title": "Employee API keys",
       "visual": "footage",
       "footage": "keys.webm",
-      "startSec": 78.764,
-      "endSec": 91.116,
-      "durationSec": 12.352,
-      "durationInFrames": 371,
-      "fromFrame": 2363
+      "startSec": 83.456,
+      "endSec": 96.853,
+      "durationSec": 13.397,
+      "durationInFrames": 402,
+      "fromFrame": 2504
     },
     {
       "id": "route",
       "title": "Request lifecycle",
       "visual": "graphic",
       "footage": null,
-      "startSec": 91.116,
-      "endSec": 104.791,
+      "startSec": 96.853,
+      "endSec": 110.528,
       "durationSec": 13.675,
       "durationInFrames": 410,
-      "fromFrame": 2733
+      "fromFrame": 2906
     },
     {
       "id": "usage",
       "title": "Cost & reliability",
       "visual": "footage",
       "footage": "usage.webm",
-      "startSec": 104.791,
-      "endSec": 120.023,
-      "durationSec": 15.232,
-      "durationInFrames": 457,
-      "fromFrame": 3144
+      "startSec": 110.528,
+      "endSec": 124.608,
+      "durationSec": 14.08,
+      "durationInFrames": 422,
+      "fromFrame": 3316
     },
     {
       "id": "close",
       "title": "CTA",
       "visual": "graphic",
       "footage": null,
-      "startSec": 120.023,
-      "endSec": 134.316,
-      "durationSec": 14.293,
-      "durationInFrames": 429,
-      "fromFrame": 3601
+      "startSec": 124.608,
+      "endSec": 139.947,
+      "durationSec": 15.339,
+      "durationInFrames": 460,
+      "fromFrame": 3738
     }
   ]
 }

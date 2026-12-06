@@ -1,0 +1,74 @@
+{
+  "beats": [
+    {
+      "id": "hook",
+      "title": "Hook",
+      "cue": "企业要接很多大模型",
+      "visual": "graphic",
+      "footage": null
+    },
+    {
+      "id": "pain",
+      "title": "Fragmented vendors",
+      "cue": "今天的痛点很直接",
+      "visual": "graphic",
+      "footage": null
+    },
+    {
+      "id": "unify",
+      "title": "Unified gateway",
+      "cue": "A I Panel 提供统一网关",
+      "visual": "graphic",
+      "footage": null
+    },
+    {
+      "id": "catalog",
+      "title": "Model ops console",
+      "cue": "进入模型运营台",
+      "visual": "footage",
+      "footage": "catalog.webm"
+    },
+    {
+      "id": "pricing",
+      "title": "Groups & multipliers",
+      "cue": "关键是分组倍率",
+      "visual": "footage",
+      "footage": "pricing.webm"
+    },
+    {
+      "id": "providers",
+      "title": "Upstream providers",
+      "cue": "上游由 Provider 配置承接——B Y O K",
+      "visual": "footage",
+      "footage": "providers.webm"
+    },
+    {
+      "id": "keys",
+      "title": "Employee API keys",
+      "cue": "给员工或业务系统签发",
+      "visual": "footage",
+      "footage": "keys.webm"
+    },
+    {
+      "id": "route",
+      "title": "Request lifecycle",
+      "cue": "一次请求的链路",
+      "visual": "graphic",
+      "footage": null
+    },
+    {
+      "id": "usage",
+      "title": "Cost & reliability",
+      "cue": "用量与账单看板",
+      "visual": "footage",
+      "footage": "usage.webm"
+    },
+    {
+      "id": "close",
+      "title": "CTA",
+      "cue": "从上游接入",
+      "visual": "graphic",
+      "footage": null
+    }
+  ]
+}

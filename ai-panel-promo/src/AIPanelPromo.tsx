@@ -1,4 +1,5 @@
 import React from "react";
+import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import { TransitionSeries, linearTiming } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { slide } from "@remotion/transitions/slide";
@@ -12,6 +13,20 @@ import { ApiKeyScene } from "./scenes/ApiKeyScene";
 import { RequestScene } from "./scenes/RequestScene";
 import { UsageScene } from "./scenes/UsageScene";
 import { OutroScene } from "./scenes/OutroScene";
+import { ParticleOverlay } from "./components/ParticleOverlay";
+import { Scanlines, TransitionFlash } from "./components/FxLayers";
+
+const WithFx: React.FC<{
+  children: React.ReactNode;
+  particles?: "fireflies" | "sparkles" | "mist" | "light-rays" | "data-bits";
+}> = ({ children, particles = "sparkles" }) => (
+  <AbsoluteFill>
+    {children}
+    <ParticleOverlay type={particles} color="#2DD4BF" intensity={0.45} count={16} />
+    <Scanlines opacity={0.05} />
+    <TransitionFlash frames={8} />
+  </AbsoluteFill>
+);
 
 const fadeT = () => (
   <TransitionSeries.Transition
@@ -31,43 +46,69 @@ export const AIPanelPromo: React.FC = () => {
   const { fps } = useVideoConfig();
 
   return (
-    <TransitionSeries>
-      <TransitionSeries.Sequence name="Intro" durationInFrames={120} premountFor={fps}>
-        <IntroScene />
-      </TransitionSeries.Sequence>
-      {fadeT()}
-      <TransitionSeries.Sequence name="Problem" durationInFrames={105} premountFor={fps}>
-        <ProblemScene />
-      </TransitionSeries.Sequence>
-      {slideT()}
-      <TransitionSeries.Sequence name="Gateway" durationInFrames={120} premountFor={fps}>
-        <GatewayScene />
-      </TransitionSeries.Sequence>
-      {fadeT()}
-      <TransitionSeries.Sequence name="Models" durationInFrames={140} premountFor={fps}>
-        <ModelsScene />
-      </TransitionSeries.Sequence>
-      {slideT()}
-      <TransitionSeries.Sequence name="Pricing" durationInFrames={120} premountFor={fps}>
-        <PricingScene />
-      </TransitionSeries.Sequence>
-      {fadeT()}
-      <TransitionSeries.Sequence name="ApiKey" durationInFrames={110} premountFor={fps}>
-        <ApiKeyScene />
-      </TransitionSeries.Sequence>
-      {slideT()}
-      <TransitionSeries.Sequence name="Request" durationInFrames={130} premountFor={fps}>
-        <RequestScene />
-      </TransitionSeries.Sequence>
-      {fadeT()}
-      <TransitionSeries.Sequence name="Usage" durationInFrames={110} premountFor={fps}>
-        <UsageScene />
-      </TransitionSeries.Sequence>
-      {fadeT()}
-      <TransitionSeries.Sequence name="Outro" durationInFrames={120} premountFor={fps}>
-        <OutroScene />
-      </TransitionSeries.Sequence>
-    </TransitionSeries>
+    <AbsoluteFill>
+      <TransitionSeries>
+        <TransitionSeries.Sequence name="Intro" durationInFrames={120} premountFor={fps}>
+          <WithFx particles="light-rays">
+            <IntroScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {fadeT()}
+        <TransitionSeries.Sequence name="Problem" durationInFrames={105} premountFor={fps}>
+          <WithFx particles="mist">
+            <ProblemScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {slideT()}
+        <TransitionSeries.Sequence name="Gateway" durationInFrames={120} premountFor={fps}>
+          <WithFx particles="fireflies">
+            <GatewayScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {fadeT()}
+        <TransitionSeries.Sequence name="Models" durationInFrames={140} premountFor={fps}>
+          <WithFx particles="sparkles">
+            <ModelsScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {slideT()}
+        <TransitionSeries.Sequence name="Pricing" durationInFrames={120} premountFor={fps}>
+          <WithFx particles="data-bits">
+            <PricingScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {fadeT()}
+        <TransitionSeries.Sequence name="ApiKey" durationInFrames={110} premountFor={fps}>
+          <WithFx particles="sparkles">
+            <ApiKeyScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {slideT()}
+        <TransitionSeries.Sequence name="Request" durationInFrames={130} premountFor={fps}>
+          <WithFx particles="fireflies">
+            <RequestScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {fadeT()}
+        <TransitionSeries.Sequence name="Usage" durationInFrames={110} premountFor={fps}>
+          <WithFx particles="sparkles">
+            <UsageScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+        {fadeT()}
+        <TransitionSeries.Sequence name="Outro" durationInFrames={120} premountFor={fps}>
+          <WithFx particles="light-rays">
+            <OutroScene />
+          </WithFx>
+        </TransitionSeries.Sequence>
+      </TransitionSeries>
+
+      {/* Short promo bed — full VO lives on ResaleExplainer */}
+      <Audio src={staticFile("audio/bgm.mp3")} volume={0.22} loop />
+      <Sequence from={0} durationInFrames={30}>
+        <Audio src={staticFile("audio/sfx-whoosh.wav")} volume={0.4} />
+      </Sequence>
+    </AbsoluteFill>
   );
 };
 
