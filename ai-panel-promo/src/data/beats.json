@@ -1,0 +1,118 @@
+{
+  "fps": 30,
+  "audioFile": "audio/narration.wav",
+  "audioDurationSec": 134.316,
+  "totalFrames": 4030,
+  "beats": [
+    {
+      "id": "hook",
+      "title": "Hook",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 0,
+      "endSec": 13.099,
+      "durationSec": 13.099,
+      "durationInFrames": 393,
+      "fromFrame": 0
+    },
+    {
+      "id": "pain",
+      "title": "Fragmented vendors",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 13.099,
+      "endSec": 26.006,
+      "durationSec": 12.907,
+      "durationInFrames": 387,
+      "fromFrame": 393
+    },
+    {
+      "id": "unify",
+      "title": "Unified gateway",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 26.006,
+      "endSec": 39.233,
+      "durationSec": 13.227,
+      "durationInFrames": 397,
+      "fromFrame": 780
+    },
+    {
+      "id": "catalog",
+      "title": "Model ops console",
+      "visual": "footage",
+      "footage": "catalog.webm",
+      "startSec": 39.233,
+      "endSec": 52.14,
+      "durationSec": 12.907,
+      "durationInFrames": 387,
+      "fromFrame": 1177
+    },
+    {
+      "id": "pricing",
+      "title": "Groups & multipliers",
+      "visual": "footage",
+      "footage": "pricing.webm",
+      "startSec": 52.14,
+      "endSec": 67.372,
+      "durationSec": 15.232,
+      "durationInFrames": 457,
+      "fromFrame": 1564
+    },
+    {
+      "id": "providers",
+      "title": "Upstream providers",
+      "visual": "footage",
+      "footage": "providers.webm",
+      "startSec": 67.372,
+      "endSec": 78.764,
+      "durationSec": 11.392,
+      "durationInFrames": 342,
+      "fromFrame": 2021
+    },
+    {
+      "id": "keys",
+      "title": "Employee API keys",
+      "visual": "footage",
+      "footage": "keys.webm",
+      "startSec": 78.764,
+      "endSec": 91.116,
+      "durationSec": 12.352,
+      "durationInFrames": 371,
+      "fromFrame": 2363
+    },
+    {
+      "id": "route",
+      "title": "Request lifecycle",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 91.116,
+      "endSec": 104.791,
+      "durationSec": 13.675,
+      "durationInFrames": 410,
+      "fromFrame": 2733
+    },
+    {
+      "id": "usage",
+      "title": "Cost & reliability",
+      "visual": "footage",
+      "footage": "usage.webm",
+      "startSec": 104.791,
+      "endSec": 120.023,
+      "durationSec": 15.232,
+      "durationInFrames": 457,
+      "fromFrame": 3144
+    },
+    {
+      "id": "close",
+      "title": "CTA",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 120.023,
+      "endSec": 134.316,
+      "durationSec": 14.293,
+      "durationInFrames": 429,
+      "fromFrame": 3601
+    }
+  ]
+}

@@ -31,6 +31,21 @@
 ## Live
 
 <p align="center">
+  <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel promo: unified gateway, BYOK providers, billing rate, Claude/Cursor config" width="880" /></a>
+</p>
+<p align="center">
+  <em>Self-hosted gateway · BYOK upstream · Panel keys · billing rate · Claude / Cursor setup</em>
+</p>
+
+<p align="center">
+  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch full promo (1080p, ~31s)</b></a> ·
+  🌐 <a href="https://ai.dtok.io/"><b>Try the live demo</b></a> ·
+  🖼 <a href="docs/media/hero.png">Hero</a> ·
+  <a href="docs/media/features.png">Features</a> ·
+  <a href="docs/media/og.png">OG</a>
+</p>
+
+<p align="center">
   <a href="https://ai.dtok.io/pricing"><b>Model pricing</b></a> ·
   <a href="https://ai.dtok.io/docs"><b>Docs</b></a> ·
   <a href="https://ai.dtok.io/login"><b>Console</b></a> ·
