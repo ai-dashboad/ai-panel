@@ -85,28 +85,11 @@ func RecoverMiddleware(next http.Handler) http.Handler {
 // TunnelHandler proxies browser Sentry envelopes to GlitchTip (avoids mixed-content / CORS).
 // Clients should set Sentry.init({ tunnel: "/sentry-tunnel", dsn: "..." }).
 func TunnelHandler() http.HandlerFunc {
-	upstream := strings.TrimRight(strings.TrimSpace(os.Getenv("GLITCHTIP_UPSTREAM")), "/")
-	if upstream == "" {
-		// Derive from DSN host when possible.
-		if dsn := strings.TrimSpace(os.Getenv("SENTRY_DSN")); dsn != "" {
-			if u, err := url.Parse(dsn); err == nil && u.Host != "" {
-				scheme := u.Scheme
-				if scheme == "" {
-					scheme = "http"
-				}
-				upstream = scheme + "://" + u.Host
-			}
-		}
-	}
 	client := &http.Client{Timeout: 10 * time.Second}
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		if upstream == "" {
-			http.Error(w, "sentry upstream not configured", http.StatusServiceUnavailable)
 			return
 		}
 		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
@@ -126,20 +109,42 @@ func TunnelHandler() http.HandlerFunc {
 			return
 		}
 
-		target := fmt.Sprintf("%s/api/%s/envelope/", upstream, projectID)
-		req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, target, bytes.NewReader(body))
-		if err != nil {
-			http.Error(w, "bad upstream", http.StatusBadGateway)
+		upstreams := tunnelUpstreams(dsn)
+		if len(upstreams) == 0 {
+			http.Error(w, "sentry upstream not configured", http.StatusServiceUnavailable)
 			return
 		}
-		req.Header.Set("Content-Type", r.Header.Get("Content-Type"))
-		if req.Header.Get("Content-Type") == "" {
-			req.Header.Set("Content-Type", "application/x-sentry-envelope")
-		}
-		req.Header.Set("X-Sentry-Auth", fmt.Sprintf("Sentry sentry_version=7,sentry_key=%s,sentry_client=ai-panel-tunnel/1.0", key))
 
-		resp, err := client.Do(req)
-		if err != nil {
+		var (
+			resp *http.Response
+			last error
+		)
+		for _, upstream := range upstreams {
+			target := fmt.Sprintf("%s/api/%s/envelope/", upstream, projectID)
+			req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, target, bytes.NewReader(body))
+			if err != nil {
+				last = err
+				continue
+			}
+			req.Header.Set("Content-Type", r.Header.Get("Content-Type"))
+			if req.Header.Get("Content-Type") == "" {
+				req.Header.Set("Content-Type", "application/x-sentry-envelope")
+			}
+			req.Header.Set("X-Sentry-Auth", fmt.Sprintf("Sentry sentry_version=7,sentry_key=%s,sentry_client=ai-panel-tunnel/1.0", key))
+			// Coolify Traefik routes by Host; when dialing via docker bridge IP, preserve DSN host.
+			if hostOverride := strings.TrimSpace(os.Getenv("GLITCHTIP_HOST_HEADER")); hostOverride != "" {
+				req.Host = hostOverride
+				req.Header.Set("Host", hostOverride)
+			} else if u, err := url.Parse(dsn); err == nil && u.Hostname() != "" {
+				req.Host = u.Hostname()
+				req.Header.Set("Host", u.Hostname())
+			}
+			resp, last = client.Do(req)
+			if last == nil {
+				break
+			}
+		}
+		if last != nil || resp == nil {
 			http.Error(w, "upstream unreachable", http.StatusBadGateway)
 			return
 		}
@@ -148,6 +153,42 @@ func TunnelHandler() http.HandlerFunc {
 		w.WriteHeader(resp.StatusCode)
 		_, _ = io.Copy(w, resp.Body)
 	}
+}
+
+func tunnelUpstreams(dsn string) []string {
+	seen := map[string]struct{}{}
+	var out []string
+	add := func(u string) {
+		u = strings.TrimRight(strings.TrimSpace(u), "/")
+		if u == "" {
+			return
+		}
+		if _, ok := seen[u]; ok {
+			return
+		}
+		seen[u] = struct{}{}
+		out = append(out, u)
+	}
+	add(os.Getenv("GLITCHTIP_UPSTREAM"))
+	if u, err := url.Parse(dsn); err == nil && u.Host != "" {
+		scheme := u.Scheme
+		if scheme == "" {
+			scheme = "http"
+		}
+		add(scheme + "://" + u.Host)
+		// Docker bridge / Coolify host gateway fallbacks (hairpin to published port).
+		port := u.Port()
+		if port == "" {
+			if scheme == "https" {
+				port = "443"
+			} else {
+				port = "8080"
+			}
+		}
+		add("http://172.17.0.1:" + port)
+		add("http://host.docker.internal:" + port)
+	}
+	return out
 }
 
 func parseDSN(dsn string) (projectID, key string) {
