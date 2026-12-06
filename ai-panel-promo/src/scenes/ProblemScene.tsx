@@ -2,15 +2,15 @@ import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { SceneShell } from "../components/SceneShell";
 import { FadeUp } from "../components/motion";
-import { colors } from "../theme";
+import { colors, fonts } from "../theme";
 
 const chips = [
-  { name: "OpenAI", x: 180, y: 220 },
-  { name: "Anthropic", x: 620, y: 180 },
-  { name: "DeepSeek", x: 1080, y: 240 },
-  { name: "Kimi", x: 360, y: 480 },
-  { name: "Gemini", x: 820, y: 520 },
-  { name: "GLM", x: 1280, y: 460 },
+  { name: "OpenAI", issue: "独立账单" },
+  { name: "Anthropic", issue: "独立 Key" },
+  { name: "DeepSeek", issue: "各自控制台" },
+  { name: "Kimi", issue: "无法分摊" },
+  { name: "Gemini", issue: "价格不透明" },
+  { name: "GLM", issue: "权限散落" },
 ];
 
 export const ProblemScene: React.FC = () => {
@@ -18,55 +18,80 @@ export const ProblemScene: React.FC = () => {
   const { fps } = useVideoConfig();
 
   return (
-    <SceneShell>
-      <FadeUp>
-        <div style={{ fontSize: 64, fontWeight: 800 }}>痛点：厂商碎片化</div>
-      </FadeUp>
-      <FadeUp delay={10}>
-        <div style={{ marginTop: 14, fontSize: 30, color: colors.muted }}>
-          多 Key、多控制台、多计费 —— 员工与运维都很难用
-        </div>
-      </FadeUp>
-
-      {chips.map((chip, i) => {
-        const t = spring({
-          frame: frame - (18 + i * 5),
-          fps,
-          config: { damping: 16 },
-        });
-        const drift = Math.sin((frame + i * 12) / 18) * 6;
-        return (
-          <div
-            key={chip.name}
-            style={{
-              position: "absolute",
-              left: chip.x,
-              top: chip.y + drift,
-              opacity: t,
-              transform: `scale(${interpolate(t, [0, 1], [0.8, 1])})`,
-              padding: "18px 28px",
-              borderRadius: 16,
-              background: colors.panel,
-              border: `1px solid ${colors.panelBorder}`,
-              fontSize: 28,
-              fontWeight: 700,
-              boxShadow: "0 12px 40px rgba(0,0,0,0.25)",
-            }}
-          >
-            {chip.name}
+    <SceneShell mark="02 / PAIN">
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, height: "100%" }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <FadeUp>
             <div
               style={{
-                marginTop: 8,
-                fontSize: 16,
+                fontFamily: fonts.mono,
+                fontSize: 18,
+                letterSpacing: 4,
                 color: colors.danger,
-                fontWeight: 500,
+                marginBottom: 20,
+                fontWeight: 700,
               }}
             >
-              独立 Key / 独立账单
+              FRAGMENTED
             </div>
-          </div>
-        );
-      })}
+          </FadeUp>
+          <FadeUp delay={4}>
+            <div style={{ fontSize: 72, fontWeight: 800, letterSpacing: -2, lineHeight: 1.05 }}>
+              厂商各管各的
+              <br />
+              团队没法用
+            </div>
+          </FadeUp>
+          <FadeUp delay={12}>
+            <div style={{ marginTop: 24, fontSize: 28, color: colors.muted, lineHeight: 1.45, maxWidth: 520 }}>
+              密钥散落 · 价格不透明 · 成本无法按团队分摊
+            </div>
+          </FadeUp>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: 16,
+            alignContent: "center",
+          }}
+        >
+          {chips.map((chip, i) => {
+            const t = spring({
+              frame: frame - (10 + i * 4),
+              fps,
+              config: { damping: 16, stiffness: 120 },
+            });
+            return (
+              <div
+                key={chip.name}
+                style={{
+                  opacity: t,
+                  transform: `translateY(${interpolate(t, [0, 1], [28, 0])}px)`,
+                  border: `2px solid ${colors.panelBorder}`,
+                  background: colors.panel,
+                  padding: "22px 24px",
+                  borderRadius: 2,
+                }}
+              >
+                <div style={{ fontSize: 28, fontWeight: 800 }}>{chip.name}</div>
+                <div
+                  style={{
+                    marginTop: 10,
+                    fontFamily: fonts.mono,
+                    fontSize: 16,
+                    color: colors.danger,
+                    letterSpacing: 1,
+                  }}
+                >
+                  {chip.issue}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </SceneShell>
   );
 };

@@ -7,55 +7,71 @@ import { colors, fonts } from "../theme";
 export const ApiKeyScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const btn = spring({ frame: frame - 28, fps, config: { damping: 16 } });
-  const reveal = interpolate(frame, [48, 70], [0, 1], {
+  const btn = spring({ frame: frame - 24, fps, config: { damping: 16 } });
+  const reveal = interpolate(frame, [42, 62], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <SceneShell>
+    <SceneShell mark="07 / KEYS">
       <FadeUp>
-        <div style={{ fontSize: 64, fontWeight: 800 }}>创建员工 API Key</div>
+        <div
+          style={{
+            fontFamily: fonts.mono,
+            fontSize: 18,
+            letterSpacing: 4,
+            color: colors.accent,
+            marginBottom: 16,
+            fontWeight: 700,
+          }}
+        >
+          EMPLOYEE KEYS
+        </div>
+      </FadeUp>
+      <FadeUp delay={4}>
+        <div style={{ fontSize: 56, fontWeight: 800, letterSpacing: -1 }}>
+          签发可控 API Key
+        </div>
       </FadeUp>
       <FadeUp delay={8}>
-        <div style={{ marginTop: 12, fontSize: 30, color: colors.muted }}>
-          创建后下载 Claude settings / 安装脚本 · 一键复制 Cursor 配置
+        <div style={{ marginTop: 10, fontSize: 26, color: colors.muted }}>
+          Claude / Cursor 一键带走配置
         </div>
       </FadeUp>
 
       <div
         style={{
-          marginTop: 56,
+          marginTop: 48,
           display: "grid",
           gridTemplateColumns: "1.1fr 0.9fr",
-          gap: 28,
+          gap: 24,
         }}
       >
-        <FadeUp delay={16}>
+        <FadeUp delay={12}>
           <div
             style={{
               background: colors.panel,
-              border: `1px solid ${colors.panelBorder}`,
-              borderRadius: 20,
+              border: `2px solid ${colors.panelBorder}`,
+              borderRadius: 2,
               padding: 28,
             }}
           >
-            <Field label="Key 名称" value="engineering-default" />
-            <Field label="所属分组" value="Claude-Official · x1.5" />
-            <Field label="月度配额" value="2,000,000 tokens" />
+            <Field label="名称" value="engineering-default" />
+            <Field label="分组" value="Claude-Official · ×1.5" />
+            <Field label="配额" value="2,000,000 tokens / mo" />
             <div
               style={{
-                marginTop: 28,
+                marginTop: 24,
                 display: "inline-flex",
                 opacity: btn,
-                transform: `scale(${interpolate(btn, [0, 1], [0.9, 1])})`,
+                transform: `scale(${interpolate(btn, [0, 1], [0.92, 1])})`,
                 background: colors.accent,
-                color: "#042F2E",
+                color: "#fff",
                 fontWeight: 800,
-                fontSize: 24,
-                padding: "16px 28px",
-                borderRadius: 14,
+                fontSize: 22,
+                padding: "14px 24px",
+                borderRadius: 2,
               }}
             >
               生成 API Key
@@ -66,16 +82,23 @@ export const ApiKeyScene: React.FC = () => {
         <div
           style={{
             opacity: reveal,
-            transform: `translateY(${interpolate(reveal, [0, 1], [24, 0])}px)`,
-            background: "#07111F",
-            border: `1px solid ${colors.accent}`,
-            borderRadius: 20,
+            transform: `translateY(${interpolate(reveal, [0, 1], [20, 0])}px)`,
+            background: colors.panel,
+            border: `2px solid ${colors.accent}`,
+            borderRadius: 2,
             padding: 28,
-            boxShadow: "0 0 40px rgba(45,212,191,0.2)",
           }}
         >
-          <div style={{ color: colors.ok, fontSize: 20, fontWeight: 700 }}>
-            已创建
+          <div
+            style={{
+              fontFamily: fonts.mono,
+              color: colors.ok,
+              fontSize: 16,
+              letterSpacing: 2,
+              fontWeight: 700,
+            }}
+          >
+            CREATED
           </div>
           <div
             style={{
@@ -86,13 +109,10 @@ export const ApiKeyScene: React.FC = () => {
               lineHeight: 1.5,
             }}
           >
-            <TypeLine
-              text="sk-aip_7f3c9e2b1d884a0c9b6e..."
-              delay={52}
-            />
+            <TypeLine text="sk-aip_7f3c9e2b1d884a0c9b6e..." delay={46} />
           </div>
-          <div style={{ marginTop: 24, color: colors.muted, fontSize: 18 }}>
-            复制一次后妥善保存，可立即调用 /v1
+          <div style={{ marginTop: 20, color: colors.muted, fontSize: 18 }}>
+            复制一次 · 即可调用 /v1
           </div>
         </div>
       </div>
@@ -101,17 +121,26 @@ export const ApiKeyScene: React.FC = () => {
 };
 
 const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div style={{ marginBottom: 20 }}>
-    <div style={{ color: colors.muted, fontSize: 18, marginBottom: 8 }}>
+  <div style={{ marginBottom: 18 }}>
+    <div
+      style={{
+        fontFamily: fonts.mono,
+        color: colors.muted,
+        fontSize: 14,
+        letterSpacing: 2,
+        marginBottom: 8,
+      }}
+    >
       {label}
     </div>
     <div
       style={{
         background: colors.card,
-        borderRadius: 12,
-        padding: "14px 16px",
-        fontSize: 24,
-        fontWeight: 600,
+        borderRadius: 2,
+        border: `1px solid ${colors.panelBorder}`,
+        padding: "12px 14px",
+        fontSize: 22,
+        fontWeight: 700,
       }}
     >
       {value}

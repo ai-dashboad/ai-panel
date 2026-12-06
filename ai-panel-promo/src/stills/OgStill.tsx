@@ -31,7 +31,7 @@ export const OgStill: React.FC = () => {
               width: 48,
               height: 48,
               borderRadius: 14,
-              background: `linear-gradient(145deg, ${colors.accent}, #0F766E)`,
+              background: colors.accent,
               display: "grid",
               placeItems: "center",
               fontWeight: 800,

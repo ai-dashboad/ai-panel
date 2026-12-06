@@ -4,14 +4,7 @@ import { SceneShell } from "../components/SceneShell";
 import { FadeUp } from "../components/motion";
 import { colors, fonts } from "../theme";
 
-const steps = [
-  "鉴权 API Key",
-  "限流检查",
-  "模型路由",
-  "熔断 / Fallback",
-  "上游响应",
-  "用量记账",
-];
+const steps = ["鉴权", "限流", "路由", "降级", "响应", "计费"];
 
 export const RequestScene: React.FC = () => {
   const frame = useCurrentFrame();
@@ -19,7 +12,7 @@ export const RequestScene: React.FC = () => {
   const active = Math.min(
     steps.length - 1,
     Math.floor(
-      interpolate(frame, [20, 110], [0, steps.length - 0.01], {
+      interpolate(frame, [16, 90], [0, steps.length - 0.01], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       }),
@@ -27,27 +20,38 @@ export const RequestScene: React.FC = () => {
   );
 
   return (
-    <SceneShell>
+    <SceneShell mark="08 / PATH">
       <FadeUp>
-        <div style={{ fontSize: 64, fontWeight: 800 }}>请求一路丝滑</div>
+        <div
+          style={{
+            fontFamily: fonts.mono,
+            fontSize: 18,
+            letterSpacing: 4,
+            color: colors.accent,
+            marginBottom: 16,
+            fontWeight: 700,
+          }}
+        >
+          REQUEST LIFECYCLE
+        </div>
       </FadeUp>
-      <FadeUp delay={8}>
-        <div style={{ marginTop: 12, fontSize: 30, color: colors.muted }}>
-          鉴权 → 限流 → 路由 → 降级 → 计费，全自动闭环
+      <FadeUp delay={4}>
+        <div style={{ fontSize: 64, fontWeight: 800, letterSpacing: -1 }}>
+          一次请求，闭环跑完
         </div>
       </FadeUp>
 
       <div
         style={{
-          marginTop: 64,
+          marginTop: 56,
           display: "flex",
-          gap: 14,
+          gap: 12,
           alignItems: "stretch",
         }}
       >
         {steps.map((step, i) => {
           const t = spring({
-            frame: frame - (16 + i * 6),
+            frame: frame - (12 + i * 5),
             fps,
             config: { damping: 16 },
           });
@@ -60,40 +64,32 @@ export const RequestScene: React.FC = () => {
                   opacity: t,
                   transform: `translateY(${interpolate(t, [0, 1], [18, 0])}px)`,
                   background: on ? colors.accentSoft : colors.panel,
-                  border: `1px solid ${on ? colors.accent : colors.panelBorder}`,
-                  borderRadius: 18,
-                  padding: "22px 16px",
+                  border: `2px solid ${on ? colors.accent : colors.panelBorder}`,
+                  borderRadius: 2,
+                  padding: "28px 14px",
                   textAlign: "center",
-                  minHeight: 140,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
+                  minHeight: 150,
                 }}
               >
                 <div
                   style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: "50%",
-                    margin: "0 auto 12px",
-                    background: on ? colors.accent : colors.card,
-                    color: on ? "#042F2E" : colors.muted,
-                    display: "grid",
-                    placeItems: "center",
+                    fontFamily: fonts.mono,
+                    fontSize: 18,
+                    color: on ? colors.accent : colors.muted,
+                    marginBottom: 12,
                     fontWeight: 800,
                   }}
                 >
-                  {i + 1}
+                  0{i + 1}
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 700 }}>{step}</div>
+                <div style={{ fontSize: 26, fontWeight: 800 }}>{step}</div>
               </div>
               {i < steps.length - 1 ? (
                 <div
                   style={{
-                    width: 18,
+                    width: 16,
                     alignSelf: "center",
-                    height: 3,
-                    borderRadius: 99,
+                    height: 2,
                     background: i < active ? colors.accent : colors.panelBorder,
                   }}
                 />
@@ -103,29 +99,23 @@ export const RequestScene: React.FC = () => {
         })}
       </div>
 
-      <FadeUp delay={50}>
+      <FadeUp delay={48}>
         <div
           style={{
             marginTop: 40,
-            background: "#07111F",
-            borderRadius: 16,
-            border: `1px solid ${colors.panelBorder}`,
+            background: colors.panel,
+            borderRadius: 2,
+            border: `2px solid ${colors.panelBorder}`,
             padding: 24,
             fontFamily: fonts.mono,
-            fontSize: 20,
+            fontSize: 22,
             lineHeight: 1.7,
             color: colors.muted,
           }}
         >
-          <div>
-            <span style={{ color: colors.accent }}>200</span> OK · model=
-            <span style={{ color: colors.text }}>claude-sonnet-4</span>
-          </div>
-          <div>
-            latency=<span style={{ color: colors.ok }}>1.18s</span> · tokens=
-            <span style={{ color: colors.text }}>1,284</span> · fallback=
-            <span style={{ color: colors.warn }}>false</span>
-          </div>
+          <span style={{ color: colors.ok }}>200</span> OK · model=
+          <span style={{ color: colors.text }}>claude-sonnet-4</span> · latency=
+          <span style={{ color: colors.accent }}>1.18s</span>
         </div>
       </FadeUp>
     </SceneShell>

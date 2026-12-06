@@ -2,7 +2,7 @@ import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { SceneShell } from "../components/SceneShell";
 import { FadeUp } from "../components/motion";
-import { colors } from "../theme";
+import { colors, fonts } from "../theme";
 
 const bars = [42, 58, 51, 73, 66, 88, 79, 94, 86, 110, 98, 120];
 
@@ -11,60 +11,78 @@ export const UsageScene: React.FC = () => {
   const { fps } = useVideoConfig();
 
   return (
-    <SceneShell>
+    <SceneShell mark="09 / USAGE">
       <FadeUp>
-        <div style={{ fontSize: 64, fontWeight: 800 }}>用量与成本可见</div>
+        <div
+          style={{
+            fontFamily: fonts.mono,
+            fontSize: 18,
+            letterSpacing: 4,
+            color: colors.accent,
+            marginBottom: 16,
+            fontWeight: 700,
+          }}
+        >
+          VISIBILITY
+        </div>
       </FadeUp>
-      <FadeUp delay={8}>
-        <div style={{ marginTop: 12, fontSize: 30, color: colors.muted }}>
-          团队消耗、模型占比、成功率一目了然
+      <FadeUp delay={4}>
+        <div style={{ fontSize: 56, fontWeight: 800, letterSpacing: -1 }}>
+          谁在用，花了多少
         </div>
       </FadeUp>
 
       <div
         style={{
-          marginTop: 48,
+          marginTop: 40,
           display: "grid",
           gridTemplateColumns: "1.4fr 1fr",
-          gap: 24,
+          gap: 20,
         }}
       >
-        <FadeUp delay={16}>
+        <FadeUp delay={12}>
           <div
             style={{
               background: colors.panel,
-              border: `1px solid ${colors.panelBorder}`,
-              borderRadius: 20,
+              border: `2px solid ${colors.panelBorder}`,
+              borderRadius: 2,
               padding: 28,
               height: 360,
             }}
           >
-            <div style={{ fontSize: 22, color: colors.muted, marginBottom: 20 }}>
-              近 12 小时 Token 消耗
+            <div
+              style={{
+                fontFamily: fonts.mono,
+                fontSize: 14,
+                letterSpacing: 2,
+                color: colors.muted,
+                marginBottom: 20,
+              }}
+            >
+              TOKEN / 12H
             </div>
             <div
               style={{
                 display: "flex",
                 alignItems: "flex-end",
-                gap: 12,
-                height: 250,
+                gap: 10,
+                height: 260,
               }}
             >
               {bars.map((h, i) => {
                 const t = spring({
-                  frame: frame - (20 + i * 3),
+                  frame: frame - (16 + i * 3),
                   fps,
                   config: { damping: 16 },
                 });
-                const height = h * 1.8 * t;
                 return (
                   <div
                     key={i}
                     style={{
                       flex: 1,
-                      height,
-                      borderRadius: 10,
-                      background: `linear-gradient(180deg, ${colors.accent}, #0F766E)`,
+                      height: h * 1.9 * t,
+                      borderRadius: 1,
+                      background: i === bars.length - 1 ? colors.accent : "#2A2A2A",
                     }}
                   />
                 );
@@ -73,14 +91,14 @@ export const UsageScene: React.FC = () => {
           </div>
         </FadeUp>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {[
             ["今日请求", "18,420", colors.accent],
             ["成功率", "99.12%", colors.ok],
-            ["员工成本", "¥ 1,286", colors.warn],
+            ["员工成本", "¥1,286", colors.warn],
           ].map(([label, value, color], i) => {
             const t = spring({
-              frame: frame - (28 + i * 8),
+              frame: frame - (24 + i * 8),
               fps,
               config: { damping: 16 },
             });
@@ -89,21 +107,32 @@ export const UsageScene: React.FC = () => {
                 key={label}
                 style={{
                   opacity: t,
-                  transform: `translateX(${interpolate(t, [0, 1], [30, 0])}px)`,
+                  transform: `translateX(${interpolate(t, [0, 1], [24, 0])}px)`,
                   background: colors.panel,
-                  border: `1px solid ${colors.panelBorder}`,
-                  borderRadius: 18,
-                  padding: "22px 24px",
+                  border: `2px solid ${colors.panelBorder}`,
+                  borderRadius: 2,
+                  padding: "20px 22px",
                   flex: 1,
                 }}
               >
-                <div style={{ color: colors.muted, fontSize: 20 }}>{label}</div>
+                <div
+                  style={{
+                    fontFamily: fonts.mono,
+                    color: colors.muted,
+                    fontSize: 14,
+                    letterSpacing: 2,
+                  }}
+                >
+                  {label}
+                </div>
                 <div
                   style={{
                     marginTop: 8,
                     fontSize: 48,
                     fontWeight: 800,
                     color: color as string,
+                    fontFamily: fonts.mono,
+                    letterSpacing: -1,
                   }}
                 >
                   {value}

@@ -7,7 +7,7 @@ export const HeroStill: React.FC = () => {
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(1100px 640px at 18% -10%, #1A3348 0%, ${colors.bg} 50%, #060A12 100%)`,
+        background: `radial-gradient(900px 560px at 12% -8%, rgba(0,102,255,0.22) 0%, ${colors.bg} 55%, #050505 100%)`,
         color: colors.text,
         fontFamily: fonts.sans,
         padding: 80,
@@ -46,7 +46,7 @@ export const HeroStill: React.FC = () => {
               width: 64,
               height: 64,
               borderRadius: 18,
-              background: `linear-gradient(145deg, ${colors.accent}, #0F766E)`,
+              background: colors.accent,
               display: "grid",
               placeItems: "center",
               fontWeight: 800,

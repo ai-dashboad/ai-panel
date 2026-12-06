@@ -34,11 +34,11 @@
   <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel promo: unified gateway, BYOK providers, billing rate, Claude/Cursor config" width="880" /></a>
 </p>
 <p align="center">
-  <em>有声讲解 · 粒子/字幕特效 · 真实控制台画面 · BYOK 上游 · Panel Key · billing rate</em>
+  <em>Swiss Pulse 有声讲解 · 真实控制台画面 · BYOK 上游 · Panel Key · billing rate</em>
 </p>
 
 <p align="center">
-  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch full promo (1080p · VO · ~2.3 min)</b></a> ·
+  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch full promo (1080p · VO · ~50s)</b></a> ·
   🌐 <a href="https://ai.dtok.io/"><b>Try the live demo</b></a> ·
   🖼 <a href="docs/media/hero.png">Hero</a> ·
   <a href="docs/media/features.png">Features</a> ·

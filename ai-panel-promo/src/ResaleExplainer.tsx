@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import beatsData from "./data/beats.json";
 import { BeatShell } from "./components/BeatShell";
-import type { ParticleType } from "./components/ParticleOverlay";
+import { Grain, TransitionFlash } from "./components/FxLayers";
 import { IntroScene } from "./scenes/IntroScene";
 import { ProblemScene } from "./scenes/ProblemScene";
 import { GatewayScene } from "./scenes/GatewayScene";
@@ -17,29 +17,16 @@ import { colors } from "./theme";
 type Beat = (typeof beatsData.beats)[number];
 
 const CAPTIONS: Record<string, string> = {
-  hook: "多厂商模型 → 一套可运营的内部网关（BYOK）",
-  pain: "密钥散落 · 价格不透明 · 难分摊",
-  unify: "OpenAI 兼容网关 · 一把 Panel 员工密钥",
-  catalog: "真实模型运营台：目录 · 分组 · 卖价 · 健康度",
-  pricing: "成本 × 分组倍率 × 用户 billing rate",
-  providers: "上游通道与密钥池 —— BYOK 自备",
-  keys: "签发可控 API Key · Claude / Cursor 一键配置",
+  hook: "一把密钥，管住所有模型",
+  pain: "多控制台 · 多账单 · 难分摊",
+  unify: "一个入口 · Panel Key · 上游 BYOK",
+  catalog: "真实运营台：目录 · 分组 · 卖价",
+  pricing: "成本 × 分组 × 用户倍率",
+  providers: "Providers 粘贴上游 Key",
+  keys: "签发 Key · Claude / Cursor 一键配置",
   route: "鉴权 → 路由 → 降级 → 计费",
-  usage: "谁在用、用了什么、花了多少",
-  close: "从第一个 Provider 和模型分组开始",
-};
-
-const PARTICLES: Record<string, ParticleType> = {
-  hook: "light-rays",
-  pain: "mist",
-  unify: "fireflies",
-  catalog: "sparkles",
-  pricing: "data-bits",
-  providers: "data-bits",
-  keys: "sparkles",
-  route: "fireflies",
-  usage: "sparkles",
-  close: "light-rays",
+  usage: "谁在用 · 花了多少",
+  close: "打开控制台，从第一个 Provider 开始",
 };
 
 function GraphicForBeat({ id }: { id: string }) {
@@ -83,21 +70,17 @@ function GraphicForBeat({ id }: { id: string }) {
 }
 
 function BeatVisual({ beat }: { beat: Beat }) {
-  const caption = CAPTIONS[beat.id];
-  const particles = PARTICLES[beat.id] ?? "sparkles";
-
+  // Footage: caption over real UI. Graphics: scene owns the typography.
   if (beat.visual === "footage" && beat.footage) {
-    return (
-      <BeatShell beat={beat} caption={caption} particles={particles}>
-        {/* footage is the stage; callouts live in BeatShell */}
-      </BeatShell>
-    );
+    return <BeatShell beat={beat} caption={CAPTIONS[beat.id]} />;
   }
 
   return (
-    <BeatShell beat={{ ...beat, footage: null }} caption={caption} particles={particles}>
+    <AbsoluteFill>
       <GraphicForBeat id={beat.id} />
-    </BeatShell>
+      <Grain />
+      <TransitionFlash />
+    </AbsoluteFill>
   );
 }
 
@@ -121,10 +104,8 @@ export const ResaleExplainer: React.FC = () => {
         );
       })}
 
-      {/* Narration clock — HyperFrames Kokoro TTS */}
       <Audio src={staticFile(beatsData.audioFile)} volume={1} />
-      {/* Soft bed under VO */}
-      <Audio src={staticFile("audio/bgm.mp3")} volume={0.14} loop />
+      <Audio src={staticFile("audio/bgm.mp3")} volume={0.05} loop />
     </AbsoluteFill>
   );
 };

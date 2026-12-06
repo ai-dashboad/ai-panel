@@ -1,96 +1,54 @@
 import React from "react";
-import {
-  AbsoluteFill,
-  Audio,
-  interpolate,
-  staticFile,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion";
+import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { colors, fonts } from "../theme";
 
-/** Brief white/teal flash at beat start — cut polish. */
-export const TransitionFlash: React.FC<{ frames?: number }> = ({
-  frames = 10,
-}) => {
+/** Brief accent wipe at beat start — Swiss hard-cut polish, no white flash spam. */
+export const TransitionFlash: React.FC = () => {
   const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [0, 2, frames], [0.55, 0.22, 0], {
+  const opacity = interpolate(frame, [0, 4, 12], [0.35, 0.12, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const width = interpolate(frame, [0, 12], [100, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <AbsoluteFill
-      style={{
-        pointerEvents: "none",
-        background: `radial-gradient(ellipse at 50% 40%, rgba(45,212,191,${opacity}) 0%, rgba(8,12,20,${opacity * 0.35}) 60%, transparent 100%)`,
-      }}
-    />
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: `${width}%`,
+          background: `linear-gradient(90deg, rgba(0,102,255,${opacity}) 0%, transparent 100%)`,
+        }}
+      />
+    </AbsoluteFill>
   );
 };
 
-/** Subtle CRT / HUD scanlines. */
-export const Scanlines: React.FC<{ opacity?: number }> = ({ opacity = 0.08 }) => {
+/** Film grain — subtle, replaces CRT scanlines. */
+export const Grain: React.FC = () => {
   const frame = useCurrentFrame();
-  const drift = (frame % 120) / 120;
-
+  const shift = (frame * 17) % 100;
   return (
     <AbsoluteFill
       style={{
         pointerEvents: "none",
-        opacity,
+        opacity: 0.045,
         backgroundImage:
-          "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.35) 3px)",
-        backgroundPosition: `0 ${drift * 8}px`,
-        mixBlendMode: "multiply",
+          "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+        backgroundPosition: `${shift}% ${shift}%`,
+        mixBlendMode: "overlay",
       }}
     />
   );
 };
 
-/** Top-right live telemetry strip — “produced, not generated” density. */
-export const HudTicker: React.FC<{ label: string }> = ({ label }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = interpolate(frame, [0, 12], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const sec = (frame / fps).toFixed(1);
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 36,
-        right: 48,
-        opacity,
-        fontFamily: fonts.mono,
-        fontSize: 14,
-        color: colors.accent,
-        letterSpacing: 1.5,
-        textAlign: "right",
-        lineHeight: 1.6,
-        textShadow: "0 2px 12px rgba(0,0,0,0.5)",
-      }}
-    >
-      <div style={{ opacity: 0.7 }}>AI-PANEL · LIVE</div>
-      <div>{label.toUpperCase()}</div>
-      <div style={{ color: colors.muted }}>T+{sec}s</div>
-    </div>
-  );
-};
-
-/** Soft whoosh at beat start (optional asset). */
-export const BeatWhoosh: React.FC = () => {
-  const frame = useCurrentFrame();
-  if (frame > 20) return null;
-  return (
-    <Audio src={staticFile("audio/sfx-whoosh.wav")} volume={0.35} startFrom={0} />
-  );
-};
-
-/** Progress rail at bottom edge. */
+/** Thin progress hairline. */
 export const BeatProgress: React.FC<{ durationInFrames: number }> = ({
   durationInFrames,
 }) => {
@@ -99,26 +57,70 @@ export const BeatProgress: React.FC<{ durationInFrames: number }> = ({
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-
   return (
     <div
       style={{
         position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: 4,
-        background: "rgba(148,163,184,0.15)",
+        left: 96,
+        right: 96,
+        bottom: 36,
+        height: 2,
+        background: "rgba(255,255,255,0.08)",
       }}
     >
       <div
         style={{
           width: `${p * 100}%`,
           height: "100%",
-          background: `linear-gradient(90deg, ${colors.accent}, #5EEAD4)`,
-          boxShadow: `0 0 12px ${colors.accent}`,
+          background: colors.accent,
         }}
       />
     </div>
   );
 };
+
+export const CaptionBar: React.FC<{
+  title: string;
+  caption?: string;
+  opacity: number;
+}> = ({ title, caption, opacity }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: 96,
+      bottom: 64,
+      opacity,
+      maxWidth: 1200,
+      borderLeft: `3px solid ${colors.accent}`,
+      paddingLeft: 28,
+    }}
+  >
+    <div
+      style={{
+        fontFamily: fonts.mono,
+        fontSize: 15,
+        letterSpacing: 4,
+        textTransform: "uppercase",
+        color: colors.accent,
+        marginBottom: 10,
+        fontWeight: 700,
+      }}
+    >
+      {title}
+    </div>
+    {caption ? (
+      <div
+        style={{
+          fontFamily: fonts.display,
+          fontSize: 40,
+          fontWeight: 700,
+          color: colors.text,
+          lineHeight: 1.25,
+          letterSpacing: -0.5,
+        }}
+      >
+        {caption}
+      </div>
+    ) : null}
+  </div>
+);
