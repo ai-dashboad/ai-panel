@@ -327,6 +327,8 @@ func StartHeartbeat() {
 		if err != nil {
 			return
 		}
+		// Cloudflare blocks Go's default User-Agent (error 1010).
+		req.Header.Set("User-Agent", "ai-panel-GlitchTipHeartbeat/1.0")
 		resp, err := client.Do(req)
 		if err != nil {
 			log.Printf("observability: heartbeat ping failed: %v", err)
