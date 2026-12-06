@@ -29,7 +29,7 @@ export async function initObservability(): Promise<void> {
 
   Sentry.init({
     dsn,
-    tunnel: cfg.sentryTunnel || '/sentry-tunnel',
+    tunnel: cfg.sentryTunnel || '/api/v1/public/sentry-tunnel',
     environment: cfg.environment || import.meta.env.MODE || 'production',
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 0.05,

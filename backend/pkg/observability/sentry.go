@@ -85,7 +85,7 @@ func RecoverMiddleware(next http.Handler) http.Handler {
 // TunnelHandler proxies browser Sentry envelopes to GlitchTip (avoids mixed-content / CORS).
 // Clients should set Sentry.init({ tunnel: "/sentry-tunnel", dsn: "..." }).
 func TunnelHandler() http.HandlerFunc {
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 4 * time.Second}
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -176,6 +176,17 @@ func tunnelUpstreams(dsn string) []string {
 			scheme = "http"
 		}
 		add(scheme + "://" + u.Host)
+		host := u.Hostname()
+		// Coolify one-click service aliases on the shared docker network.
+		if strings.Contains(host, "sslip.io") {
+			parts := strings.Split(host, ".")
+			if len(parts) > 0 && strings.HasPrefix(parts[0], "glitchtip-") {
+				uuid := strings.TrimPrefix(parts[0], "glitchtip-")
+				add("http://web-" + uuid + ":8000")
+				add("http://glitchtip-" + uuid + ":8000")
+				add("http://web-" + uuid + ":8080")
+			}
+		}
 		// Docker bridge / Coolify host gateway fallbacks (hairpin to published port).
 		port := u.Port()
 		if port == "" {
@@ -211,9 +222,13 @@ func PublicConfigJSON() map[string]any {
 		dsn = strings.TrimSpace(os.Getenv("SENTRY_DSN"))
 	}
 	enabled := dsn != ""
+	tunnel := strings.TrimSpace(os.Getenv("SENTRY_TUNNEL_PATH"))
+	if tunnel == "" {
+		tunnel = "/api/v1/public/sentry-tunnel"
+	}
 	out := map[string]any{
 		"sentryEnabled": enabled,
-		"sentryTunnel":  "/sentry-tunnel",
+		"sentryTunnel":  tunnel,
 		"environment":   strings.TrimSpace(os.Getenv("SENTRY_ENVIRONMENT")),
 	}
 	if enabled {

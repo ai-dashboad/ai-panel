@@ -65,6 +65,7 @@ func main() {
 		_, _ = w.Write([]byte("ok"))
 	})
 	mux.HandleFunc("POST /sentry-tunnel", observability.TunnelHandler())
+	mux.HandleFunc("POST /api/v1/public/sentry-tunnel", observability.TunnelHandler())
 	mux.HandleFunc("GET /api/v1/public/observability", func(w http.ResponseWriter, r *http.Request) {
 		response.WriteOK(w, observability.PublicConfigJSON())
 	})
