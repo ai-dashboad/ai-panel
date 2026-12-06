@@ -1,6 +1,6 @@
 # Narration Script — Model Resale Explainer
 
-Punchy Chinese for HyperFrames TTS (`zm_yunyang`, speed `0.92`).
+Punchy Chinese for HyperFrames TTS (`zf_xiaobei`, speed `0.95`) — same Kokoro ZH female as OpenMontage/HyperFrames docs.
 Target ~2.5 words/sec with breathing room — keep lines short.
 
 Pronunciation notes:

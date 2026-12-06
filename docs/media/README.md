@@ -3,7 +3,7 @@
 Generated from `ai-panel-promo/` (Remotion + HyperFrames TTS).
 
 Visual direction: **Swiss Pulse** (OpenMontage `hyperframes-creative`) — near-black, `#0066FF`, grid + registration marks, no teal/particle spam.
-Voice: Kokoro `zm_yunyang` @ 0.92.
+Voice: Kokoro `zf_xiaobei` @ 0.95 (HyperFrames ZH female).
 
 | File | Use |
 |------|-----|

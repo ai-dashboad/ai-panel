@@ -38,7 +38,7 @@
 </p>
 
 <p align="center">
-  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch full promo (1080p · VO · ~50s)</b></a> ·
+  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch full promo (1080p · VO · ~64s)</b></a> ·
   🌐 <a href="https://ai.dtok.io/"><b>Try the live demo</b></a> ·
   🖼 <a href="docs/media/hero.png">Hero</a> ·
   <a href="docs/media/features.png">Features</a> ·

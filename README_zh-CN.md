@@ -30,7 +30,7 @@
   <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel 宣传片预览" width="880" /></a>
 </p>
 <p align="center">
-  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>完整有声宣传片（约 50 秒 · Swiss Pulse · 旁白）</b></a> ·
+  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>完整有声宣传片（约 64 秒 · Swiss Pulse · 旁白）</b></a> ·
   🌐 <a href="https://ai.dtok.io/"><b>在线演示</b></a> ·
   🖼 <a href="docs/media/hero.png">主视觉</a> ·
   <a href="docs/media/features.png">能力卡</a>
