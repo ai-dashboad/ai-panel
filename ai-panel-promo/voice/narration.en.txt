@@ -1,0 +1,19 @@
+Enterprises need many models, but nobody should chase vendor keys alone.
+
+Keys scatter, bills fragment, and team cost is impossible to share.
+
+So we built AI Panel: one endpoint, one employee key.
+
+The console shows a real catalog — providers, groups, and sell prices.
+
+Billing is clear: cost times group multiplier, times user rate.
+
+Bring your own upstream keys. Paste them in Providers.
+
+Issue employee keys. Claude and Cursor configs download in one click.
+
+Each request: auth, route, fallback, bill — closed loop.
+
+Usage shows who called what, and how much it cost.
+
+Self-host it. Bring your upstream. Open the console and start.

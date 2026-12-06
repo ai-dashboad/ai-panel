@@ -133,6 +133,9 @@ func SeedIfEmpty(db *gorm.DB) error {
 	if err := EnsureRechargeCatalog(db); err != nil {
 		return err
 	}
+	if err := EnsureDemoSeed(db); err != nil {
+		return err
+	}
 	return nil
 }
 

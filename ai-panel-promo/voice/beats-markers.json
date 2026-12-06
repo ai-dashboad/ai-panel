@@ -25,29 +25,29 @@
       "id": "catalog",
       "title": "Model ops console",
       "cue": "控制台里能看到",
-      "visual": "graphic",
-      "footage": null
+      "visual": "footage",
+      "footage": "catalog.webm"
     },
     {
       "id": "pricing",
       "title": "Groups & multipliers",
       "cue": "扣费很透明",
-      "visual": "graphic",
-      "footage": null
+      "visual": "footage",
+      "footage": "pricing.webm"
     },
     {
       "id": "providers",
       "title": "Upstream providers",
       "cue": "上游密钥你自己带",
-      "visual": "graphic",
-      "footage": null
+      "visual": "footage",
+      "footage": "providers.webm"
     },
     {
       "id": "keys",
       "title": "Employee API keys",
       "cue": "给员工发密钥",
-      "visual": "graphic",
-      "footage": null
+      "visual": "footage",
+      "footage": "keys.webm"
     },
     {
       "id": "route",
@@ -60,8 +60,8 @@
       "id": "usage",
       "title": "Cost & reliability",
       "cue": "用量看板一眼看清",
-      "visual": "graphic",
-      "footage": null
+      "visual": "footage",
+      "footage": "usage.webm"
     },
     {
       "id": "close",

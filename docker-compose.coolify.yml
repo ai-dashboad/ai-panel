@@ -12,6 +12,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me}
       DATABASE_DRIVER: ${DATABASE_DRIVER:-sqlite}
       DATABASE_DSN: ${DATABASE_DSN:-file:/data/ai_panel.db?cache=shared&_fk=1}
+      # Demo host defaults — override to empty/0 on non-demo installs
+      AI_PANEL_DEMO_SEED: ${AI_PANEL_DEMO_SEED:-1}
+      AI_PANEL_DEMO_CHAT: ${AI_PANEL_DEMO_CHAT:-1}
     volumes:
       - gateway_data:/data
     healthcheck:

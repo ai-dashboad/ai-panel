@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Card, Col, DatePicker, Pagination, Row, Statistic, Table, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { billingApi, type BillingMe, type BillingRecord } from '@/api/billing'
+import { useI18n } from '@/i18n/useI18n'
 
 const { RangePicker } = DatePicker
 
 export default function UsagePage() {
+  const { t, isZh } = useI18n()
   const [me, setMe] = useState<BillingMe | null>(null)
   const [records, setRecords] = useState<BillingRecord[]>([])
   const [loading, setLoading] = useState(false)
@@ -62,12 +64,12 @@ export default function UsagePage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, gap: 12 }}>
         <div>
           <Typography.Title level={3} style={{ margin: '0 0 4px' }}>
-            Usage & Billing
+            {t('usage.title')}
           </Typography.Title>
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-            Your allocated quota and call history
+            {isZh ? '已分配额度与调用记录' : 'Your allocated quota and call history'}
             {me?.billingRate && me.billingRate !== 1
-              ? ` · billing rate ${Number(me.billingRate).toFixed(2)}× (shown costs include rate)`
+              ? ` · billing rate ${Number(me.billingRate).toFixed(2)}×`
               : ''}
           </Typography.Text>
         </div>

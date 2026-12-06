@@ -12,9 +12,13 @@ export default function SettingsPage() {
   const [profileForm] = Form.useForm()
   const [pwdForm] = Form.useForm()
   const [preferences, setPreferences] = useState({
-    language: language || 'zh-cn',
+    language: language || 'en',
     theme: 'light',
   })
+
+  useEffect(() => {
+    setPreferences((p) => ({ ...p, language: language || 'en' }))
+  }, [language])
 
   useEffect(() => {
     profileForm.setFieldsValue({
@@ -43,12 +47,12 @@ export default function SettingsPage() {
   }
 
   return (
-    <Card title="Settings">
+    <Card title={language?.startsWith('zh') ? '设置' : 'Settings'}>
       <Tabs
         items={[
           {
             key: 'profile',
-            label: 'Profile',
+            label: language?.startsWith('zh') ? '资料' : 'Profile',
             children: (
               <div style={{ maxWidth: 500 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>
@@ -83,7 +87,7 @@ export default function SettingsPage() {
           },
           {
             key: 'security',
-            label: 'Security',
+            label: language?.startsWith('zh') ? '安全' : 'Security',
             children: (
               <div style={{ maxWidth: 500 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>
@@ -133,32 +137,36 @@ export default function SettingsPage() {
           },
           {
             key: 'preferences',
-            label: 'Preferences',
+            label: language?.startsWith('zh') ? '偏好' : 'Preferences',
             children: (
               <div style={{ maxWidth: 400 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>
-                  Display Preferences
+                  {language?.startsWith('zh') ? '显示偏好' : 'Display Preferences'}
                 </h3>
                 <Form layout="vertical">
-                  <Form.Item label="Language">
+                  <Form.Item label={language?.startsWith('zh') ? '语言' : 'Language'}>
                     <Select
                       value={preferences.language}
                       onChange={(value) => {
                         setPreferences({ ...preferences, language: value })
                         setLanguage(value)
-                        message.success('Language preference updated (local only)')
+                        message.success(
+                          value.startsWith('zh') ? '语言已更新' : 'Language updated',
+                        )
                       }}
                     >
                       <Select.Option value="en">English</Select.Option>
                       <Select.Option value="zh-cn">中文</Select.Option>
                     </Select>
                   </Form.Item>
-                  <Form.Item label="Theme">
+                  <Form.Item label={language?.startsWith('zh') ? '主题' : 'Theme'}>
                     <Select
                       value={preferences.theme}
                       onChange={(value) => {
                         setPreferences({ ...preferences, theme: value })
-                        message.info('Theme preference saved (local only)')
+                        message.info(
+                          language?.startsWith('zh') ? '主题已保存（本地）' : 'Theme preference saved (local only)',
+                        )
                       }}
                     >
                       <Select.Option value="light">Light</Select.Option>

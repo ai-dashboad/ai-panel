@@ -1,7 +1,12 @@
 import React from "react";
 import { Composition, Folder, Still } from "remotion";
 import { AIPanelPromo, PROMO_DURATION_IN_FRAMES } from "./AIPanelPromo";
-import { ResaleExplainer, RESALE_DURATION_IN_FRAMES } from "./ResaleExplainer";
+import {
+  ResaleExplainer,
+  ResaleExplainerZh,
+  RESALE_DURATION_IN_FRAMES,
+  RESALE_ZH_DURATION_IN_FRAMES,
+} from "./ResaleExplainer";
 import { IntroScene } from "./scenes/IntroScene";
 import { ProblemScene } from "./scenes/ProblemScene";
 import { GatewayScene } from "./scenes/GatewayScene";
@@ -32,6 +37,14 @@ export const RemotionRoot: React.FC = () => {
         id="ResaleExplainer"
         component={ResaleExplainer}
         durationInFrames={RESALE_DURATION_IN_FRAMES}
+        fps={FPS}
+        width={WIDTH}
+        height={HEIGHT}
+      />
+      <Composition
+        id="ResaleExplainerZh"
+        component={ResaleExplainerZh}
+        durationInFrames={RESALE_ZH_DURATION_IN_FRAMES}
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}

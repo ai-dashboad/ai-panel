@@ -28,6 +28,7 @@ import {
 import { providerApi, type ProviderPreset } from '@/api/provider'
 import { routingApi, type RoutingMode } from '@/api/routing'
 import type { Provider, ProviderApiKey, CreateProviderRequest, CreateProviderApiKeyRequest } from '@/types/provider'
+import { useI18n } from '@/i18n/useI18n'
 import './ProvidersPage.scss'
 
 interface RoutingConfig {
@@ -60,6 +61,7 @@ const PROVIDER_COLORS: Record<string, string> = {
 }
 
 export default function ProvidersPage() {
+  const { t, isZh } = useI18n()
   const [providers, setProviders] = useState<Provider[]>([])
   const [apiKeys, setApiKeys] = useState<ProviderApiKey[]>([])
   const [presets, setPresets] = useState<ProviderPreset[]>([])
@@ -433,16 +435,16 @@ export default function ProvidersPage() {
   return (
     <div className="providers-page">
       <div className="page-header">
-        <h1>Provider Configuration</h1>
+        <h1>{isZh ? '上游渠道配置' : 'Provider Configuration'}</h1>
         <div className="header-actions">
           <Button icon={<ReloadOutlined />} loading={reloading} onClick={handleReload}>
-            Reload Pool
+            {t('providers.reload')}
           </Button>
           <Button icon={<PlusOutlined />} onClick={handleOpenPresetDrawer} data-testid="add-from-preset">
-            Add from Preset
+            {isZh ? '从预设添加' : 'Add from Preset'}
           </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAddKey}>
-            Add API Key
+            {t('providers.addKey')}
           </Button>
         </div>
       </div>

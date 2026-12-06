@@ -1,48 +1,37 @@
 # AI Panel Explainer Production Pipeline
 
-Voice clocks the edit. Visuals follow.
-
 ## Voice (required)
 
-**Always** use Edge TTS `zh-CN-XiaoxiaoNeural` for shipped promo audio:
-
-```bash
-cd ai-panel-promo
-TTS_PROVIDER=edge EDGE_TTS_VOICE=zh-CN-XiaoxiaoNeural npm run voice
-```
-
-Do not ship Kokoro VO unless explicitly requested as offline fallback (`npm run voice:kokoro`).
-
-## Visual layers
-
-| Layer | Tool | Owns |
+| Locale | Voice | Command |
 | --- | --- | --- |
-| Motion graphics | Remotion scenes | Title cards, diagrams, Swiss Pulse frames |
-| Real UI footage | Playwright | Console walkthrough clips — **only when demo data is healthy** |
-| Edit | Remotion `ResaleExplainer` | Beat sync, export |
+| Chinese | Edge `zh-CN-XiaoxiaoNeural` | `npm run voice:zh` |
+| English | Edge `en-US-JennyNeural` | `npm run voice:en` |
+| Both | | `npm run voice` |
 
-### Do not record / ship UI footage when
+Do not ship Kokoro VO unless explicitly requested (`npm run voice:kokoro`).
 
-- Pages show `Request failed: 500` toasts
-- Tables show **No Data** / empty health bars
-- Menu language or IA does not match current Chinese console
-- Providers / keys / usage are unseeded on the demo host
+## Live console footage
 
-Until a **promo-ready seed** exists (models with descriptions, ≥1 Panel key, providers with keys, usage samples without 500s), keep all beats on **graphic** scenes (`voice/beats-markers.json` → `"visual": "graphic"`).
+Record against **https://ai.dtok.io** after demo seed is live (`AI_PANEL_DEMO_SEED=1`):
 
-## Commands
+```bash
+cd ai-panel-web
+PLAYWRIGHT_BASE_URL=https://ai.dtok.io PROMO_RECORD=1 LOCALE=zh-cn \
+  npx playwright test e2e/promo-record.spec.ts --project=chromium
+PLAYWRIGHT_BASE_URL=https://ai.dtok.io PROMO_RECORD=1 LOCALE=en \
+  npx playwright test e2e/promo-record.spec.ts --project=chromium
+```
+
+Writes `ai-panel-promo/public/footage/{zh,en}/*.webm`. Re-run `npm run voice` so beats pick up footage paths.
+
+## Render
 
 ```bash
 cd ai-panel-promo
-npm run voice
-npx remotion render ResaleExplainer out/ai-panel-resale-explainer.mp4
-# copy → ../docs/media/ai-panel-promo.mp4
+npx remotion render ResaleExplainerZh ../docs/media/ai-panel-promo-zh.mp4
+npx remotion render ResaleExplainer ../docs/media/ai-panel-promo.mp4
 ```
 
-Optional later (after seed + Chinese console smoke):
+## Gate
 
-```bash
-# Playwright record → public/footage/*.webm
-# then set selected beats back to "footage" in voice/beats-markers.json
-# npm run voice && remotion render …
-```
+Do not ship footage that shows `Request failed: 500` or empty Keys/Usage. Prefer graphic fallback (automatic when files missing).

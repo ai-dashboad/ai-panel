@@ -25,46 +25,48 @@ import {
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useUserStore } from '@/stores/user'
 import { billingApi } from '@/api/billing'
+import { useI18n } from '@/i18n/useI18n'
+import type { MsgKey } from '@/i18n/messages'
 import './MainLayout.scss'
 
 const { Header, Sider, Content } = Layout
 
-type NavItem = { path: string; title: string; icon: React.ReactNode; admin?: boolean }
-type Section = { label: string; admin?: boolean; items: NavItem[] }
+type NavItem = { path: string; titleKey: MsgKey; icon: React.ReactNode; admin?: boolean }
+type Section = { labelKey: MsgKey; admin?: boolean; items: NavItem[] }
 
 const sections: Section[] = [
   {
-    label: 'Apps / Connect',
+    labelKey: 'nav.apps',
     items: [
-      { path: '/dashboard', title: 'Dashboard', icon: <DashboardOutlined /> },
-      { path: '/providers', title: 'Providers', icon: <ApiOutlined />, admin: true },
+      { path: '/dashboard', titleKey: 'nav.dashboard', icon: <DashboardOutlined /> },
+      { path: '/providers', titleKey: 'nav.providers', icon: <ApiOutlined />, admin: true },
     ],
   },
   {
-    label: 'Global',
+    labelKey: 'nav.global',
     items: [
-      { path: '/mcp', title: 'MCP', icon: <ClusterOutlined /> },
-      { path: '/skills', title: 'Skills', icon: <ToolOutlined /> },
-      { path: '/prompts', title: 'Prompts', icon: <FileTextOutlined /> },
-      { path: '/sessions', title: 'Sessions', icon: <MessageOutlined /> },
-      { path: '/usage', title: 'My Quota', icon: <FundOutlined /> },
-      { path: '/recharge', title: 'Top-up', icon: <WalletOutlined /> },
-      { path: '/api-keys', title: 'API Keys', icon: <KeyOutlined /> },
-      { path: '/settings', title: 'Account', icon: <UserOutlined /> },
+      { path: '/mcp', titleKey: 'nav.mcp', icon: <ClusterOutlined /> },
+      { path: '/skills', titleKey: 'nav.skills', icon: <ToolOutlined /> },
+      { path: '/prompts', titleKey: 'nav.prompts', icon: <FileTextOutlined /> },
+      { path: '/sessions', titleKey: 'nav.sessions', icon: <MessageOutlined /> },
+      { path: '/usage', titleKey: 'nav.usage', icon: <FundOutlined /> },
+      { path: '/recharge', titleKey: 'nav.recharge', icon: <WalletOutlined /> },
+      { path: '/api-keys', titleKey: 'nav.apiKeys', icon: <KeyOutlined /> },
+      { path: '/settings', titleKey: 'nav.account', icon: <UserOutlined /> },
     ],
   },
   {
-    label: 'Admin',
+    labelKey: 'nav.admin',
     admin: true,
     items: [
-      { path: '/admin/users', title: 'Users & Quota', icon: <TeamOutlined /> },
-      { path: '/admin/pool', title: 'Model Pool', icon: <DollarOutlined /> },
-      { path: '/admin/alerts', title: 'Alerts', icon: <BellOutlined /> },
-      { path: '/models', title: 'Models', icon: <CloudServerOutlined /> },
-      { path: '/subscription-requests', title: 'Subscription', icon: <ShoppingOutlined /> },
-      { path: '/delivery/orders', title: 'Delivery', icon: <UnorderedListOutlined /> },
-      { path: '/delivery/skus', title: 'Product SKUs', icon: <ShoppingOutlined /> },
-      { path: '/settings', title: 'Settings', icon: <SettingOutlined /> },
+      { path: '/admin/users', titleKey: 'nav.users', icon: <TeamOutlined /> },
+      { path: '/admin/pool', titleKey: 'nav.pool', icon: <DollarOutlined /> },
+      { path: '/admin/alerts', titleKey: 'nav.alerts', icon: <BellOutlined /> },
+      { path: '/models', titleKey: 'nav.models', icon: <CloudServerOutlined /> },
+      { path: '/subscription-requests', titleKey: 'nav.subscription', icon: <ShoppingOutlined /> },
+      { path: '/delivery/orders', titleKey: 'nav.delivery', icon: <UnorderedListOutlined /> },
+      { path: '/delivery/skus', titleKey: 'nav.skus', icon: <ShoppingOutlined /> },
+      { path: '/settings', titleKey: 'nav.settings', icon: <SettingOutlined /> },
     ],
   },
 ]
@@ -76,6 +78,7 @@ export default function MainLayout() {
   const isAdmin = useUserStore((s) => s.userInfo?.role === 'admin')
   const logout = useUserStore((s) => s.logout)
   const fetchUserInfo = useUserStore((s) => s.fetchUserInfo)
+  const { t } = useI18n()
   const [collapsed, setCollapsed] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const { token: themeToken } = theme.useToken()
@@ -94,10 +97,13 @@ export default function MainLayout() {
         .filter((s) => !s.admin || isAdmin)
         .map((s) => ({
           ...s,
-          items: s.items.filter((i) => !i.admin || isAdmin),
+          label: t(s.labelKey),
+          items: s.items
+            .filter((i) => !i.admin || isAdmin)
+            .map((i) => ({ ...i, title: t(i.titleKey) })),
         }))
         .filter((s) => s.items.length > 0),
-    [isAdmin],
+    [isAdmin, t],
   )
 
   const flatItems = visibleSections.flatMap((s) => s.items)
@@ -106,7 +112,7 @@ export default function MainLayout() {
       ?.title || ''
 
   const menuItems = visibleSections.flatMap((section) => [
-    { type: 'group' as const, label: section.label, children: undefined, key: `g-${section.label}` },
+    { type: 'group' as const, label: section.label, children: undefined, key: `g-${section.labelKey}` },
     ...section.items.map((item) => ({
       key: item.path,
       icon: item.icon,
@@ -115,8 +121,11 @@ export default function MainLayout() {
   ])
 
   const selectedKey =
-    flatItems.find((m) => location.pathname === m.path || (m.path !== '/settings' && location.pathname.startsWith(m.path + '/')))
-      ?.path || location.pathname
+    flatItems.find(
+      (m) =>
+        location.pathname === m.path ||
+        (m.path !== '/settings' && location.pathname.startsWith(m.path + '/')),
+    )?.path || location.pathname
 
   return (
     <Layout className="main-layout" style={{ minHeight: '100vh' }}>
@@ -126,7 +135,7 @@ export default function MainLayout() {
           {!collapsed && (
             <div className="brand">
               <strong>AI Panel</strong>
-              <span>{isAdmin ? 'Admin Console' : 'Employee Console'}</span>
+              <span>{isAdmin ? t('layout.adminConsole') : t('layout.employeeConsole')}</span>
             </div>
           )}
         </div>
@@ -148,14 +157,15 @@ export default function MainLayout() {
               {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
             </button>
             <div className="crumb">
-              <span className="muted">Console</span>
+              <span className="muted">{t('layout.console')}</span>
               <span className="sep">/</span>
               <span>{currentTitle}</span>
             </div>
           </div>
           <div className="header-right">
             <Tag>
-              {isAdmin ? 'Admin' : 'Employee'} · ${balance == null ? '—' : balance.toFixed(2)}
+              {isAdmin ? t('layout.admin') : t('layout.employee')} · $
+              {balance == null ? '—' : balance.toFixed(2)}
             </Tag>
             <Dropdown
               menu={{
@@ -163,19 +173,19 @@ export default function MainLayout() {
                   {
                     key: 'settings',
                     icon: <SettingOutlined />,
-                    label: 'Settings',
+                    label: t('layout.settings'),
                     onClick: () => navigate('/settings'),
                   },
                   {
                     key: 'logout',
                     icon: <LogoutOutlined />,
-                    label: 'Logout',
+                    label: t('layout.logout'),
                     danger: true,
                     onClick: () => {
                       Modal.confirm({
-                        title: 'Confirm',
-                        content: 'Are you sure you want to logout?',
-                        okText: 'Logout',
+                        title: t('layout.confirm'),
+                        content: t('layout.logoutConfirm'),
+                        okText: t('layout.logout'),
                         onOk: () => {
                           logout()
                           navigate('/login')

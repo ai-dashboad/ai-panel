@@ -1,0 +1,128 @@
+export type Lang = 'en' | 'zh-cn'
+
+const en = {
+  'nav.apps': 'Apps / Connect',
+  'nav.global': 'Global',
+  'nav.admin': 'Admin',
+  'nav.dashboard': 'Dashboard',
+  'nav.providers': 'Providers',
+  'nav.mcp': 'MCP',
+  'nav.skills': 'Skills',
+  'nav.prompts': 'Prompts',
+  'nav.sessions': 'Sessions',
+  'nav.usage': 'My Quota',
+  'nav.recharge': 'Top-up',
+  'nav.apiKeys': 'API Keys',
+  'nav.account': 'Account',
+  'nav.users': 'Users & Quota',
+  'nav.pool': 'Model Pool',
+  'nav.alerts': 'Alerts',
+  'nav.models': 'Models',
+  'nav.subscription': 'Subscription',
+  'nav.delivery': 'Delivery',
+  'nav.skus': 'Product SKUs',
+  'nav.settings': 'Settings',
+  'layout.console': 'Console',
+  'layout.adminConsole': 'Admin Console',
+  'layout.employeeConsole': 'Employee Console',
+  'layout.admin': 'Admin',
+  'layout.employee': 'Employee',
+  'layout.settings': 'Settings',
+  'layout.logout': 'Logout',
+  'layout.logoutConfirm': 'Are you sure you want to logout?',
+  'layout.confirm': 'Confirm',
+  'settings.title': 'Settings',
+  'settings.profile': 'Profile',
+  'settings.security': 'Security',
+  'settings.preferences': 'Preferences',
+  'settings.language': 'Language',
+  'settings.languageUpdated': 'Language updated',
+  'settings.theme': 'Theme',
+  'keys.title': 'API Keys',
+  'keys.create': 'Create API Key',
+  'keys.empty': 'No Data',
+  'providers.title': 'Providers',
+  'providers.reload': 'Reload Pool',
+  'providers.addKey': 'Add API Key',
+  'models.title': 'Models',
+  'models.search': 'Search models...',
+  'models.groups': 'Groups',
+  'models.providers': 'Providers',
+  'usage.title': 'Usage & Billing',
+  'usage.balance': 'Balance',
+  'usage.records': 'Billing records',
+  'common.save': 'Save Changes',
+  'common.loading': 'Loading…',
+} as const
+
+type MsgKey = keyof typeof en
+
+const zh: Record<MsgKey, string> = {
+  'nav.apps': '应用 / 接入',
+  'nav.global': '全局',
+  'nav.admin': '管理',
+  'nav.dashboard': '仪表盘',
+  'nav.providers': '上游渠道',
+  'nav.mcp': 'MCP',
+  'nav.skills': '技能',
+  'nav.prompts': '提示词',
+  'nav.sessions': '会话',
+  'nav.usage': '我的额度',
+  'nav.recharge': '充值',
+  'nav.apiKeys': 'API 密钥',
+  'nav.account': '账户',
+  'nav.users': '用户与额度',
+  'nav.pool': '模型池',
+  'nav.alerts': '告警',
+  'nav.models': '模型',
+  'nav.subscription': '订阅',
+  'nav.delivery': '履约发货',
+  'nav.skus': '商品 SKU',
+  'nav.settings': '设置',
+  'layout.console': '控制台',
+  'layout.adminConsole': '管理控制台',
+  'layout.employeeConsole': '员工控制台',
+  'layout.admin': '管理员',
+  'layout.employee': '员工',
+  'layout.settings': '设置',
+  'layout.logout': '退出登录',
+  'layout.logoutConfirm': '确定要退出登录吗？',
+  'layout.confirm': '确认',
+  'settings.title': '设置',
+  'settings.profile': '资料',
+  'settings.security': '安全',
+  'settings.preferences': '偏好',
+  'settings.language': '语言',
+  'settings.languageUpdated': '语言已更新',
+  'settings.theme': '主题',
+  'keys.title': 'API 密钥',
+  'keys.create': '创建 API 密钥',
+  'keys.empty': '暂无数据',
+  'providers.title': '上游渠道',
+  'providers.reload': '刷新密钥池',
+  'providers.addKey': '添加 API Key',
+  'models.title': '模型',
+  'models.search': '搜索模型…',
+  'models.groups': '分组',
+  'models.providers': '供应商',
+  'usage.title': '用量与账单',
+  'usage.balance': '余额',
+  'usage.records': '计费记录',
+  'common.save': '保存更改',
+  'common.loading': '加载中…',
+}
+
+const tables: Record<Lang, Record<MsgKey, string>> = { en, 'zh-cn': zh }
+
+export function normalizeLang(raw?: string | null): Lang {
+  const v = (raw || 'en').toLowerCase()
+  if (v === 'zh' || v === 'zh-cn' || v === 'zh_cn' || v.startsWith('zh')) return 'zh-cn'
+  return 'en'
+}
+
+export function translate(lang: string | null | undefined, key: MsgKey): string {
+  const l = normalizeLang(lang)
+  return tables[l][key] || tables.en[key] || key
+}
+
+export type { MsgKey }

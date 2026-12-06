@@ -23,9 +23,11 @@ import { modelApi } from '@/api/model'
 import type { CatalogModel, ModelGroup, PriceUnit } from '@/types/model'
 import { FALLBACK_GROUPS, FALLBACK_MODELS, PROVIDER_META } from '@/data/catalogFallback'
 import ModelCard from '@/components/ModelCard'
+import { useI18n } from '@/i18n/useI18n'
 import './ModelsPage.scss'
 
 export default function ModelsPage() {
+  const { t } = useI18n()
   const [loading, setLoading] = useState(true)
   const [models, setModels] = useState<CatalogModel[]>([])
   const [groups, setGroups] = useState<ModelGroup[]>([])
@@ -296,7 +298,7 @@ export default function ModelsPage() {
     <div className="models-ops" data-testid="models-ops">
       <aside className="ops-sidebar">
         <section className="filter-block">
-          <h3>Groups</h3>
+          <h3>{t('models.groups')}</h3>
           <button
             type="button"
             className={`filter-item ${!filterGroup ? 'active' : ''}`}
@@ -321,7 +323,7 @@ export default function ModelsPage() {
         </section>
 
         <section className="filter-block">
-          <h3>Providers</h3>
+          <h3>{t('models.providers')}</h3>
           <button
             type="button"
             className={`filter-item ${!filterProvider ? 'active' : ''}`}
@@ -375,7 +377,7 @@ export default function ModelsPage() {
       <main className="ops-main">
         <header className="ops-toolbar">
           <div className="toolbar-left">
-            <h1>Models</h1>
+            <h1>{t('models.title')}</h1>
             <span className="result-count" data-testid="result-count">
               {filteredModels.length} / {models.length}
             </span>
@@ -388,7 +390,7 @@ export default function ModelsPage() {
               Add Model
             </Button>
             <Input
-              placeholder="Search models..."
+              placeholder={t('models.search')}
               allowClear
               prefix={<SearchOutlined />}
               style={{ width: 220 }}

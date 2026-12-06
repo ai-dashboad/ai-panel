@@ -29,7 +29,10 @@ export const modelApi = {
   deleteGroup: (code: string) => del(`/model-groups/${encodeURIComponent(code)}`),
 
   healthMetrics: (hours = 24, sparkline = 24) =>
-    get<Record<string, ModelMetrics>>('/stats/models/health', { params: { hours, sparkline } }),
+    get<Record<string, ModelMetrics>>('/stats/models/health', {
+      params: { hours, sparkline },
+      skipErrorToast: true,
+    }),
 
   refreshCache: () => post<string>('/models/cache/refresh'),
 }

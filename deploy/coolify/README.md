@@ -21,6 +21,12 @@ JWT_SECRET=<long-random-secret>
 HTTP_ADDR=:8080
 DATABASE_DRIVER=sqlite
 DATABASE_DSN=file:/data/ai_panel.db?cache=shared&_fk=1
+
+# Public demo host (ai.dtok.io) only — seeds Panel keys, masked upstream keys, usage samples.
+# Leave unset on real customer deploys.
+AI_PANEL_DEMO_SEED=1
+# Optional: local fake chat replies when no real upstream keys (demo only).
+AI_PANEL_DEMO_CHAT=1
 ```
 
 For MySQL instead of SQLite:

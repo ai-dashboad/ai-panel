@@ -26,6 +26,7 @@ import dayjs from 'dayjs'
 import ClientOnboardPanel from '@/components/ClientOnboardPanel'
 import { useApiKeyStore } from '@/stores/apiKeys'
 import type { ApiKey, CreateApiKeyResponse } from '@/types/apiKey'
+import { useI18n } from '@/i18n/useI18n'
 import './ApiKeysPage.scss'
 
 const CACHE_KEY = 'ai-panel.api-key-fulls'
@@ -45,6 +46,7 @@ const saveCache = (cache: Record<string, string>) => {
 }
 
 export default function ApiKeysPage() {
+  const { t } = useI18n()
   const { keys, loading, fetchKeys, createKey, deleteKey, regenerateKey } = useApiKeyStore()
   const [createOpen, setCreateOpen] = useState(false)
   const [keyDialogOpen, setKeyDialogOpen] = useState(false)
@@ -199,7 +201,7 @@ export default function ApiKeysPage() {
       <header className="hero">
         <div className="hero-copy">
           <p className="eyebrow">Access</p>
-          <h1>API Keys</h1>
+          <h1>{t('keys.title')}</h1>
           <p className="lede">
             给 Claude Code / Codex / Cursor 等客户端使用。Base URL：
             <button

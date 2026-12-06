@@ -1,8 +1,9 @@
 {
   "fps": 30,
+  "locale": "zh",
   "provider": "edge",
   "voice": "zh-CN-XiaoxiaoNeural",
-  "audioFile": "audio/narration.wav",
+  "audioFile": "audio/narration.zh.wav",
   "audioDurationSec": 50.832,
   "totalFrames": 1525,
   "beats": [

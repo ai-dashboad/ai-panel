@@ -26,37 +26,43 @@ request.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config
 })
 
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /** When true, HTTP/business errors do not show a global toast. */
+    skipErrorToast?: boolean
+  }
+}
+
 request.interceptors.response.use(
   (response) => {
     const { code, message: msg } = response.data as ApiResponse
     if (code === 0 || code === 200) {
       return response.data
     }
+    const silent = Boolean(response.config?.skipErrorToast)
     if (code === 401) {
       useUserStore.getState().logout()
       window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`
-      message.error('Session expired, please login again')
-    } else if (code === 403) {
-      message.error('Permission denied')
-    } else if (code === 429) {
-      message.error('Rate limit exceeded, please try again later')
-    } else {
-      message.error(msg || 'Request failed')
+      if (!silent) message.error('Session expired, please login again')
+    } else if (!silent) {
+      if (code === 403) message.error('Permission denied')
+      else if (code === 429) message.error('Rate limit exceeded, please try again later')
+      else message.error(msg || 'Request failed')
     }
     return Promise.reject(new Error(msg || 'Request failed'))
   },
   (error) => {
+    const silent = Boolean(error.config?.skipErrorToast)
     if (error.response) {
       const { status, data } = error.response
       if (status === 401) {
         useUserStore.getState().logout()
         window.location.href = '/login'
       }
-      message.error(data?.message || `Request failed: ${status}`)
-    } else if (error.request) {
-      message.error('Network error, please check your connection')
-    } else {
-      message.error(error.message || 'Request failed')
+      if (!silent) message.error(data?.message || `Request failed: ${status}`)
+    } else if (!silent) {
+      if (error.request) message.error('Network error, please check your connection')
+      else message.error(error.message || 'Request failed')
     }
     return Promise.reject(error)
   },

@@ -23,7 +23,9 @@ type UserService struct {
 func (s *UserService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/auth/register", s.register)
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
+	mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
 	mux.HandleFunc("GET /api/v1/users/me", s.me)
+	mux.HandleFunc("GET /api/v1/users/me/plan", s.myPlan)
 	mux.HandleFunc("GET /api/v1/users/{id}", s.getByID)
 }
 
@@ -102,6 +104,27 @@ func (s *UserService) login(w http.ResponseWriter, r *http.Request) {
 		"token":     token,
 		"expiresAt": exp.UTC().Format(time.RFC3339),
 		"user":      userDTO(u),
+	})
+}
+
+func (s *UserService) logout(w http.ResponseWriter, r *http.Request) {
+	// Stateless JWT — client clears token. Always OK for console UX.
+	response.WriteOK(w, map[string]bool{"ok": true})
+}
+
+func (s *UserService) myPlan(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.UserID(r.Context())
+	if !ok {
+		response.WriteFail(w, 401, bizerr.Unauthorized, "Unauthorized")
+		return
+	}
+	var acc data.BillingAccount
+	_ = s.DB.Where("user_id = ?", uid).First(&acc).Error
+	response.WriteOK(w, map[string]interface{}{
+		"planType": "quota",
+		"quota":    acc.TotalGranted,
+		"used":     acc.TotalSpent,
+		"balance":  acc.Balance,
 	})
 }
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Per-beat TTS → concat WAV → beats.json with exact boundaries.
+ * Per-beat TTS → concat WAV → beats.{locale}.json with exact boundaries.
  *
- * Default provider: Microsoft Edge neural TTS (zh-CN-XiaoxiaoNeural).
- * Fallback: HyperFrames Kokoro when TTS_PROVIDER=kokoro.
+ * LOCALE=zh → Edge zh-CN-XiaoxiaoNeural + voice/narration.txt
+ * LOCALE=en → Edge en-US-JennyNeural + voice/narration.en.txt
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -12,20 +12,24 @@ import { spawnSync } from 'node:child_process'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FPS = 30
+const locale = (process.env.LOCALE || 'zh').toLowerCase().startsWith('en') ? 'en' : 'zh'
 const provider = (process.env.TTS_PROVIDER || 'edge').toLowerCase()
-const edgeVoice = process.env.EDGE_TTS_VOICE || 'zh-CN-XiaoxiaoNeural'
+const defaultVoice = locale === 'en' ? 'en-US-JennyNeural' : 'zh-CN-XiaoxiaoNeural'
+const edgeVoice = process.env.EDGE_TTS_VOICE || defaultVoice
 const edgeRate = process.env.EDGE_TTS_RATE || '+0%'
 const python =
-  process.env.EDGE_TTS_PYTHON ||
-  process.env.HYPERFRAMES_PYTHON ||
-  'python3'
+  process.env.EDGE_TTS_PYTHON || process.env.HYPERFRAMES_PYTHON || 'python3'
 const kokoroPython =
   process.env.HYPERFRAMES_PYTHON || path.join(root, '.venv-tts/bin/python')
 
 const markers = JSON.parse(
   fs.readFileSync(path.join(root, 'voice/beats-markers.json'), 'utf8'),
 )
-const fullScript = fs.readFileSync(path.join(root, 'voice/narration.txt'), 'utf8')
+const scriptFile =
+  locale === 'en'
+    ? path.join(root, 'voice/narration.en.txt')
+    : path.join(root, 'voice/narration.txt')
+const fullScript = fs.readFileSync(scriptFile, 'utf8')
 const paragraphs = fullScript
   .split(/\n\s*\n/)
   .map((p) => p.trim())
@@ -33,12 +37,12 @@ const paragraphs = fullScript
 
 if (paragraphs.length !== markers.beats.length) {
   console.error(
-    `Paragraph count (${paragraphs.length}) != beats (${markers.beats.length}). Keep blank-line separated in narration.txt.`,
+    `Paragraph count (${paragraphs.length}) != beats (${markers.beats.length}) in ${scriptFile}`,
   )
   process.exit(1)
 }
 
-const partsDir = path.join(root, 'public/audio/parts')
+const partsDir = path.join(root, 'public/audio/parts', locale)
 fs.mkdirSync(partsDir, { recursive: true })
 fs.mkdirSync(path.join(root, 'public/audio'), { recursive: true })
 
@@ -90,7 +94,7 @@ function synthKokoro(textFile, wavFile, beatId) {
       '--voice',
       process.env.HYPERFRAMES_VOICE || 'zf_xiaobei',
       '--lang',
-      'zh',
+      locale === 'en' ? 'en-us' : 'zh',
       '--speed',
       process.env.HYPERFRAMES_SPEED || '1.0',
       '-o',
@@ -133,7 +137,7 @@ for (let i = 0; i < markers.beats.length; i++) {
 
 const listFile = path.join(partsDir, 'concat.txt')
 fs.writeFileSync(listFile, partFiles.map((f) => `file '${f}'`).join('\n') + '\n')
-const outWav = path.join(root, 'public/audio/narration.wav')
+const outWav = path.join(root, 'public/audio', `narration.${locale}.wav`)
 const ff = spawnSync(
   'ffmpeg',
   ['-y', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', outWav],
@@ -143,6 +147,10 @@ if (ff.status !== 0) {
   console.error(ff.stderr)
   process.exit(1)
 }
+// Keep legacy path for ZH so existing imports keep working during transition
+if (locale === 'zh') {
+  fs.copyFileSync(outWav, path.join(root, 'public/audio/narration.wav'))
+}
 
 let cursor = 0
 const beats = markers.beats.map((b, i) => {
@@ -150,11 +158,15 @@ const beats = markers.beats.map((b, i) => {
   const startSec = cursor
   const endSec = cursor + durationSec
   cursor = endSec
+  const baseFootage = b.footage
+  const footageFile = path.join(root, 'public/footage', locale, baseFootage || '')
+  const hasFootage =
+    b.visual === 'footage' && baseFootage && fs.existsSync(footageFile)
   return {
     id: b.id,
     title: b.title,
-    visual: b.visual,
-    footage: b.footage,
+    visual: hasFootage ? 'footage' : 'graphic',
+    footage: hasFootage ? `${locale}/${baseFootage}` : null,
     startSec: +startSec.toFixed(3),
     endSec: +endSec.toFixed(3),
     durationSec: +durationSec.toFixed(3),
@@ -166,16 +178,22 @@ const beats = markers.beats.map((b, i) => {
 const totalFrames = beats.reduce((s, b) => s + b.durationInFrames, 0)
 const out = {
   fps: FPS,
+  locale,
   provider,
   voice: provider === 'edge' ? edgeVoice : process.env.HYPERFRAMES_VOICE || 'zf_xiaobei',
-  audioFile: 'audio/narration.wav',
+  audioFile: `audio/narration.${locale}.wav`,
   audioDurationSec: +cursor.toFixed(3),
   totalFrames,
   beats,
 }
 
-const outPath = path.join(root, 'src/data/beats.json')
+const outPath = path.join(root, 'src/data', `beats.${locale}.json`)
 fs.writeFileSync(outPath, JSON.stringify(out, null, 2))
+if (locale === 'zh') {
+  fs.writeFileSync(path.join(root, 'src/data/beats.json'), JSON.stringify(out, null, 2))
+}
 console.log(`\nWrote ${outWav} (${cursor.toFixed(1)}s)`)
 console.log(`Wrote ${outPath} (${totalFrames} frames @ ${FPS}fps)`)
-for (const b of beats) console.log(`  ${b.id.padEnd(12)} ${b.durationSec.toFixed(1)}s`)
+for (const b of beats) {
+  console.log(`  ${b.id.padEnd(12)} ${b.durationSec.toFixed(1)}s  ${b.visual}${b.footage ? ` (${b.footage})` : ''}`)
+}

@@ -1,0 +1,121 @@
+{
+  "fps": 30,
+  "locale": "en",
+  "provider": "edge",
+  "voice": "en-US-JennyNeural",
+  "audioFile": "audio/narration.en.wav",
+  "audioDurationSec": 50.784,
+  "totalFrames": 1523,
+  "beats": [
+    {
+      "id": "hook",
+      "title": "Hook",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 0,
+      "endSec": 5.016,
+      "durationSec": 5.016,
+      "durationInFrames": 150,
+      "fromFrame": 0
+    },
+    {
+      "id": "pain",
+      "title": "Fragmented vendors",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 5.016,
+      "endSec": 10.056,
+      "durationSec": 5.04,
+      "durationInFrames": 151,
+      "fromFrame": 150
+    },
+    {
+      "id": "unify",
+      "title": "Unified gateway",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 10.056,
+      "endSec": 14.616,
+      "durationSec": 4.56,
+      "durationInFrames": 137,
+      "fromFrame": 302
+    },
+    {
+      "id": "catalog",
+      "title": "Model ops console",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 14.616,
+      "endSec": 20.04,
+      "durationSec": 5.424,
+      "durationInFrames": 163,
+      "fromFrame": 438
+    },
+    {
+      "id": "pricing",
+      "title": "Groups & multipliers",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 20.04,
+      "endSec": 24.984,
+      "durationSec": 4.944,
+      "durationInFrames": 148,
+      "fromFrame": 601
+    },
+    {
+      "id": "providers",
+      "title": "Upstream providers",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 24.984,
+      "endSec": 29.784,
+      "durationSec": 4.8,
+      "durationInFrames": 144,
+      "fromFrame": 750
+    },
+    {
+      "id": "keys",
+      "title": "Employee API keys",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 29.784,
+      "endSec": 35.616,
+      "durationSec": 5.832,
+      "durationInFrames": 175,
+      "fromFrame": 894
+    },
+    {
+      "id": "route",
+      "title": "Request lifecycle",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 35.616,
+      "endSec": 40.8,
+      "durationSec": 5.184,
+      "durationInFrames": 156,
+      "fromFrame": 1068
+    },
+    {
+      "id": "usage",
+      "title": "Cost & reliability",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 40.8,
+      "endSec": 44.544,
+      "durationSec": 3.744,
+      "durationInFrames": 112,
+      "fromFrame": 1224
+    },
+    {
+      "id": "close",
+      "title": "CTA",
+      "visual": "graphic",
+      "footage": null,
+      "startSec": 44.544,
+      "endSec": 50.784,
+      "durationSec": 6.24,
+      "durationInFrames": 187,
+      "fromFrame": 1336
+    }
+  ]
+}
