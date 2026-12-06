@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
@@ -18,7 +19,7 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 )
 
 // Init configures OpenTelemetry OTLP exporters when OTEL_EXPORTER_OTLP_ENDPOINT is set.
@@ -36,20 +37,18 @@ func Init(component string) (flush func(), err error) {
 	}
 	env := strings.TrimSpace(os.Getenv("OTEL_DEPLOYMENT_ENVIRONMENT"))
 	if env == "" {
-		env = strings.TrimSpace(os.Getenv("SENTRY_ENVIRONMENT"))
-	}
-	if env == "" {
 		env = "production"
 	}
 
-	res, err := resource.Merge(
-		resource.Default(),
-		resource.NewWithAttributes(
-			semconv.SchemaURL,
+	res, err := resource.New(ctx,
+		resource.WithFromEnv(),
+		resource.WithTelemetrySDK(),
+		resource.WithHost(),
+		resource.WithAttributes(
 			semconv.ServiceName(serviceName),
 			semconv.ServiceNamespace("ai-panel"),
-			semconv.DeploymentEnvironment(env),
-			semconv.ServiceInstanceID(component),
+			semconv.DeploymentEnvironmentName(env),
+			attribute.String("service.component", component),
 		),
 	)
 	if err != nil {
@@ -109,9 +108,6 @@ func Init(component string) (flush func(), err error) {
 func sampleRate(def float64) float64 {
 	v := strings.TrimSpace(os.Getenv("OTEL_TRACES_SAMPLER_ARG"))
 	if v == "" {
-		v = strings.TrimSpace(os.Getenv("SENTRY_TRACES_SAMPLE_RATE"))
-	}
-	if v == "" {
 		return def
 	}
 	parsed, err := strconv.ParseFloat(v, 64)
@@ -127,10 +123,8 @@ func PublicConfigJSON() map[string]any {
 		"otelEnabled": true,
 		"environment": firstNonEmpty(
 			os.Getenv("OTEL_DEPLOYMENT_ENVIRONMENT"),
-			os.Getenv("SENTRY_ENVIRONMENT"),
 			"production",
 		),
-		"release": strings.TrimSpace(os.Getenv("OTEL_RESOURCE_ATTRIBUTES")),
 	}
 }
 
