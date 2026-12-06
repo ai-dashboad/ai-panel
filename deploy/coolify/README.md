@@ -29,14 +29,17 @@ AI_PANEL_DEMO_SEED=1
 AI_PANEL_DEMO_CHAT=1
 
 # GlitchTip (Coolify service) — error monitoring for console + gateway
-# Create a project in GlitchTip → copy DSN (include :8080 if using sslip.io host).
-SENTRY_DSN=http://<key>@glitchtip-<uuid>.<server-ip>.sslip.io:8080/<project_id>
-SENTRY_DSN_PUBLIC=http://<key>@glitchtip-<uuid>.<server-ip>.sslip.io:8080/<project_id>
-GLITCHTIP_UPSTREAM=http://glitchtip-<uuid>.<server-ip>.sslip.io:8080
+# Create a project in GlitchTip → copy DSN (host is for parsing only; browser uses tunnel).
+SENTRY_DSN=http://<key>@glitchtip-<uuid>.<server-ip>.sslip.io/<project_id>
+SENTRY_DSN_PUBLIC=http://<key>@glitchtip-<uuid>.<server-ip>.sslip.io/<project_id>
+GLITCHTIP_UPSTREAM=http://web-<uuid>:8000
+GLITCHTIP_HOST_HEADER=glitchtip-<uuid>.<server-ip>.sslip.io
 SENTRY_ENVIRONMENT=production
 ```
 
-Browser events go to `https://ai.dtok.io/sentry-tunnel` (same-origin) and the gateway forwards to GlitchTip, so you do **not** need a public HTTPS domain on GlitchTip for the console to report.
+Browser events go to `https://ai.dtok.io/api/v1/public/sentry-tunnel` (same-origin) and the gateway forwards to GlitchTip on the Coolify Docker network (`web-<uuid>:8000`). You do **not** need a working public HTTPS domain on GlitchTip for the console to report.
+
+GlitchTip 7 tip: if the service joins the shared Coolify network, edit Compose so `DATABASE_URL` / `REDIS_URL` use unique hosts (`postgres-<uuid>`, `redis-<uuid>`) instead of bare `postgres` / `redis` — those names collide with other stacks.
 
 For MySQL instead of SQLite:
 
