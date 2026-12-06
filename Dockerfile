@@ -26,6 +26,9 @@ ENV WEB_ROOT=/app/web
 ENV DATABASE_DRIVER=sqlite
 ENV DATABASE_DSN=file:/data/ai_panel.db?cache=shared&_fk=1
 ENV JWT_SECRET=change-me-in-coolify
+# Public demo host (ai.dtok.io) defaults — unset/override to 0 for non-demo installs
+ENV AI_PANEL_DEMO_SEED=1
+ENV AI_PANEL_DEMO_CHAT=1
 EXPOSE 8080
 VOLUME ["/data"]
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1

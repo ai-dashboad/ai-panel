@@ -29,7 +29,10 @@ func EnsureDemoSeed(db *gorm.DB) error {
 
 	now := time.Now().UTC()
 
-	// Employee wallet with visible balance + billing rate for screenshots.
+	// Visible wallets for screenshots (admin login is used for promo recording).
+	_ = db.Model(&BillingAccount{}).Where("user_id = ?", admin.ID).Updates(map[string]interface{}{
+		"balance": 2560.00, "total_granted": 3000, "billing_rate": 1.0, "updated_at": now,
+	}).Error
 	if emp.ID > 0 {
 		_ = db.Model(&BillingAccount{}).Where("user_id = ?", emp.ID).Updates(map[string]interface{}{
 			"balance": 1286.50, "total_granted": 2000, "billing_rate": 1.5, "updated_at": now,
@@ -112,15 +115,20 @@ func seedDemoProviderKeys(db *gorm.DB, now time.Time) error {
 }
 
 func seedDemoUsage(db *gorm.DB, adminID, empID int64, now time.Time) error {
-	var n int64
-	db.Model(&BillingRecord{}).Count(&n)
-	if n >= 8 {
-		return nil
+	// Seed usage for admin (promo login) and employee so both Usage pages have rows.
+	userKeys := []struct {
+		uid   int64
+		keyID string
+		tag   string
+	}{
+		{adminID, "demoad", "admin"},
 	}
-
-	uid := empID
-	if uid == 0 {
-		uid = adminID
+	if empID > 0 {
+		userKeys = append(userKeys, struct {
+			uid   int64
+			keyID string
+			tag   string
+		}{empID, "demoem", "emp"})
 	}
 	samples := []struct {
 		model, provider string
@@ -138,25 +146,27 @@ func seedDemoUsage(db *gorm.DB, adminID, empID int64, now time.Time) error {
 		{"gemini-2.0-flash", "google", 700, 220, 0.006, 520, 18},
 		{"deepseek-chat", "deepseek", 300, 90, 0.002, 380, 26},
 	}
-	for i, s := range samples {
-		ts := now.Add(-time.Duration(s.hoursAgo) * time.Hour)
-		reqID := fmt.Sprintf("demo-req-%02d", i+1)
-		var exists int64
-		db.Model(&RequestLog{}).Where("request_id = ?", reqID).Count(&exists)
-		if exists == 0 {
-			_ = db.Create(&RequestLog{
-				RequestID: reqID, UserID: uid, APIKeyID: "demoen", ModelID: s.model,
-				ProviderCode: s.provider, Mode: "direct", StatusCode: 200, Success: true,
-				LatencyMs: s.latency, InputTokens: s.in, OutputTokens: s.out, CreatedAt: ts,
-			}).Error
-		}
-		db.Model(&BillingRecord{}).Where("request_id = ?", reqID).Count(&exists)
-		if exists == 0 {
-			_ = db.Create(&BillingRecord{
-				UserID: uid, APIKeyID: "demoen", ModelID: s.model, ProviderCode: s.provider,
-				InputTokens: s.in, OutputTokens: s.out, Cost: s.cost, CostBasis: s.cost / 1.5,
-				BillingRate: 1.5, RequestID: reqID, CreatedAt: ts,
-			}).Error
+	for _, uk := range userKeys {
+		for i, s := range samples {
+			ts := now.Add(-time.Duration(s.hoursAgo) * time.Hour)
+			reqID := fmt.Sprintf("demo-%s-%02d", uk.tag, i+1)
+			var exists int64
+			db.Model(&RequestLog{}).Where("request_id = ?", reqID).Count(&exists)
+			if exists == 0 {
+				_ = db.Create(&RequestLog{
+					RequestID: reqID, UserID: uk.uid, APIKeyID: uk.keyID, ModelID: s.model,
+					ProviderCode: s.provider, Mode: "direct", StatusCode: 200, Success: true,
+					LatencyMs: s.latency, InputTokens: s.in, OutputTokens: s.out, CreatedAt: ts,
+				}).Error
+			}
+			db.Model(&BillingRecord{}).Where("request_id = ?", reqID).Count(&exists)
+			if exists == 0 {
+				_ = db.Create(&BillingRecord{
+					UserID: uk.uid, APIKeyID: uk.keyID, ModelID: s.model, ProviderCode: s.provider,
+					InputTokens: s.in, OutputTokens: s.out, Cost: s.cost, CostBasis: s.cost / 1.5,
+					BillingRate: 1.5, RequestID: reqID, CreatedAt: ts,
+				}).Error
+			}
 		}
 	}
 
