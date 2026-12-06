@@ -1,0 +1,15 @@
+---
+description: Promo / explainer voiceover must use Edge TTS Xiaoxiao
+alwaysApply: true
+---
+
+# Promo narration voice
+
+When generating or regenerating AI Panel marketing / explainer voiceover (`ai-panel-promo/`):
+
+- **Always** use Microsoft Edge neural TTS voice `zh-CN-XiaoxiaoNeural`
+- Pipeline: `TTS_PROVIDER=edge EDGE_TTS_VOICE=zh-CN-XiaoxiaoNeural npm run voice` in `ai-panel-promo/`
+- Optional alternate only if the user explicitly asks: `zh-CN-XiaoyiNeural`
+- Do **not** use Kokoro (`zf_xiaobei` / `zm_yunyang`) for shipped promo audio unless the user explicitly requests offline fallback
+- Keep narration as natural spoken Chinese (no letter-spaced brands like `A I` / `B Y O K`)
+---
