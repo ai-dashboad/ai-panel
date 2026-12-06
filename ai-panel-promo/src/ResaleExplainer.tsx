@@ -18,15 +18,15 @@ type Beat = (typeof beatsData.beats)[number];
 
 const CAPTIONS: Record<string, string> = {
   hook: "一把密钥，管住所有模型",
-  pain: "多控制台 · 多账单 · 难分摊",
-  unify: "一个入口 · Panel Key · 上游 BYOK",
+  pain: "密钥散落 · 账单各算 · 成本算不清",
+  unify: "一个入口 · 一把员工密钥",
   catalog: "真实运营台：目录 · 分组 · 卖价",
   pricing: "成本 × 分组 × 用户倍率",
-  providers: "Providers 粘贴上游 Key",
-  keys: "签发 Key · Claude / Cursor 一键配置",
+  providers: "上游密钥自备 · 渠道里粘贴",
+  keys: "发密钥 · Claude / Cursor 一键配置",
   route: "鉴权 → 路由 → 降级 → 计费",
   usage: "谁在用 · 花了多少",
-  close: "打开控制台，从第一个 Provider 开始",
+  close: "自己部署 · 打开控制台就能开始",
 };
 
 function GraphicForBeat({ id }: { id: string }) {

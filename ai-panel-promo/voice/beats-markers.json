@@ -3,70 +3,70 @@
     {
       "id": "hook",
       "title": "Hook",
-      "cue": "厂商密钥散落各处",
+      "cue": "企业要用很多大模型",
       "visual": "graphic",
       "footage": null
     },
     {
       "id": "pain",
       "title": "Fragmented vendors",
-      "cue": "痛点很直接",
+      "cue": "密钥散落",
       "visual": "graphic",
       "footage": null
     },
     {
       "id": "unify",
       "title": "Unified gateway",
-      "cue": "A I Panel 给一个入口",
+      "cue": "所以有了 AI Panel",
       "visual": "graphic",
       "footage": null
     },
     {
       "id": "catalog",
       "title": "Model ops console",
-      "cue": "运营台里是真实目录",
+      "cue": "控制台里能看到",
       "visual": "footage",
       "footage": "catalog.webm"
     },
     {
       "id": "pricing",
       "title": "Groups & multipliers",
-      "cue": "计费很清楚",
+      "cue": "扣费很透明",
       "visual": "footage",
       "footage": "pricing.webm"
     },
     {
       "id": "providers",
       "title": "Upstream providers",
-      "cue": "上游自己配",
+      "cue": "上游密钥你自己带",
       "visual": "footage",
       "footage": "providers.webm"
     },
     {
       "id": "keys",
       "title": "Employee API keys",
-      "cue": "给员工签发",
+      "cue": "给员工发密钥",
       "visual": "footage",
       "footage": "keys.webm"
     },
     {
       "id": "route",
       "title": "Request lifecycle",
-      "cue": "请求进门",
+      "cue": "请求进来以后",
       "visual": "graphic",
       "footage": null
     },
     {
       "id": "usage",
       "title": "Cost & reliability",
-      "cue": "看板告诉你",
+      "cue": "用量看板一眼看清",
       "visual": "footage",
       "footage": "usage.webm"
     },
     {
       "id": "close",
       "title": "CTA",
-      "cue": "自托管，自备上游",
+      "cue": "自己部署",
       "visual": "graphic",
       "footage": null
     }

@@ -50,7 +50,7 @@ for (let i = 0; i < markers.beats.length; i++) {
       '--lang',
       'zh',
       '--speed',
-      process.env.HYPERFRAMES_SPEED || '0.95',
+      process.env.HYPERFRAMES_SPEED || '1.0',
       '-o',
       wavFile,
       '--json',

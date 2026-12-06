@@ -1,8 +1,8 @@
 {
   "fps": 30,
   "audioFile": "audio/narration.wav",
-  "audioDurationSec": 63.766,
-  "totalFrames": 1912,
+  "audioDurationSec": 57.088,
+  "totalFrames": 1712,
   "beats": [
     {
       "id": "hook",
@@ -10,9 +10,9 @@
       "visual": "graphic",
       "footage": null,
       "startSec": 0,
-      "endSec": 5.611,
-      "durationSec": 5.611,
-      "durationInFrames": 168,
+      "endSec": 6.421,
+      "durationSec": 6.421,
+      "durationInFrames": 193,
       "fromFrame": 0
     },
     {
@@ -20,99 +20,99 @@
       "title": "Fragmented vendors",
       "visual": "graphic",
       "footage": null,
-      "startSec": 5.611,
-      "endSec": 11.883,
-      "durationSec": 6.272,
-      "durationInFrames": 188,
-      "fromFrame": 168
+      "startSec": 6.421,
+      "endSec": 12.117,
+      "durationSec": 5.696,
+      "durationInFrames": 171,
+      "fromFrame": 193
     },
     {
       "id": "unify",
       "title": "Unified gateway",
       "visual": "graphic",
       "footage": null,
-      "startSec": 11.883,
-      "endSec": 19.755,
-      "durationSec": 7.872,
-      "durationInFrames": 236,
-      "fromFrame": 356
+      "startSec": 12.117,
+      "endSec": 16.661,
+      "durationSec": 4.544,
+      "durationInFrames": 136,
+      "fromFrame": 364
     },
     {
       "id": "catalog",
       "title": "Model ops console",
       "visual": "footage",
       "footage": "catalog.webm",
-      "startSec": 19.755,
-      "endSec": 25.792,
-      "durationSec": 6.037,
-      "durationInFrames": 181,
-      "fromFrame": 593
+      "startSec": 16.661,
+      "endSec": 22.293,
+      "durationSec": 5.632,
+      "durationInFrames": 169,
+      "fromFrame": 500
     },
     {
       "id": "pricing",
       "title": "Groups & multipliers",
       "visual": "footage",
       "footage": "pricing.webm",
-      "startSec": 25.792,
-      "endSec": 31.765,
-      "durationSec": 5.973,
-      "durationInFrames": 179,
-      "fromFrame": 774
+      "startSec": 22.293,
+      "endSec": 27.69,
+      "durationSec": 5.397,
+      "durationInFrames": 162,
+      "fromFrame": 669
     },
     {
       "id": "providers",
       "title": "Upstream providers",
       "visual": "footage",
       "footage": "providers.webm",
-      "startSec": 31.765,
-      "endSec": 38.997,
-      "durationSec": 7.232,
-      "durationInFrames": 217,
-      "fromFrame": 953
+      "startSec": 27.69,
+      "endSec": 33.13,
+      "durationSec": 5.44,
+      "durationInFrames": 163,
+      "fromFrame": 831
     },
     {
       "id": "keys",
       "title": "Employee API keys",
       "visual": "footage",
       "footage": "keys.webm",
-      "startSec": 38.997,
-      "endSec": 46.016,
-      "durationSec": 7.019,
-      "durationInFrames": 211,
-      "fromFrame": 1170
+      "startSec": 33.13,
+      "endSec": 39.359,
+      "durationSec": 6.229,
+      "durationInFrames": 187,
+      "fromFrame": 994
     },
     {
       "id": "route",
       "title": "Request lifecycle",
       "visual": "graphic",
       "footage": null,
-      "startSec": 46.016,
-      "endSec": 51.499,
-      "durationSec": 5.483,
-      "durationInFrames": 164,
-      "fromFrame": 1380
+      "startSec": 39.359,
+      "endSec": 45.098,
+      "durationSec": 5.739,
+      "durationInFrames": 172,
+      "fromFrame": 1181
     },
     {
       "id": "usage",
       "title": "Cost & reliability",
       "visual": "footage",
       "footage": "usage.webm",
-      "startSec": 51.499,
-      "endSec": 56.918,
-      "durationSec": 5.419,
-      "durationInFrames": 163,
-      "fromFrame": 1545
+      "startSec": 45.098,
+      "endSec": 51.541,
+      "durationSec": 6.443,
+      "durationInFrames": 193,
+      "fromFrame": 1353
     },
     {
       "id": "close",
       "title": "CTA",
       "visual": "graphic",
       "footage": null,
-      "startSec": 56.918,
-      "endSec": 63.766,
-      "durationSec": 6.848,
-      "durationInFrames": 205,
-      "fromFrame": 1708
+      "startSec": 51.541,
+      "endSec": 57.088,
+      "durationSec": 5.547,
+      "durationInFrames": 166,
+      "fromFrame": 1546
     }
   ]
 }
