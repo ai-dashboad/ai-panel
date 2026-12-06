@@ -39,9 +39,9 @@ export async function initObservability(): Promise<void> {
     release: release || undefined,
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 0.15,
+    // GlitchTip Logs — not always present on BrowserOptions typings
     enableLogs: true,
-    autoSessionTracking: false,
-  })
+  } as Parameters<typeof Sentry.init>[0] & { enableLogs?: boolean })
   Sentry.setTag('component', 'web')
 }
 
