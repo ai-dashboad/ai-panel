@@ -2,7 +2,7 @@ import axios from 'axios'
 import type { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios'
 import { message } from 'antd'
 import { useUserStore } from '@/stores/user'
-import { captureApiError } from '@/observability/sentry'
+import { captureApiError } from '@/observability'
 
 export interface ApiResponse<T = unknown> {
   code: number
