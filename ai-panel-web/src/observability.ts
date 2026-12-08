@@ -73,6 +73,13 @@ export function initObservability(): void {
         new XMLHttpRequestInstrumentation({ ignoreUrls }),
       ],
     })
+
+    window.addEventListener('error', (ev) => {
+      captureApiError(ev.error || ev.message, { source: 'window.error', filename: ev.filename })
+    })
+    window.addEventListener('unhandledrejection', (ev) => {
+      captureApiError(ev.reason, { source: 'unhandledrejection' })
+    })
   } catch (err) {
     // 监控初始化失败不能影响业务
     if (import.meta.env.DEV) console.warn('[otel] init failed', err)
@@ -82,7 +89,7 @@ export function initObservability(): void {
 /** Record an API error as a short exception span, or no-op if OTEL is off / fails. */
 export function captureApiError(error: unknown, context?: Record<string, unknown>): void {
   try {
-    const span = trace.getTracer(SERVICE_NAME).startSpan('api.error')
+    const span = trace.getTracer(SERVICE_NAME).startSpan('client.error')
     const err = error instanceof Error ? error : new Error(String(error))
     span.recordException(err)
     span.setStatus({ code: SpanStatusCode.ERROR, message: err.message })
@@ -90,7 +97,7 @@ export function captureApiError(error: unknown, context?: Record<string, unknown
       for (const [key, value] of Object.entries(context)) {
         if (value === undefined) continue
         span.setAttribute(
-          `api.${key}`,
+          `client.${key}`,
           typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
             ? value
             : JSON.stringify(value),

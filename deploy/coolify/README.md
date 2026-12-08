@@ -24,7 +24,14 @@ Each `greatbear-dtok-*` image embeds the OpenTelemetry Java agent (`JAVA_TOOL_OP
 
 ## Frontends
 
-Browser APM is not wired in this phase (no public OTLP / CORS). GlitchTip / Sentry SDKs have been removed.
+Browser OTLP/HTTP → `https://otel.dtok.io` (CORS + Basic Auth injected by 宝塔 nginx):
+
+- `dtok-admin-web`, `ai-panel-web`, `dtok-web` (document-load / fetch / uncaught errors)
+- Flutter `dtok-app` → same endpoint via Dart OTEL (`OTEL_ENDPOINT` dart-define)
+
+## Infra sidecar
+
+Host + Redis + MySQL + Nginx (+ optional OpenMontage) metrics: see [`../otel-infra/README.md`](../otel-infra/README.md). Runs as Docker container `otel-infra` on network `gmo5nsy5hobwye6qievod44q`.
 
 ## GlitchTip
 
