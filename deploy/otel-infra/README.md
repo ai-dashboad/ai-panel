@@ -1,16 +1,16 @@
 # OTEL infra sidecar (host + Redis + MySQL + Nginx)
 
-Runs `otel/opentelemetry-collector-contrib` on the Coolify host, scrapes infra metrics, and exports OTLP to the SigNoz collector on Docker network `gmo5nsy5hobwye6qievod44q`.
+Runs `otel/opentelemetry-collector-contrib` on the Coolify host in **`--network host`** mode, scrapes infra metrics, and exports OTLP to the SigNoz collector (`10.0.28.7:4317` on Docker network `gmo5nsy5hobwye6qievod44q`).
 
 ## Targets
 
 | Signal | Endpoint |
 |--------|----------|
 | hostmetrics | host FS via `/hostfs` |
-| Redis (DTOK) | `host.docker.internal:26739` |
-| MySQL (DTOK) | `host.docker.internal:13306` / `greatbear-dtok` |
-| Nginx | host LAN IP `:8089/nginx_status` (宝塔 stub_status；勿用不可达的 `host.docker.internal`) |
-| OpenMontage (optional) | set `OM_REDIS_ENDPOINT` / `OM_POSTGRES_*`（用户 `omstudio`，库 `omstudio`） |
+| Redis (DTOK) | `127.0.0.1:26739` |
+| MySQL (DTOK) | `127.0.0.1:13306` / `greatbear-dtok` |
+| Nginx | `http://127.0.0.1:8089/nginx_status` (宝塔 stub_status) |
+| OpenMontage (optional) | `OM_REDIS_ENDPOINT` / `OM_POSTGRES_*`（用户 `omstudio`，库 `omstudio`；容器名会解析成 IP） |
 
 ## Deploy (server)
 
