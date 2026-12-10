@@ -1,14 +1,8 @@
 /**
- * 浏览器端 OpenTelemetry（OTLP/HTTP → SigNoz，经 https://otel.dtok.io）。
+ * 浏览器端 OpenTelemetry（OTLP/HTTP → SigNoz）。
  *
- * - 失败静默：监控自己挂了不能挡页面，也不能让构建失败。
- * - 采样率 ~0.1（ParentBased + TraceIdRatio）。
- * - `app.bootstrap` / `client.error` 走 AlwaysOn 专用 provider，保证进 SigNoz。
- *
- * 环境变量：
- *   VITE_OTEL_ENABLED=false   关闭
- *   VITE_OTEL_ENDPOINT        覆盖基址，默认 https://otel.dtok.io（自动补 /v1/traces）
- *   VITE_OTEL_SAMPLE_RATE     覆盖采样率，默认 0.1
+ * - 主服务 `ai-panel-web`：fetch/XHR + AlwaysOn bootstrap/error
+ * - RUM 服务 `ai-panel-web-rum`：仅 documentLoad
  */
 import { SpanStatusCode, trace, type Tracer } from '@opentelemetry/api'
 import { ZoneContextManager } from '@opentelemetry/context-zone'
@@ -27,6 +21,7 @@ import {
 import { WebTracerProvider } from '@opentelemetry/sdk-trace-web'
 
 const SERVICE_NAME = 'ai-panel-web'
+const RUM_SERVICE_NAME = 'ai-panel-web-rum'
 const DEFAULT_ENDPOINT = 'https://otel.dtok.io'
 const DEFAULT_SAMPLE_RATE = 0.1
 
@@ -51,33 +46,54 @@ export function initObservability(): void {
 
   try {
     const tracesUrl = resolveTracesUrl()
+    const version = (import.meta.env.VITE_APP_VERSION as string | undefined) || '0.0.0'
+    const envName = import.meta.env.MODE
+    const exporter = () => new OTLPTraceExporter({ url: tracesUrl })
+
     const resource = resourceFromAttributes({
       'service.name': SERVICE_NAME,
-      'service.version': (import.meta.env.VITE_APP_VERSION as string | undefined) || '0.0.0',
-      'deployment.environment.name': import.meta.env.MODE,
+      'service.version': version,
+      'deployment.environment.name': envName,
+      'telemetry.signal.layer': 'browser-client',
     })
+    const rumResource = resourceFromAttributes({
+      'service.name': RUM_SERVICE_NAME,
+      'service.version': version,
+      'deployment.environment.name': envName,
+      'telemetry.signal.layer': 'browser-rum',
+    })
+
     const provider = new WebTracerProvider({
       resource,
       sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(resolveSampleRate()) }),
-      spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter({ url: tracesUrl }))],
+      spanProcessors: [new BatchSpanProcessor(exporter())],
     })
     provider.register({ contextManager: new ZoneContextManager() })
+
+    const rumProvider = new WebTracerProvider({
+      resource: rumResource,
+      sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(resolveSampleRate()) }),
+      spanProcessors: [new BatchSpanProcessor(exporter())],
+    })
 
     const forcedProvider = new WebTracerProvider({
       resource,
       sampler: new AlwaysOnSampler(),
-      spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter({ url: tracesUrl }))],
+      spanProcessors: [new BatchSpanProcessor(exporter())],
     })
     forcedTracer = forcedProvider.getTracer(SERVICE_NAME)
 
     const ignoreUrls = [new RegExp(`^${tracesUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)]
     registerInstrumentations({
-      tracerProvider: trace.getTracerProvider(),
+      tracerProvider: provider,
       instrumentations: [
-        new DocumentLoadInstrumentation(),
         new FetchInstrumentation({ ignoreUrls }),
         new XMLHttpRequestInstrumentation({ ignoreUrls }),
       ],
+    })
+    registerInstrumentations({
+      tracerProvider: rumProvider,
+      instrumentations: [new DocumentLoadInstrumentation()],
     })
 
     try {
@@ -99,7 +115,6 @@ export function initObservability(): void {
   }
 }
 
-/** Record an API error as a short exception span, or no-op if OTEL is off / fails. */
 export function captureApiError(error: unknown, context?: Record<string, unknown>): void {
   try {
     const tracer = forcedTracer ?? trace.getTracer(SERVICE_NAME)

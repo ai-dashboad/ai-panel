@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Deploy / refresh the infra metrics sidecar on the Coolify host.
-# Uses host networking so nginx stub_status on 127.0.0.1:8089 is reachable,
-# and published Redis/MySQL ports on the host work without docker→host hairpin issues.
+# Layered infra metrics sidecar: host USE + docker + Redis/MySQL/Nginx (+ optional OM).
+# Host networking for stub_status / published ports; docker.sock for container stats.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 NAME=otel-infra
-IMAGE=otel/opentelemetry-collector-contrib:0.114.0
+# 0.114 docker client pins API 1.25; host Docker needs >=1.44 for docker_stats.
+IMAGE="${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:0.127.0}"
 NET=gmo5nsy5hobwye6qievod44q
 
 if [[ -f "$DIR/.env" ]]; then
@@ -37,7 +37,6 @@ export OM_POSTGRES_USERNAME="${OM_POSTGRES_USERNAME:-omstudio}"
 export OM_POSTGRES_PASSWORD="${OM_POSTGRES_PASSWORD:-}"
 export OM_POSTGRES_DATABASE="${OM_POSTGRES_DATABASE:-omstudio}"
 
-# Resolve docker DNS names to IPs (host network has no Docker embedded DNS)
 resolve_docker_endpoint() {
   local ep="$1"
   local host="${ep%%:*}"
@@ -57,7 +56,6 @@ resolve_docker_endpoint() {
 export OM_REDIS_ENDPOINT="$(resolve_docker_endpoint "$OM_REDIS_ENDPOINT")"
 export OM_POSTGRES_ENDPOINT="$(resolve_docker_endpoint "$OM_POSTGRES_ENDPOINT")"
 
-# Ensure local nginx stub_status on loopback (host network scrapes 127.0.0.1)
 mkdir -p /www/server/panel/vhost/nginx 2>/dev/null || true
 cat >/www/server/panel/vhost/nginx/otel-stub-status.conf <<'NGX'
 server {
@@ -78,18 +76,26 @@ export TMP
 python3 <<'PY'
 import os
 from pathlib import Path
+
 tpl = Path(os.environ["TPL"]).read_text()
-om = ""
-names = ""
+om_recv = ""
+om_pipe = ""
+
 if os.environ.get("OM_REDIS_ENDPOINT"):
-    om += f'''
+    om_recv += f'''
   redis/om:
     endpoint: "{os.environ["OM_REDIS_ENDPOINT"]}"
     collection_interval: 30s
 '''
-    names += ", redis/om"
+    om_pipe += '''
+    metrics/redis_om:
+      receivers: [redis/om]
+      processors: [memory_limiter, resourcedetection, resource/redis_om, batch]
+      exporters: [otlp]
+'''
+
 if os.environ.get("OM_POSTGRES_ENDPOINT") and os.environ.get("OM_POSTGRES_PASSWORD"):
-    om += f'''
+    om_recv += f'''
   postgresql/om:
     endpoint: "{os.environ["OM_POSTGRES_ENDPOINT"]}"
     username: "{os.environ.get("OM_POSTGRES_USERNAME","omstudio")}"
@@ -100,12 +106,27 @@ if os.environ.get("OM_POSTGRES_ENDPOINT") and os.environ.get("OM_POSTGRES_PASSWO
       insecure: true
     collection_interval: 30s
 '''
-    names += ", postgresql/om"
-text = tpl.replace("__OM_RECEIVERS__", om).replace("__OM_RECEIVER_NAMES__", names)
-for k in ["REDIS_ENDPOINT","REDIS_PASSWORD","MYSQL_ENDPOINT","MYSQL_USERNAME","MYSQL_PASSWORD","MYSQL_DATABASE","NGINX_STUB_STATUS_URL","COLLECTOR_ENDPOINT"]:
+    om_pipe += '''
+    metrics/pg_om:
+      receivers: [postgresql/om]
+      processors: [memory_limiter, resourcedetection, resource/pg_om, batch]
+      exporters: [otlp]
+'''
+
+text = tpl.replace("__OM_RECEIVERS__", om_recv).replace("__OM_PIPELINES__", om_pipe)
+for k in [
+    "REDIS_ENDPOINT",
+    "REDIS_PASSWORD",
+    "MYSQL_ENDPOINT",
+    "MYSQL_USERNAME",
+    "MYSQL_PASSWORD",
+    "MYSQL_DATABASE",
+    "NGINX_STUB_STATUS_URL",
+    "COLLECTOR_ENDPOINT",
+]:
     text = text.replace("${%s}" % k, os.environ[k])
 Path(os.environ["TMP"]).write_text(text)
-print("rendered", os.environ["TMP"], "bytes", len(text), "om_names", names)
+print("rendered", os.environ["TMP"], "bytes", len(text))
 print("nginx", os.environ["NGINX_STUB_STATUS_URL"], "redis", os.environ["REDIS_ENDPOINT"], "mysql", os.environ["MYSQL_ENDPOINT"])
 print("om_redis", os.environ.get("OM_REDIS_ENDPOINT"), "om_pg", os.environ.get("OM_POSTGRES_ENDPOINT"))
 PY
@@ -113,14 +134,30 @@ PY
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker rm -f hostmetrics-otel >/dev/null 2>&1 || true
 
+SOCK_ARGS=()
+if [[ -S /var/run/docker.sock ]]; then
+  SOCK_ARGS+=(-v /var/run/docker.sock:/var/run/docker.sock:ro)
+fi
+
+# contrib image runs as uid 10001; docker_stats + host process scrapers need root on the sock/hostfs.
+DOCKER_GID="$(stat -c '%g' /var/run/docker.sock 2>/dev/null || true)"
+GROUP_ARGS=()
+if [[ -n "${DOCKER_GID}" ]]; then
+  GROUP_ARGS+=(--group-add "$DOCKER_GID")
+fi
+
 docker run -d --name "$NAME" --restart unless-stopped \
   --network host \
+  --user 0:0 \
+  "${GROUP_ARGS[@]}" \
+  -e DOCKER_API_VERSION=1.44 \
   -v /:/hostfs:ro \
+  "${SOCK_ARGS[@]}" \
   -v "$TMP:/etc/otelcol-contrib/config.yaml:ro" \
   "$IMAGE" \
   --config=/etc/otelcol-contrib/config.yaml
 
 echo "started $NAME (host network) → $COLLECTOR_ENDPOINT"
 docker ps --filter name="$NAME" --format '{{.Names}} {{.Status}}'
-sleep 3
-docker logs "$NAME" 2>&1 | tail -40
+sleep 4
+docker logs "$NAME" 2>&1 | tail -50
