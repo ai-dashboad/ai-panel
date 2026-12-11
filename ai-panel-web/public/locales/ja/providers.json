@@ -1,0 +1,22 @@
+{
+  "title": "Provider Configuration",
+  "reload": "Reload Pool",
+  "addPreset": "Add from Preset",
+  "addKey": "Add API Key",
+  "direct": "Direct",
+  "routing": "Routing",
+  "aggregation": "Aggregation",
+  "directHint": "Model → its provider",
+  "routingHint": "Failover chain",
+  "aggregationHint": "Model groups",
+  "activeKeys": "Active Keys",
+  "totalKeys": "Total Keys",
+  "models": "Models",
+  "keys": "Keys",
+  "fetch": "Fetch",
+  "edit": "Edit",
+  "more": "+{{n}} more",
+  "routingMode": "Routing mode: {{mode}}",
+  "routingUpdated": "Routing updated",
+  "poolReloaded": "Key pool reloaded"
+}

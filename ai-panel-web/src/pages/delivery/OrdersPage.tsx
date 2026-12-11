@@ -23,7 +23,7 @@ import { useI18n } from '@/i18n/useI18n'
 const { Text } = Typography
 
 export default function OrdersPage() {
-  const { t } = useI18n()
+  const { t } = useI18n(['orders', 'common'])
   const [rows, setRows] = useState<ExternalOrder[]>([])
   const [platforms, setPlatforms] = useState<PlatformConfig[]>([])
   const [loading, setLoading] = useState(false)

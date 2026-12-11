@@ -43,7 +43,7 @@ const saveCache = (cache: Record<string, string>) => {
 }
 
 export default function ApiKeysPage() {
-  const { t } = useI18n()
+  const { t } = useI18n(['keys', 'common'])
   const { keys, loading, fetchKeys, createKey, deleteKey, regenerateKey } = useApiKeyStore()
   const [createOpen, setCreateOpen] = useState(false)
   const [keyDialogOpen, setKeyDialogOpen] = useState(false)

@@ -1,0 +1,19 @@
+#
+# Crowdin ↔ AI Gateway locales
+# Source: public/locales/en/*.json
+# Translations: public/locales/%locale%/*.json  (zh-CN, ja, …)
+#
+# CLI: crowdin upload sources && crowdin download
+# OTA: set VITE_I18N_LOAD_PATH to distribution URL with {{lng}}/{{ns}}.json
+#
+project_id_env: CROWDIN_PROJECT_ID
+api_token_env: CROWDIN_PERSONAL_TOKEN
+base_path: ai-panel-web
+preserve_hierarchy: true
+
+files:
+  - source: /public/locales/en/*.json
+    translation: /public/locales/%locale%/%original_file_name%
+    dest: /locales/%original_file_name%
+    type: json
+    update_option: update_as_unapproved

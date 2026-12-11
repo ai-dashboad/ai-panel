@@ -9,6 +9,9 @@ type User struct {
 	PasswordHash string    `gorm:"size:255;not null"`
 	DisplayName  string    `gorm:"size:128"`
 	Role         string    `gorm:"size:32;not null;default:employee;index"` // admin | employee
+	// Language: BCP-47-ish UI preference (en | zh-CN | ja). Empty = client uses browser default.
+	Language     string    `gorm:"size:16"`
+	Timezone     string    `gorm:"size:64"`
 	Status       int       `gorm:"default:1"`
 	CreatedAt    time.Time
 	UpdatedAt    time.Time

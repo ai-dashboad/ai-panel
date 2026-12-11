@@ -27,7 +27,7 @@ function statusColor(status: string) {
 }
 
 export default function RechargePage() {
-  const { t } = useI18n()
+  const { t } = useI18n(['recharge', 'common'])
   const [skus, setSkus] = useState<RechargeSKU[]>([])
   const [orders, setOrders] = useState<RechargeOrder[]>([])
   const [filter, setFilter] = useState('')

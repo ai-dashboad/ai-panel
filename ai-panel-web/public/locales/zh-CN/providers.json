@@ -1,0 +1,22 @@
+{
+  "title": "上游渠道配置",
+  "reload": "刷新密钥池",
+  "addPreset": "从预设添加",
+  "addKey": "添加 API Key",
+  "direct": "直连",
+  "routing": "路由",
+  "aggregation": "聚合",
+  "directHint": "模型 → 对应提供商",
+  "routingHint": "故障切换链",
+  "aggregationHint": "模型分组",
+  "activeKeys": "活跃密钥",
+  "totalKeys": "密钥总数",
+  "models": "模型",
+  "keys": "密钥",
+  "fetch": "拉取",
+  "edit": "编辑",
+  "more": "+{{n}} 更多",
+  "routingMode": "路由模式：{{mode}}",
+  "routingUpdated": "路由已更新",
+  "poolReloaded": "密钥池已刷新"
+}

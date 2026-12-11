@@ -27,7 +27,7 @@ import { useI18n } from '@/i18n/useI18n'
 import './ModelsPage.scss'
 
 export default function ModelsPage() {
-  const { t } = useI18n()
+  const { t } = useI18n(['models', 'common'])
   const [loading, setLoading] = useState(true)
   const [models, setModels] = useState<CatalogModel[]>([])
   const [groups, setGroups] = useState<ModelGroup[]>([])

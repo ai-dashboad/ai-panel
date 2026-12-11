@@ -28,7 +28,7 @@ interface LedgerRecord {
 }
 
 export default function PoolPage() {
-  const { t } = useI18n()
+  const { t } = useI18n(['pool', 'common'])
   const [pool, setPool] = useState<PoolInfo | null>(null)
   const [providers, setProviders] = useState<ProviderPoolRow[]>([])
   const [ledger, setLedger] = useState<LedgerRecord[]>([])

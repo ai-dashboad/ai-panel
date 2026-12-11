@@ -31,7 +31,7 @@ interface AlertEvent {
 }
 
 export default function AlertsPage() {
-  const { t } = useI18n()
+  const { t } = useI18n(['alerts', 'common'])
   const [form] = Form.useForm<AlertConfig>()
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)

@@ -3,16 +3,16 @@ import { Button, Card, Form, Input, Select, Tabs, message } from 'antd'
 import { useUserStore, type UiTheme } from '@/stores/user'
 import { userApi } from '@/api/user'
 import { useI18n } from '@/i18n/useI18n'
+import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import type { Rule } from 'antd/es/form'
 
 export default function SettingsPage() {
   const userInfo = useUserStore((s) => s.userInfo)
   const fetchUserInfo = useUserStore((s) => s.fetchUserInfo)
   const language = useUserStore((s) => s.language)
-  const setLanguage = useUserStore((s) => s.setLanguage)
   const theme = useUserStore((s) => s.theme)
   const setTheme = useUserStore((s) => s.setTheme)
-  const { t } = useI18n()
+  const { t, setLanguage } = useI18n(['settings', 'common'])
   const [profileForm] = Form.useForm()
   const [pwdForm] = Form.useForm()
   const [preferences, setPreferences] = useState({
@@ -155,16 +155,17 @@ export default function SettingsPage() {
                   <Form.Item label={t('settings.language')}>
                     <Select
                       value={preferences.language}
-                      onChange={(value) => {
+                      onChange={async (value: AppLanguage) => {
                         setPreferences({ ...preferences, language: value })
-                        setLanguage(value)
-                        message.success(
-                          value.startsWith('zh') ? '语言已更新' : 'Language updated',
-                        )
+                        await setLanguage(value, { persistRemote: true })
+                        message.success(t('settings.languageUpdated'))
                       }}
                     >
-                      <Select.Option value="en">English</Select.Option>
-                      <Select.Option value="zh-cn">中文</Select.Option>
+                      {SUPPORTED_LANGUAGES.map((code) => (
+                        <Select.Option key={code} value={code}>
+                          {LANGUAGE_LABELS[code]}
+                        </Select.Option>
+                      ))}
                     </Select>
                   </Form.Item>
                   <Form.Item label={t('settings.theme')}>

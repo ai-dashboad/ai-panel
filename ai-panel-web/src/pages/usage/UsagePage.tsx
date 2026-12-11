@@ -8,7 +8,7 @@ import '@/styles/discord-stats.scss'
 const { RangePicker } = DatePicker
 
 export default function UsagePage() {
-  const { t, isZh } = useI18n()
+  const { t } = useI18n(['usage', 'common'])
   const [me, setMe] = useState<BillingMe | null>(null)
   const [records, setRecords] = useState<BillingRecord[]>([])
   const [loading, setLoading] = useState(false)
@@ -69,7 +69,7 @@ export default function UsagePage() {
         <div>
           <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700 }}>{t('usage.title')}</h2>
           <div className="dc-stats__sub">
-            {isZh ? '已分配额度与调用记录' : 'Your allocated quota and call history'}
+            {t('usage.subtitle')}
             {me?.billingRate && me.billingRate !== 1
               ? ` · billing rate ${Number(me.billingRate).toFixed(2)}×`
               : ''}

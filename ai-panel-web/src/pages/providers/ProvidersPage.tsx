@@ -61,7 +61,7 @@ const PROVIDER_COLORS: Record<string, string> = {
 }
 
 export default function ProvidersPage() {
-  const { t } = useI18n()
+  const { t } = useI18n(['providers', 'common'])
   const [providers, setProviders] = useState<Provider[]>([])
   const [apiKeys, setApiKeys] = useState<ProviderApiKey[]>([])
   const [presets, setPresets] = useState<ProviderPreset[]>([])
