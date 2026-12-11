@@ -7,7 +7,10 @@ export function useI18n() {
   const setLanguage = useUserStore((s) => s.setLanguage)
   const lang = useMemo(() => normalizeLang(language), [language])
 
-  const t = useCallback((key: MsgKey) => translate(lang, key), [lang])
+  const t = useCallback(
+    (key: MsgKey, vars?: Record<string, string | number>) => translate(lang, key, vars),
+    [lang],
+  )
 
   return { lang, t, setLanguage, isZh: lang === 'zh-cn' }
 }

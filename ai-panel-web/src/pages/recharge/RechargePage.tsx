@@ -14,16 +14,9 @@ import {
 import { ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { rechargeApi, type RechargeOrder, type RechargeSKU } from '@/api/recharge'
+import { useI18n } from '@/i18n/useI18n'
 import '../../styles/resource-page.scss'
 import './RechargePage.scss'
-
-const categories = [
-  { value: '', label: 'All' },
-  { value: 'gpt_membership', label: 'GPT · Codex' },
-  { value: 'codex_pack', label: 'Codex packs' },
-  { value: 'grok', label: 'Grok' },
-  { value: 'finished_account', label: 'Accounts' },
-]
 
 function statusColor(status: string) {
   const s = (status || '').toLowerCase()
@@ -34,6 +27,7 @@ function statusColor(status: string) {
 }
 
 export default function RechargePage() {
+  const { t } = useI18n()
   const [skus, setSkus] = useState<RechargeSKU[]>([])
   const [orders, setOrders] = useState<RechargeOrder[]>([])
   const [filter, setFilter] = useState('')
@@ -42,6 +36,17 @@ export default function RechargePage() {
   const [open, setOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [form] = Form.useForm()
+
+  const categories = useMemo(
+    () => [
+      { value: '', label: t('recharge.catAll') },
+      { value: 'gpt_membership', label: t('recharge.catGpt') },
+      { value: 'codex_pack', label: t('recharge.catCodex') },
+      { value: 'grok', label: t('recharge.catGrok') },
+      { value: 'finished_account', label: t('recharge.catAccounts') },
+    ],
+    [t],
+  )
 
   const loadSkus = async () => {
     setLoading(true)
@@ -81,13 +86,11 @@ export default function RechargePage() {
     <div className="resource-page recharge-page" data-testid="recharge-page">
       <div className="page-header">
         <div>
-          <h1>Top-up</h1>
-          <p className="subtitle">
-            Membership & quota fulfillment by admin — no online payment gateway
-          </p>
+          <h1>{t('recharge.title')}</h1>
+          <p className="subtitle">{t('recharge.subtitle')}</p>
         </div>
         <Button icon={<ReloadOutlined />} onClick={() => refresh()}>
-          Refresh
+          {t('recharge.refresh')}
         </Button>
       </div>
 
@@ -117,31 +120,33 @@ export default function RechargePage() {
                   </div>
                 </div>
               </div>
-              <p className="desc">{sku.description || 'No description'}</p>
+              <p className="desc">{sku.description || t('recharge.noDesc')}</p>
               <code className="mono">
                 ¥{Number(sku.priceCny).toFixed(2)}
-                {sku.officialUsd != null ? ` · official $${sku.officialUsd}` : ''}
+                {sku.officialUsd != null
+                  ? ` · ${t('recharge.official')} $${sku.officialUsd}`
+                  : ''}
                 {sku.sku ? ` · ${sku.sku}` : ''}
               </code>
               <div className="card-actions">
                 <Button type="primary" onClick={() => openApply(sku)}>
-                  Apply
+                  {t('recharge.apply')}
                 </Button>
               </div>
             </article>
           ))}
-          {!loading && filtered.length === 0 && <Empty description="No SKUs in this category" />}
+          {!loading && filtered.length === 0 && <Empty description={t('recharge.noSkus')} />}
         </div>
       </Spin>
 
       <section className="orders-block">
         <div className="section-header">
           <div>
-            <h2>My requests</h2>
-            <p className="subtitle">Track fulfillment status and delivery notes</p>
+            <h2>{t('recharge.myRequests')}</h2>
+            <p className="subtitle">{t('recharge.myRequestsHint')}</p>
           </div>
           <Button type="link" onClick={() => loadOrders()}>
-            Refresh
+            {t('recharge.refresh')}
           </Button>
         </div>
         <Table
@@ -149,39 +154,39 @@ export default function RechargePage() {
           dataSource={orders}
           data-testid="recharge-orders"
           pagination={{ pageSize: 10, hideOnSinglePage: true }}
-          locale={{ emptyText: <Empty description="No requests yet" /> }}
+          locale={{ emptyText: <Empty description={t('recharge.noRequests')} /> }}
           columns={[
-            { title: 'Order', dataIndex: 'externalOrderId', ellipsis: true },
-            { title: 'SKU', dataIndex: 'sku', width: 140 },
+            { title: t('recharge.colOrder'), dataIndex: 'externalOrderId', ellipsis: true },
+            { title: t('recharge.colSku'), dataIndex: 'sku', width: 140 },
             {
-              title: 'Amount',
+              title: t('recharge.colAmount'),
               dataIndex: 'amount',
               width: 100,
               render: (v: number) => `¥${Number(v).toFixed(2)}`,
             },
             {
-              title: 'Status',
+              title: t('recharge.colStatus'),
               dataIndex: 'status',
               width: 120,
               render: (v: string) => <Tag color={statusColor(v)}>{v || '—'}</Tag>,
             },
             {
-              title: 'Created',
+              title: t('recharge.colCreated'),
               dataIndex: 'createdAt',
               width: 150,
               render: (v: string) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm') : '—'),
             },
-            { title: 'Delivery', dataIndex: 'deliveryContent', ellipsis: true },
+            { title: t('recharge.colDelivery'), dataIndex: 'deliveryContent', ellipsis: true },
           ]}
         />
       </section>
 
       <Modal
-        title="Apply for top-up"
+        title={t('recharge.modalTitle')}
         open={open}
         confirmLoading={submitting}
-        okText="Submit"
-        cancelText="Cancel"
+        okText={t('recharge.submit')}
+        cancelText={t('recharge.cancel')}
         onCancel={() => setOpen(false)}
         onOk={async () => {
           if (!current) return
@@ -194,7 +199,7 @@ export default function RechargePage() {
               buyerPhone: values.buyerPhone,
               buyerMessage: values.buyerMessage,
             })
-            message.success('Request submitted')
+            message.success(t('recharge.submitted'))
             setOpen(false)
             loadOrders()
           } finally {
@@ -203,7 +208,7 @@ export default function RechargePage() {
         }}
       >
         <Form form={form} layout="vertical">
-          <Form.Item label="Product">
+          <Form.Item label={t('recharge.product')}>
             <Input
               disabled
               value={
@@ -211,14 +216,14 @@ export default function RechargePage() {
               }
             />
           </Form.Item>
-          <Form.Item name="quantity" label="Quantity" rules={[{ required: true }]}>
+          <Form.Item name="quantity" label={t('recharge.quantity')} rules={[{ required: true }]}>
             <InputNumber min={1} max={20} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="buyerPhone" label="Phone">
-            <Input placeholder="Optional" />
+          <Form.Item name="buyerPhone" label={t('recharge.phone')}>
+            <Input placeholder={t('recharge.optional')} />
           </Form.Item>
-          <Form.Item name="buyerMessage" label="Notes / account">
-            <Input.TextArea rows={3} placeholder="Account to top up or special requirements" />
+          <Form.Item name="buyerMessage" label={t('recharge.notes')}>
+            <Input.TextArea rows={3} placeholder={t('recharge.notesPlaceholder')} />
           </Form.Item>
         </Form>
       </Modal>

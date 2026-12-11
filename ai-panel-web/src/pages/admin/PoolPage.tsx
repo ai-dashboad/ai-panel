@@ -2,12 +2,10 @@ import { useEffect, useState } from 'react'
 import {
   Button,
   Card,
-  Col,
   Form,
   Input,
   InputNumber,
   Modal,
-  Row,
   Statistic,
   Table,
   Tag,
@@ -16,6 +14,7 @@ import {
 } from 'antd'
 import dayjs from 'dayjs'
 import { adminApi, type PoolInfo, type ProviderPoolRow } from '@/api/admin'
+import { useI18n } from '@/i18n/useI18n'
 
 const { Text } = Typography
 
@@ -29,6 +28,7 @@ interface LedgerRecord {
 }
 
 export default function PoolPage() {
+  const { t } = useI18n()
   const [pool, setPool] = useState<PoolInfo | null>(null)
   const [providers, setProviders] = useState<ProviderPoolRow[]>([])
   const [ledger, setLedger] = useState<LedgerRecord[]>([])
@@ -73,11 +73,11 @@ export default function PoolPage() {
       setSaving(true)
       const res = await adminApi.poolTopup(values.amount, values.note)
       setPool(res.data)
-      message.success('模型池已充值')
+      message.success(t('pool.topupOk'))
       setTopupVisible(false)
       load()
     } catch (error: any) {
-      message.error(error.message || '充值失败')
+      message.error(error.message || t('pool.topupFail'))
     } finally {
       setSaving(false)
     }
@@ -91,108 +91,117 @@ export default function PoolPage() {
     <div style={{ padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>模型池</h1>
-          <Text type="secondary">管理员视图：池预算与上游渠道配额</Text>
+          <h1 style={{ margin: 0, fontSize: 24 }}>{t('pool.title')}</h1>
+          <Text type="secondary">{t('pool.subtitle')}</Text>
         </div>
         <Button type="primary" onClick={handleTopup}>
-          充值模型池
+          {t('pool.topup')}
         </Button>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
         <Card loading={loading}>
-          <Statistic title="总预算" prefix="$" value={pool?.totalBudget ?? 0} precision={2} />
+          <Statistic title={t('pool.totalBudget')} prefix="$" value={pool?.totalBudget ?? 0} precision={2} />
         </Card>
         <Card loading={loading}>
-          <Statistic title="已分配给员工" prefix="$" value={pool?.allocated ?? 0} precision={2} />
+          <Statistic title={t('pool.allocated')} prefix="$" value={pool?.allocated ?? 0} precision={2} />
         </Card>
         <Card loading={loading}>
-          <Statistic title="剩余可分配" prefix="$" value={pool?.remaining ?? 0} precision={2} />
+          <Statistic title={t('pool.remaining')} prefix="$" value={pool?.remaining ?? 0} precision={2} />
         </Card>
         <Card loading={loading}>
-          <Statistic title="已消费" prefix="$" value={pool?.consumed ?? 0} precision={2} />
+          <Statistic title={t('pool.consumed')} prefix="$" value={pool?.consumed ?? 0} precision={2} />
         </Card>
       </div>
 
-      <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>上游渠道</h3>
+      <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>{t('pool.upstream')}</h3>
       <Table
         rowKey="id"
         dataSource={providers}
         loading={loading}
         pagination={false}
+        locale={{ emptyText: t('common.noData') }}
         columns={[
-          { title: '提供商', dataIndex: 'providerName', width: 140 },
-          { title: '代码', dataIndex: 'providerCode', width: 120 },
+          { title: t('pool.provider'), dataIndex: 'providerName', width: 140 },
+          { title: t('pool.code'), dataIndex: 'providerCode', width: 120 },
           {
-            title: '密钥',
+            title: t('pool.secretKey'),
             width: 100,
             render: (_, row: ProviderPoolRow) => `${row.activeKeys}/${row.keyCount}`,
           },
           {
-            title: '每日配额',
+            title: t('pool.dailyQuota'),
             render: (_, row: ProviderPoolRow) => {
               if (row.dailyQuota > 0) {
                 return (
                   <span>
-                    {row.usedQuotaToday} / {row.dailyQuota} (剩余 {row.remainingQuotaToday})
+                    {row.usedQuotaToday} / {row.dailyQuota} (
+                    {t('pool.remainingToday', { n: row.remainingQuotaToday })})
                   </span>
                 )
               }
-              return <Text type="secondary">未设置</Text>
+              return <Text type="secondary">{t('pool.notSet')}</Text>
             },
           },
           {
-            title: '状态',
+            title: t('pool.status'),
             dataIndex: 'enabled',
             width: 100,
             render: (enabled: boolean) => (
-              <Tag color={enabled ? 'success' : 'default'}>{enabled ? '开启' : '关闭'}</Tag>
+              <Tag color={enabled ? 'success' : 'default'}>
+                {enabled ? t('pool.enabled') : t('pool.disabled')}
+              </Tag>
             ),
           },
         ]}
       />
 
-      <h3 style={{ margin: '24px 0 12px', fontSize: 16 }}>分配账本</h3>
+      <h3 style={{ margin: '24px 0 12px', fontSize: 16 }}>{t('pool.ledger')}</h3>
       <Table
         rowKey="id"
         dataSource={ledger}
         loading={loading}
         size="small"
         pagination={false}
+        locale={{ emptyText: t('common.noData') }}
         columns={[
           {
-            title: '时间',
+            title: t('pool.time'),
             dataIndex: 'createdAt',
             width: 170,
             render: (time: string) => formatTime(time),
           },
-          { title: '类型', dataIndex: 'kind', width: 120 },
-          { title: '用户', dataIndex: 'userId', width: 80 },
+          { title: t('pool.kind'), dataIndex: 'kind', width: 120 },
+          { title: t('pool.user'), dataIndex: 'userId', width: 80 },
           {
-            title: '金额',
+            title: t('pool.amount'),
             dataIndex: 'amount',
             width: 100,
             render: (amount: number) => Number(amount).toFixed(2),
           },
-          { title: '备注', dataIndex: 'note' },
+          { title: t('pool.note'), dataIndex: 'note' },
         ]}
       />
 
       <Modal
-        title="充值模型池"
+        title={t('pool.modalTitle')}
         open={topupVisible}
         onCancel={() => setTopupVisible(false)}
         onOk={handleSaveTopup}
         confirmLoading={saving}
         width={420}
-        okText="确认"
-        cancelText="取消"
+        okText={t('pool.confirm')}
+        cancelText={t('pool.cancel')}
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="amount" label="金额 (USD)" rules={[{ required: true, message: '请输入金额' }]}>
+          <Form.Item
+            name="amount"
+            label={t('pool.amountUsd')}
+            rules={[{ required: true, message: t('pool.amountRequired') }]}
+          >
             <InputNumber min={1} step={100} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="note" label="备注">
+          <Form.Item name="note" label={t('pool.note')}>
             <Input />
           </Form.Item>
         </Form>

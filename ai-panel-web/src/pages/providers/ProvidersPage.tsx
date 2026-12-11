@@ -38,10 +38,10 @@ interface RoutingConfig {
   failover: string[]
 }
 
-const MODES = [
-  { value: 'direct' as const, label: 'Direct', desc: 'Model → its provider' },
-  { value: 'routing' as const, label: 'Routing', desc: 'Failover chain' },
-  { value: 'aggregation' as const, label: 'Aggregation', desc: 'Model groups' },
+const MODE_KEYS = [
+  { value: 'direct' as const, labelKey: 'providers.direct' as const, descKey: 'providers.directHint' as const },
+  { value: 'routing' as const, labelKey: 'providers.routing' as const, descKey: 'providers.routingHint' as const },
+  { value: 'aggregation' as const, labelKey: 'providers.aggregation' as const, descKey: 'providers.aggregationHint' as const },
 ]
 
 const PROVIDER_INITIALS: Record<string, string> = {
@@ -61,7 +61,7 @@ const PROVIDER_COLORS: Record<string, string> = {
 }
 
 export default function ProvidersPage() {
-  const { t, isZh } = useI18n()
+  const { t } = useI18n()
   const [providers, setProviders] = useState<Provider[]>([])
   const [apiKeys, setApiKeys] = useState<ProviderApiKey[]>([])
   const [presets, setPresets] = useState<ProviderPreset[]>([])
@@ -144,7 +144,7 @@ export default function ProvidersPage() {
         defaultGroupCode: res.data.defaultGroupCode,
         failover: res.data.failover || [],
       })
-      message.success(`Routing mode: ${mode}`)
+      message.success(t('providers.routingMode', { mode }))
     } catch (err: any) {
       message.error(err?.message || 'Failed to update routing mode')
     }
@@ -160,7 +160,7 @@ export default function ProvidersPage() {
         defaultGroupCode: res.data.defaultGroupCode,
         failover: res.data.failover || [],
       })
-      message.success('Routing updated')
+      message.success(t('providers.routingUpdated'))
     } catch (err: any) {
       message.error(err?.message || 'Failed to update routing')
     }
@@ -170,7 +170,7 @@ export default function ProvidersPage() {
     setReloading(true)
     try {
       await providerApi.reloadKeyPool()
-      message.success('Key pool reloaded')
+      message.success(t('providers.poolReloaded'))
       await loadApiKeys()
     } catch (err: any) {
       message.error(err?.message || 'Failed to reload key pool')
@@ -435,13 +435,13 @@ export default function ProvidersPage() {
   return (
     <div className="providers-page">
       <div className="page-header">
-        <h1>{isZh ? '上游渠道配置' : 'Provider Configuration'}</h1>
+        <h1>{t('providers.title')}</h1>
         <div className="header-actions">
           <Button icon={<ReloadOutlined />} loading={reloading} onClick={handleReload}>
             {t('providers.reload')}
           </Button>
           <Button icon={<PlusOutlined />} onClick={handleOpenPresetDrawer} data-testid="add-from-preset">
-            {isZh ? '从预设添加' : 'Add from Preset'}
+            {t('providers.addPreset')}
           </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAddKey}>
             {t('providers.addKey')}
@@ -452,14 +452,14 @@ export default function ProvidersPage() {
       {/* Routing Mode Panel */}
       <div className="mode-panel">
         <div className="mode-tabs">
-          {MODES.map((m) => (
+          {MODE_KEYS.map((m) => (
             <button
               key={m.value}
               className={`mode-tab ${routing.mode === m.value ? 'active' : ''}`}
               onClick={() => handleSetMode(m.value)}
             >
-              <strong>{m.label}</strong>
-              <span>{m.desc}</span>
+              <strong>{t(m.labelKey)}</strong>
+              <span>{t(m.descKey)}</span>
             </button>
           ))}
         </div>
@@ -533,15 +533,15 @@ export default function ProvidersPage() {
               <div className="provider-stats">
                 <div className="stat">
                   <span className="stat-value">{provider.activeKeyCount}</span>
-                  <span className="stat-label">Active Keys</span>
+                  <span className="stat-label">{t('providers.activeKeys')}</span>
                 </div>
                 <div className="stat">
                   <span className="stat-value">{provider.keyCount}</span>
-                  <span className="stat-label">Total Keys</span>
+                  <span className="stat-label">{t('providers.totalKeys')}</span>
                 </div>
                 <div className="stat">
                   <span className="stat-value">{provider.models?.length || 0}</span>
-                  <span className="stat-label">Models</span>
+                  <span className="stat-label">{t('providers.models')}</span>
                 </div>
               </div>
 
@@ -552,23 +552,23 @@ export default function ProvidersPage() {
                   </Tag>
                 ))}
                 {(provider.models?.length || 0) > 3 && (
-                  <Tag color="blue">+{provider.models.length - 3} more</Tag>
+                  <Tag color="blue">{t('providers.more', { n: provider.models.length - 3 })}</Tag>
                 )}
               </div>
 
               <Space size="small" className="provider-actions">
                 <Button size="small" icon={<KeyOutlined />} onClick={() => handleViewKeys(provider)}>
-                  Keys
+                  {t('providers.keys')}
                 </Button>
                 <Button
                   size="small"
                   loading={discovering === provider.type}
                   onClick={() => handleDiscoverModels(provider)}
                 >
-                  Fetch
+                  {t('providers.fetch')}
                 </Button>
                 <Button size="small" icon={<EditOutlined />} onClick={() => handleEditProvider(provider)}>
-                  Edit
+                  {t('providers.edit')}
                 </Button>
               </Space>
             </Card>

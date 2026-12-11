@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Form, Input, Select, Tabs, message } from 'antd'
-import { useUserStore } from '@/stores/user'
+import { useUserStore, type UiTheme } from '@/stores/user'
 import { userApi } from '@/api/user'
+import { useI18n } from '@/i18n/useI18n'
 import type { Rule } from 'antd/es/form'
 
 export default function SettingsPage() {
@@ -9,16 +10,23 @@ export default function SettingsPage() {
   const fetchUserInfo = useUserStore((s) => s.fetchUserInfo)
   const language = useUserStore((s) => s.language)
   const setLanguage = useUserStore((s) => s.setLanguage)
+  const theme = useUserStore((s) => s.theme)
+  const setTheme = useUserStore((s) => s.setTheme)
+  const { t } = useI18n()
   const [profileForm] = Form.useForm()
   const [pwdForm] = Form.useForm()
   const [preferences, setPreferences] = useState({
     language: language || 'en',
-    theme: 'light',
+    theme: theme || 'dark',
   })
 
   useEffect(() => {
-    setPreferences((p) => ({ ...p, language: language || 'en' }))
-  }, [language])
+    setPreferences((p) => ({
+      ...p,
+      language: language || 'en',
+      theme: theme || 'dark',
+    }))
+  }, [language, theme])
 
   useEffect(() => {
     profileForm.setFieldsValue({
@@ -28,13 +36,13 @@ export default function SettingsPage() {
   }, [userInfo, profileForm])
 
   const passwordRules: Record<string, Rule[]> = {
-    oldPassword: [{ required: true, message: 'Please enter current password' }],
+    oldPassword: [{ required: true, message: t('settings.currentPassword') }],
     newPassword: [
-      { required: true, message: 'Please enter new password' },
+      { required: true, message: t('settings.newPassword') },
       { min: 8, message: 'Password must be at least 8 characters' },
     ],
     confirmPassword: [
-      { required: true, message: 'Please confirm password' },
+      { required: true, message: t('settings.confirmPassword') },
       ({ getFieldValue }) => ({
         validator(_, value) {
           if (!value || getFieldValue('newPassword') === value) {
@@ -47,16 +55,16 @@ export default function SettingsPage() {
   }
 
   return (
-    <Card title={language?.startsWith('zh') ? '设置' : 'Settings'}>
+    <Card title={t('settings.title')}>
       <Tabs
         items={[
           {
             key: 'profile',
-            label: language?.startsWith('zh') ? '资料' : 'Profile',
+            label: t('settings.profile'),
             children: (
               <div style={{ maxWidth: 500 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>
-                  Profile Information
+                  {t('settings.profileInfo')}
                 </h3>
                 <Form
                   form={profileForm}
@@ -64,21 +72,21 @@ export default function SettingsPage() {
                   onFinish={async (values) => {
                     await userApi.updateUserInfo(values)
                     await fetchUserInfo()
-                    message.success('Profile updated')
+                    message.success(t('settings.profileUpdated'))
                   }}
                 >
-                  <Form.Item label="Username">
+                  <Form.Item label={t('settings.username')}>
                     <Input disabled value={userInfo?.username} />
                   </Form.Item>
-                  <Form.Item name="email" label="Email" rules={[{ type: 'email' }]}>
+                  <Form.Item name="email" label={t('settings.email')} rules={[{ type: 'email' }]}>
                     <Input />
                   </Form.Item>
-                  <Form.Item name="displayName" label="Nickname">
-                    <Input placeholder="Display name" />
+                  <Form.Item name="displayName" label={t('settings.nickname')}>
+                    <Input placeholder={t('settings.displayName')} />
                   </Form.Item>
                   <Form.Item>
                     <Button type="primary" htmlType="submit">
-                      Save Changes
+                      {t('settings.saveChanges')}
                     </Button>
                   </Form.Item>
                 </Form>
@@ -87,11 +95,11 @@ export default function SettingsPage() {
           },
           {
             key: 'security',
-            label: language?.startsWith('zh') ? '安全' : 'Security',
+            label: t('settings.security'),
             children: (
               <div style={{ maxWidth: 500 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>
-                  Change Password
+                  {t('settings.changePassword')}
                 </h3>
                 <Form
                   form={pwdForm}
@@ -101,34 +109,34 @@ export default function SettingsPage() {
                       oldPassword: values.oldPassword,
                       newPassword: values.newPassword,
                     })
-                    message.success('Password changed')
+                    message.success(t('settings.passwordChanged'))
                     pwdForm.resetFields()
                   }}
                 >
                   <Form.Item
                     name="oldPassword"
-                    label="Current Password"
+                    label={t('settings.currentPassword')}
                     rules={passwordRules.oldPassword}
                   >
                     <Input.Password />
                   </Form.Item>
                   <Form.Item
                     name="newPassword"
-                    label="New Password"
+                    label={t('settings.newPassword')}
                     rules={passwordRules.newPassword}
                   >
                     <Input.Password />
                   </Form.Item>
                   <Form.Item
                     name="confirmPassword"
-                    label="Confirm New Password"
+                    label={t('settings.confirmPassword')}
                     rules={passwordRules.confirmPassword}
                   >
                     <Input.Password />
                   </Form.Item>
                   <Form.Item>
                     <Button type="primary" htmlType="submit">
-                      Update Password
+                      {t('settings.updatePassword')}
                     </Button>
                   </Form.Item>
                 </Form>
@@ -137,14 +145,14 @@ export default function SettingsPage() {
           },
           {
             key: 'preferences',
-            label: language?.startsWith('zh') ? '偏好' : 'Preferences',
+            label: t('settings.preferences'),
             children: (
               <div style={{ maxWidth: 400 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>
-                  {language?.startsWith('zh') ? '显示偏好' : 'Display Preferences'}
+                  {t('settings.displayPrefs')}
                 </h3>
                 <Form layout="vertical">
-                  <Form.Item label={language?.startsWith('zh') ? '语言' : 'Language'}>
+                  <Form.Item label={t('settings.language')}>
                     <Select
                       value={preferences.language}
                       onChange={(value) => {
@@ -159,19 +167,18 @@ export default function SettingsPage() {
                       <Select.Option value="zh-cn">中文</Select.Option>
                     </Select>
                   </Form.Item>
-                  <Form.Item label={language?.startsWith('zh') ? '主题' : 'Theme'}>
+                  <Form.Item label={t('settings.theme')}>
                     <Select
                       value={preferences.theme}
-                      onChange={(value) => {
+                      onChange={(value: UiTheme) => {
                         setPreferences({ ...preferences, theme: value })
-                        message.info(
-                          language?.startsWith('zh') ? '主题已保存（本地）' : 'Theme preference saved (local only)',
-                        )
+                        setTheme(value)
+                        message.success(t('settings.themeUpdated'))
                       }}
                     >
-                      <Select.Option value="light">Light</Select.Option>
-                      <Select.Option value="dark">Dark</Select.Option>
-                      <Select.Option value="system">System</Select.Option>
+                      <Select.Option value="light">{t('settings.themeLight')}</Select.Option>
+                      <Select.Option value="dark">{t('settings.themeDark')}</Select.Option>
+                      <Select.Option value="system">{t('settings.themeSystem')}</Select.Option>
                     </Select>
                   </Form.Item>
                 </Form>
