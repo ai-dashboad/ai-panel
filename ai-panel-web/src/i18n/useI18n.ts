@@ -34,18 +34,17 @@ export function useI18n(ns?: I18nNamespace | I18nNamespace[]) {
   const t = useCallback(
     (key: string, vars?: Vars) => {
       const dot = key.indexOf('.')
-      if (dot === -1) {
-        return i18nT(key, vars as object)
-      }
-      const namespace = key.slice(0, dot)
-      const rest = key.slice(dot + 1)
-      const options: Record<string, unknown> = { ns: namespace, ...(vars || {}) }
-      // plurals: prefer count over n
+      const options: Record<string, unknown> = { ...(vars || {}) }
       if (vars && 'n' in vars && vars.count === undefined) {
         options.count = Number(vars.n)
       }
-      // i18next interpolation uses {{name}}; we also accept legacy {name} via already-converted JSON
-      return i18nT(rest, options)
+      if (dot === -1) {
+        return String(i18nT(key, options))
+      }
+      const namespace = key.slice(0, dot)
+      const rest = key.slice(dot + 1)
+      options.ns = namespace
+      return String(i18nT(rest, options))
     },
     [i18nT],
   )

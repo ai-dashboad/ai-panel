@@ -83,7 +83,6 @@ export function initI18n(initialLng?: AppLanguage) {
       react: {
         useSuspense: true,
       },
-      compatibilityJSON: 'v4',
       returnNull: false,
     })
     .then(() => i18n)

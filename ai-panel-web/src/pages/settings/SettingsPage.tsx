@@ -154,7 +154,7 @@ export default function SettingsPage() {
                 <Form layout="vertical">
                   <Form.Item label={t('settings.language')}>
                     <Select
-                      value={preferences.language}
+                      value={preferences.language as AppLanguage}
                       onChange={async (value: AppLanguage) => {
                         setPreferences({ ...preferences, language: value })
                         await setLanguage(value, { persistRemote: true })

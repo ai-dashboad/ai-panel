@@ -88,8 +88,8 @@ export default function OrdersPage() {
       onOk: async () => {
         setRetryingAll(true)
         try {
-          const count = await deliveryApi.retryFailedOrders(3)
-          message.success(t('orders.retried', { n: count as number }))
+          const res = await deliveryApi.retryFailedOrders(3)
+          message.success(t('orders.retried', { n: Number(res.data ?? 0) }))
           load()
         } catch (error: any) {
           message.error(error.message || t('orders.retryFail'))
