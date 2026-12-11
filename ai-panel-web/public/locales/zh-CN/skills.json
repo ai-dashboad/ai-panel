@@ -1,0 +1,20 @@
+{
+  "title": "技能",
+  "subtitle": "可复用的 Agent 技能 — 导入、启用并分发给客户端",
+  "add": "添加技能",
+  "edit": "编辑",
+  "delete": "删除",
+  "empty": "暂无技能",
+  "confirm": "确认",
+  "deleteContent": "删除技能「{{name}}」？",
+  "nameContentRequired": "需要名称与内容",
+  "modalAdd": "添加技能",
+  "modalEdit": "编辑技能",
+  "name": "名称",
+  "content": "内容",
+  "tags": "标签",
+  "tagsPh": "code, review",
+  "description": "描述",
+  "save": "保存",
+  "cancel": "取消"
+}

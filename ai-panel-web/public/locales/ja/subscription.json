@@ -1,0 +1,17 @@
+{
+  "title": "サブスク",
+  "subtitle": "会員申請と審査",
+  "submit": "申請する",
+  "submitted": "申請を送信しました",
+  "cancelled": "申請を取り消しました",
+  "cancelConfirm": "取消の確認",
+  "cancelContent": "この申請を取り消しますか？",
+  "emailRequired": "メールとサービスが必要です",
+  "colEmail": "メール",
+  "colService": "サービス",
+  "colStatus": "状態",
+  "colActions": "操作",
+  "approve": "承認",
+  "reject": "却下",
+  "cancel": "キャンセル"
+}

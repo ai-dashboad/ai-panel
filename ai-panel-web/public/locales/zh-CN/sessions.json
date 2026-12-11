@@ -1,0 +1,21 @@
+{
+  "title": "会话",
+  "subtitle": "来自请求日志或导入 JSON 的可读回合",
+  "fromLogs": "从日志生成",
+  "importJson": "导入 JSON",
+  "empty": "暂无会话",
+  "select": "选择一个会话",
+  "noTurns": "暂无回合",
+  "built": "已从请求日志生成会话",
+  "invalidJson": "JSON 无效",
+  "confirm": "确认",
+  "deleteContent": "删除此会话？",
+  "titleRequired": "需要标题",
+  "titleLabel": "标题",
+  "modelId": "模型 ID",
+  "content": "内容",
+  "save": "保存",
+  "cancel": "取消",
+  "delete": "删除",
+  "newSession": "新建会话"
+}

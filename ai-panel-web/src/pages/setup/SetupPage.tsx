@@ -1,45 +1,36 @@
 import { Button, Card, Steps, Typography, message } from 'antd'
 import { useNavigate } from 'react-router-dom'
+import { useI18n } from '@/i18n/useI18n'
 
 export default function SetupPage() {
   const navigate = useNavigate()
+  const { t } = useI18n(['setup', 'common'])
 
   const finish = (to: string) => {
     localStorage.setItem('setupComplete', '1')
-    message.success('可以开始配置了')
+    message.success(t('setup.ready'))
     navigate(to)
   }
 
   return (
     <div style={{ maxWidth: 720, margin: '48px auto', padding: 24 }}>
       <Card>
-        <Typography.Title level={3}>欢迎使用 AI Gateway</Typography.Title>
-        <Typography.Paragraph type="secondary">
-          先完成这三步，即可用本站 Key 接入 Claude Code / Cursor，无需再申请官方 API Key。
-        </Typography.Paragraph>
+        <Typography.Title level={3}>{t('setup.title')}</Typography.Title>
+        <Typography.Paragraph type="secondary">{t('setup.hint')}</Typography.Paragraph>
         <Steps
           direction="vertical"
           current={0}
           items={[
-            {
-              title: '创建 API Key',
-              description: '控制台可下载 Claude 配置、安装脚本，或一键复制 Cursor 设置',
-            },
-            {
-              title: '（管理员）配置上游 Provider Key',
-              description: 'Providers 页添加 OpenAI / Anthropic / DeepSeek 等上游密钥与余额',
-            },
-            {
-              title: '开始调用',
-              description: '用下载的配置打开 Claude Code 或 Cursor 即可编程',
-            },
+            { title: t('setup.step1'), description: t('setup.step1Desc') },
+            { title: t('setup.step2'), description: t('setup.step2Desc') },
+            { title: t('setup.step3'), description: t('setup.step3Desc') },
           ]}
         />
         <div style={{ marginTop: 24, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <Button type="primary" onClick={() => finish('/api-keys')}>
-            去创建 API Key
+            {t('setup.goKeys')}
           </Button>
-          <Button onClick={() => finish('/dashboard')}>进入控制台</Button>
+          <Button onClick={() => finish('/dashboard')}>{t('setup.goConsole')}</Button>
         </div>
       </Card>
     </div>

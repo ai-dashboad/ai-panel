@@ -1,0 +1,20 @@
+{
+  "title": "提示词",
+  "subtitle": "带变量与工具范围的提示词库",
+  "add": "添加提示词",
+  "edit": "编辑",
+  "delete": "删除",
+  "empty": "暂无提示词",
+  "confirm": "确认",
+  "deleteContent": "删除提示词「{{name}}」？",
+  "nameBodyRequired": "需要名称与正文",
+  "modalAdd": "添加提示词",
+  "modalEdit": "编辑提示词",
+  "name": "名称",
+  "body": "正文",
+  "variables": "变量",
+  "variablesPh": "topic, tone",
+  "description": "描述",
+  "save": "保存",
+  "cancel": "取消"
+}

@@ -1,0 +1,13 @@
+{
+  "title": "AI Gateway へようこそ",
+  "hint": "この3ステップで Claude Code / Cursor をパネル Key で利用できます。公式 API Key は不要です。",
+  "step1": "API Key を作成",
+  "step1Desc": "コンソールから Claude 設定・インストールスクリプト・Cursor 設定を取得",
+  "step2": "（管理者）上流 Provider Key を設定",
+  "step2Desc": "Providers で OpenAI / Anthropic / DeepSeek などの鍵と残高を追加",
+  "step3": "呼び出し開始",
+  "step3Desc": "取得した設定で Claude Code または Cursor を開く",
+  "goKeys": "API Key を作成",
+  "goConsole": "コンソールへ",
+  "ready": "設定を開始できます"
+}

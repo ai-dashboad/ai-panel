@@ -1,7 +1,7 @@
 {
-  "save": "Save Changes",
-  "loading": "Loading…",
-  "cancel": "Cancel",
-  "confirm": "Confirm",
-  "noData": "No data"
+  "save": "変更を保存",
+  "loading": "読み込み中…",
+  "cancel": "キャンセル",
+  "confirm": "確認",
+  "noData": "データなし"
 }

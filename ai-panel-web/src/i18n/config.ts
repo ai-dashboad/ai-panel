@@ -15,6 +15,9 @@ export const I18N_NAMESPACES = [
   'nav',
   'layout',
   'settings',
+  'auth',
+  'dashboard',
+  'users',
   'keys',
   'providers',
   'models',
@@ -23,6 +26,17 @@ export const I18N_NAMESPACES = [
   'pool',
   'alerts',
   'orders',
+  'mcp',
+  'skills',
+  'prompts',
+  'sessions',
+  'subscription',
+  'skus',
+  'platforms',
+  'setup',
+  'error',
+  'pricing',
+  'docs',
 ] as const
 
 export type I18nNamespace = (typeof I18N_NAMESPACES)[number]

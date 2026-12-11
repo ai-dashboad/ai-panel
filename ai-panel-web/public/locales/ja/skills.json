@@ -1,0 +1,20 @@
+{
+  "title": "スキル",
+  "subtitle": "再利用可能なエージェントスキル — 取込・有効化・配布",
+  "add": "スキル追加",
+  "edit": "編集",
+  "delete": "削除",
+  "empty": "スキルがありません",
+  "confirm": "確認",
+  "deleteContent": "スキル「{{name}}」を削除しますか？",
+  "nameContentRequired": "名前と内容が必要です",
+  "modalAdd": "スキル追加",
+  "modalEdit": "スキル編集",
+  "name": "名前",
+  "content": "内容",
+  "tags": "タグ",
+  "tagsPh": "code, review",
+  "description": "説明",
+  "save": "保存",
+  "cancel": "キャンセル"
+}

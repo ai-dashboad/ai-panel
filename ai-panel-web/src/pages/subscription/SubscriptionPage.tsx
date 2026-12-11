@@ -19,8 +19,10 @@ import type {
   SubscriptionRequestStatus,
   WhoAmI,
 } from '@/types/subscription-request'
+import { useI18n } from '@/i18n/useI18n'
 
 export default function SubscriptionPage() {
+  const { t } = useI18n(['subscription', 'common'])
   const [activeTab, setActiveTab] = useState('mine')
   const [whoami, setWhoami] = useState<WhoAmI | null>(null)
   const [myRequests, setMyRequests] = useState<SubscriptionRequest[]>([])
@@ -79,7 +81,7 @@ export default function SubscriptionPage() {
     try {
       const values = await createForm.validateFields()
       if (!values.email || !values.service) {
-        message.error('Email and service are required')
+        message.error(t('subscription.emailRequired'))
         return
       }
       setSubmitting(true)
@@ -88,12 +90,12 @@ export default function SubscriptionPage() {
         service: values.service,
         note: values.note || undefined,
       })
-      message.success('Request submitted')
+      message.success(t('subscription.submitted'))
       setCreateDialogVisible(false)
       createForm.resetFields()
       await loadMyRequests()
     } catch (error: any) {
-      message.error(error.message || 'Failed to submit request')
+      message.error(error.message || t('subscription.emailRequired'))
     } finally {
       setSubmitting(false)
     }
@@ -101,17 +103,18 @@ export default function SubscriptionPage() {
 
   const handleCancel = async (row: SubscriptionRequest) => {
     Modal.confirm({
-      title: 'Confirm Cancel',
-      content: `Cancel your ${row.service} request?`,
-      okText: 'Cancel Request',
+      title: t('subscription.cancelConfirm'),
+      content: t('subscription.cancelContent'),
+      okText: t('subscription.cancel'),
       okButtonProps: { danger: true },
+      cancelText: t('common.cancel'),
       onOk: async () => {
         try {
           await subscriptionRequestApi.cancel(row.id)
-          message.success('Request cancelled')
+          message.success(t('subscription.cancelled'))
           await loadMyRequests()
         } catch (error: any) {
-          message.error(error.message || 'Failed to cancel request')
+          message.error(error.message || t('subscription.cancelled'))
         }
       },
     })
@@ -135,12 +138,12 @@ export default function SubscriptionPage() {
         adminNote: values.adminNote || undefined,
       })
       message.success(
-        values.status === 'approved' ? 'Request approved' : 'Request rejected'
+        values.status === 'approved' ? t('subscription.approve') : t('subscription.reject')
       )
       setReviewDialogVisible(false)
       await loadAllRequests()
     } catch (error: any) {
-      message.error(error.message || 'Failed to review request')
+      message.error(error.message || t('subscription.reject'))
     } finally {
       setReviewing(false)
     }
@@ -166,23 +169,23 @@ export default function SubscriptionPage() {
   }
 
   const myColumns = [
-    { title: 'Email', dataIndex: 'email', width: 200 },
+    { title: t('subscription.colEmail'), dataIndex: 'email', width: 200 },
     {
-      title: 'Service',
+      title: t('subscription.colService'),
       dataIndex: 'service',
       width: 120,
       render: (v: string) => <Tag>{v}</Tag>,
     },
     {
-      title: 'Note',
-      dataIndex: 'note',
-      render: (v: string | null) => v || '-',
-    },
-    {
-      title: 'Status',
+      title: t('subscription.colStatus'),
       dataIndex: 'status',
       width: 120,
       render: (v: SubscriptionRequestStatus) => <Tag color={statusType(v)}>{v}</Tag>,
+    },
+    {
+      title: 'Note',
+      dataIndex: 'note',
+      render: (v: string | null) => v || '-',
     },
     {
       title: 'Admin Note',
@@ -196,13 +199,13 @@ export default function SubscriptionPage() {
       render: (v: string) => formatDate(v),
     },
     {
-      title: 'Actions',
+      title: t('subscription.colActions'),
       width: 100,
       fixed: 'right' as const,
       render: (_: any, row: SubscriptionRequest) =>
         row.status === 'pending' ? (
           <Button size="small" danger type="link" onClick={() => handleCancel(row)}>
-            Cancel
+            {t('subscription.cancel')}
           </Button>
         ) : null,
     },
@@ -215,9 +218,9 @@ export default function SubscriptionPage() {
       width: 140,
       render: (v: string | null, row: SubscriptionRequest) => v || `user #${row.userId}`,
     },
-    { title: 'Email', dataIndex: 'email', width: 200 },
+    { title: t('subscription.colEmail'), dataIndex: 'email', width: 200 },
     {
-      title: 'Service',
+      title: t('subscription.colService'),
       dataIndex: 'service',
       width: 120,
       render: (v: string) => <Tag>{v}</Tag>,
@@ -228,7 +231,7 @@ export default function SubscriptionPage() {
       render: (v: string | null) => v || '-',
     },
     {
-      title: 'Status',
+      title: t('subscription.colStatus'),
       dataIndex: 'status',
       width: 120,
       render: (v: SubscriptionRequestStatus) => <Tag color={statusType(v)}>{v}</Tag>,
@@ -240,7 +243,7 @@ export default function SubscriptionPage() {
       render: (v: string) => formatDate(v),
     },
     {
-      title: 'Actions',
+      title: t('subscription.colActions'),
       width: 160,
       fixed: 'right' as const,
       render: (_: any, row: SubscriptionRequest) =>
@@ -252,7 +255,7 @@ export default function SubscriptionPage() {
               style={{ color: '#10b981' }}
               onClick={() => openReview(row, 'approved')}
             >
-              Approve
+              {t('subscription.approve')}
             </Button>
             <Button
               size="small"
@@ -260,7 +263,7 @@ export default function SubscriptionPage() {
               danger
               onClick={() => openReview(row, 'rejected')}
             >
-              Reject
+              {t('subscription.reject')}
             </Button>
           </Space>
         ) : null,
@@ -270,7 +273,7 @@ export default function SubscriptionPage() {
   const tabItems = [
     {
       key: 'mine',
-      label: 'My Requests',
+      label: t('subscription.title'),
       children: (
         <Table
           rowKey="id"
@@ -278,6 +281,7 @@ export default function SubscriptionPage() {
           dataSource={myRequests}
           columns={myColumns}
           pagination={{ pageSize: 10 }}
+          locale={{ emptyText: t('common.noData') }}
         />
       ),
     },
@@ -286,12 +290,12 @@ export default function SubscriptionPage() {
   if (whoami?.isAdmin) {
     tabItems.push({
       key: 'admin',
-      label: 'Admin Review',
+      label: t('subscription.approve'),
       children: (
         <>
           <div style={{ marginBottom: 16 }}>
             <Select
-              placeholder="Status"
+              placeholder={t('subscription.colStatus')}
               allowClear
               value={adminStatusFilter || undefined}
               onChange={(v) => {
@@ -300,10 +304,10 @@ export default function SubscriptionPage() {
               }}
               style={{ width: 150 }}
             >
-              <Select.Option value="pending">Pending</Select.Option>
-              <Select.Option value="approved">Approved</Select.Option>
-              <Select.Option value="rejected">Rejected</Select.Option>
-              <Select.Option value="cancelled">Cancelled</Select.Option>
+              <Select.Option value="pending">pending</Select.Option>
+              <Select.Option value="approved">approved</Select.Option>
+              <Select.Option value="rejected">rejected</Select.Option>
+              <Select.Option value="cancelled">cancelled</Select.Option>
             </Select>
           </div>
           <Table
@@ -312,6 +316,7 @@ export default function SubscriptionPage() {
             dataSource={allRequests}
             columns={adminColumns}
             pagination={{ pageSize: 10 }}
+            locale={{ emptyText: t('common.noData') }}
           />
         </>
       ),
@@ -328,26 +333,29 @@ export default function SubscriptionPage() {
           marginBottom: 20,
         }}
       >
-        <h1 style={{ margin: 0, fontSize: 24 }}>Subscription Requests</h1>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 24 }}>{t('subscription.title')}</h1>
+          <div style={{ color: '#888', marginTop: 4 }}>{t('subscription.subtitle')}</div>
+        </div>
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={() => setCreateDialogVisible(true)}
         >
-          New Request
+          {t('subscription.submit')}
         </Button>
       </div>
 
       <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
 
       <Modal
-        title="Request a Subscription"
+        title={t('subscription.submit')}
         open={createDialogVisible}
         onCancel={() => setCreateDialogVisible(false)}
         onOk={handleCreate}
         confirmLoading={submitting}
-        okText="Submit"
-        cancelText="Cancel"
+        okText={t('subscription.submit')}
+        cancelText={t('subscription.cancel')}
         width={480}
       >
         <Form
@@ -357,18 +365,18 @@ export default function SubscriptionPage() {
         >
           <Form.Item
             name="email"
-            label="Email"
+            label={t('subscription.colEmail')}
             rules={[
-              { required: true, message: 'Email is required' },
-              { type: 'email', message: 'Invalid email' },
+              { required: true, message: t('subscription.emailRequired') },
+              { type: 'email' },
             ]}
           >
             <Input placeholder="you@company.com" />
           </Form.Item>
           <Form.Item
             name="service"
-            label="Service"
-            rules={[{ required: true, message: 'Service is required' }]}
+            label={t('subscription.colService')}
+            rules={[{ required: true, message: t('subscription.emailRequired') }]}
           >
             <Select>
               <Select.Option value="claude">Claude</Select.Option>
@@ -377,7 +385,7 @@ export default function SubscriptionPage() {
             </Select>
           </Form.Item>
           <Form.Item name="note" label="Note">
-            <Input.TextArea rows={3} placeholder="Optional context for the admin" />
+            <Input.TextArea rows={3} />
           </Form.Item>
         </Form>
       </Modal>
@@ -385,15 +393,15 @@ export default function SubscriptionPage() {
       <Modal
         title={
           reviewForm.getFieldValue('status') === 'approved'
-            ? 'Approve Request'
-            : 'Reject Request'
+            ? t('subscription.approve')
+            : t('subscription.reject')
         }
         open={reviewDialogVisible}
         onCancel={() => setReviewDialogVisible(false)}
         onOk={handleReview}
         confirmLoading={reviewing}
-        okText="Confirm"
-        cancelText="Cancel"
+        okText={t('common.confirm')}
+        cancelText={t('subscription.cancel')}
         width={480}
       >
         <Form form={reviewForm} layout="vertical">
@@ -404,7 +412,7 @@ export default function SubscriptionPage() {
             <Input />
           </Form.Item>
           <Form.Item name="adminNote" label="Admin Note">
-            <Input.TextArea rows={3} placeholder="Optional note visible to the employee" />
+            <Input.TextArea rows={3} />
           </Form.Item>
         </Form>
       </Modal>

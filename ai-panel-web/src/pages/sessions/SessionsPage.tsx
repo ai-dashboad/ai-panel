@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Button, Empty, Form, Input, Modal, Space, Spin, message } from 'antd'
+import { Button, Empty, Form, Input, Modal, Spin, message } from 'antd'
 import { sessionsApi, type SessionDetail, type SessionSummary } from '@/api/sessions'
+import { useI18n } from '@/i18n/useI18n'
 import '../../styles/resource-page.scss'
 
 export default function SessionsPage() {
+  const { t } = useI18n(['sessions', 'common'])
   const [items, setItems] = useState<SessionSummary[]>([])
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState<SessionSummary | null>(null)
@@ -53,7 +55,7 @@ export default function SessionsPage() {
     try {
       const values = await form.validateFields()
       if (!values.title.trim()) {
-        message.warning('Title required')
+        message.warning(t('sessions.titleRequired'))
         return
       }
       setSaving(true)
@@ -78,7 +80,7 @@ export default function SessionsPage() {
     setImporting(true)
     try {
       const res = await sessionsApi.fromLogs(20)
-      message.success('Session built from request logs')
+      message.success(t('sessions.built'))
       await load()
       if (res.data?.id) await select(res.data.id)
     } finally {
@@ -91,7 +93,7 @@ export default function SessionsPage() {
     try {
       payload = JSON.parse(importText)
     } catch {
-      message.error('Invalid JSON')
+      message.error(t('sessions.invalidJson'))
       return
     }
     setImporting(true)
@@ -108,10 +110,11 @@ export default function SessionsPage() {
 
   const remove = async (id: number) => {
     Modal.confirm({
-      title: 'Confirm',
-      content: 'Delete this session?',
-      okText: 'Delete',
+      title: t('sessions.confirm'),
+      content: t('sessions.deleteContent'),
+      okText: t('sessions.delete'),
       okButtonProps: { danger: true },
+      cancelText: t('sessions.cancel'),
       onOk: async () => {
         await sessionsApi.remove(id)
         setDetail(null)
@@ -133,16 +136,16 @@ export default function SessionsPage() {
     <div className="resource-page">
       <div className="page-header">
         <div>
-          <h1>Sessions</h1>
-          <p className="subtitle">Readable turns from request logs or imported JSON</p>
+          <h1>{t('sessions.title')}</h1>
+          <p className="subtitle">{t('sessions.subtitle')}</p>
         </div>
         <div className="header-actions" style={{ display: 'flex', gap: 8 }}>
           <Button loading={importing} onClick={fromLogs}>
-            From Logs
+            {t('sessions.fromLogs')}
           </Button>
-          <Button onClick={() => setShowImport(true)}>Import JSON</Button>
+          <Button onClick={() => setShowImport(true)}>{t('sessions.importJson')}</Button>
           <Button type="primary" onClick={openCreate}>
-            New Session
+            {t('sessions.newSession')}
           </Button>
         </div>
       </div>
@@ -162,7 +165,7 @@ export default function SessionsPage() {
                 </div>
               </div>
             ))}
-            {items.length === 0 && <Empty description="No sessions" imageStyle={{ height: 64 }} />}
+            {items.length === 0 && <Empty description={t('sessions.empty')} imageStyle={{ height: 64 }} />}
           </div>
 
           <div className="detail-pane">
@@ -172,11 +175,11 @@ export default function SessionsPage() {
                   <div>
                     <h2>{detail.title}</h2>
                     <p className="meta">
-                      {detail.source} · {detail.modelId || 'no model'}
+                      {detail.source} · {detail.modelId || '—'}
                     </p>
                   </div>
                   <Button type="primary" danger size="small" onClick={() => remove(detail.id)}>
-                    Delete
+                    {t('sessions.delete')}
                   </Button>
                 </div>
                 {detail.turns?.map((turn) => (
@@ -186,46 +189,46 @@ export default function SessionsPage() {
                     {turn.tools ? <pre className="tools">{formatTools(turn.tools)}</pre> : null}
                   </div>
                 ))}
-                {!detail.turns?.length && <Empty description="No turns" />}
+                {!detail.turns?.length && <Empty description={t('sessions.noTurns')} />}
               </>
             ) : (
-              <Empty description="Select a session" />
+              <Empty description={t('sessions.select')} />
             )}
           </div>
         </div>
       </Spin>
 
       <Modal
-        title="New Session"
+        title={t('sessions.newSession')}
         open={showCreate}
         onCancel={() => setShowCreate(false)}
         onOk={create}
         confirmLoading={saving}
-        okText="Create"
-        cancelText="Cancel"
+        okText={t('sessions.save')}
+        cancelText={t('sessions.cancel')}
         width={560}
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="title" label="Title" rules={[{ required: true }]}>
+          <Form.Item name="title" label={t('sessions.titleLabel')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="modelId" label="Model ID">
+          <Form.Item name="modelId" label={t('sessions.modelId')}>
             <Input />
           </Form.Item>
-          <Form.Item name="content" label="First user message">
+          <Form.Item name="content" label={t('sessions.content')}>
             <Input.TextArea rows={4} />
           </Form.Item>
         </Form>
       </Modal>
 
       <Modal
-        title="Import Session JSON"
+        title={t('sessions.importJson')}
         open={showImport}
         onCancel={() => setShowImport(false)}
         onOk={importJSON}
         confirmLoading={importing}
-        okText="Import"
-        cancelText="Cancel"
+        okText={t('sessions.importJson')}
+        cancelText={t('sessions.cancel')}
         width={640}
       >
         <Input.TextArea

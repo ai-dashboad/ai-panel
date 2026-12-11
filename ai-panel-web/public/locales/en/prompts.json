@@ -1,0 +1,20 @@
+{
+  "title": "Prompts",
+  "subtitle": "Prompt library with variables and tool scope",
+  "add": "Add Prompt",
+  "edit": "Edit",
+  "delete": "Delete",
+  "empty": "No prompts yet",
+  "confirm": "Confirm",
+  "deleteContent": "Delete prompt \"{{name}}\"?",
+  "nameBodyRequired": "Name and body required",
+  "modalAdd": "Add Prompt",
+  "modalEdit": "Edit Prompt",
+  "name": "Name",
+  "body": "Body",
+  "variables": "Variables",
+  "variablesPh": "topic, tone",
+  "description": "Description",
+  "save": "Save",
+  "cancel": "Cancel"
+}

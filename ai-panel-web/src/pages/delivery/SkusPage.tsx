@@ -3,10 +3,12 @@ import { Button, Form, Input, InputNumber, Modal, Radio, Select, Space, Switch, 
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { deliveryApi } from '@/api/delivery'
 import type { ProductSku, CreateProductSkuRequest, PlatformConfig } from '@/types/delivery'
+import { useI18n } from '@/i18n/useI18n'
 
 const { TextArea } = Input
 
 export default function SkusPage() {
+  const { t } = useI18n(['skus', 'common'])
   const [rows, setRows] = useState<ProductSku[]>([])
   const [platforms, setPlatforms] = useState<PlatformConfig[]>([])
   const [loading, setLoading] = useState(false)
@@ -94,15 +96,15 @@ export default function SkusPage() {
       setSaving(true)
       if (isEditing && editingId) {
         await deliveryApi.updateSku(editingId, values)
-        message.success('SKU 已更新')
+        message.success(t('skus.updated'))
       } else {
         await deliveryApi.createSku(values)
-        message.success('SKU 已创建')
+        message.success(t('skus.created'))
       }
       setOpen(false)
       load(filterPlatform)
     } catch (error: any) {
-      message.error(error.message || '保存失败')
+      message.error(error.message || t('skus.saveFail'))
     } finally {
       setSaving(false)
     }
@@ -110,18 +112,18 @@ export default function SkusPage() {
 
   const handleDelete = (row: ProductSku) => {
     Modal.confirm({
-      title: '确认删除',
-      content: `确定要删除 SKU "${row.name}"吗？`,
-      okText: '删除',
+      title: t('skus.deleteConfirm'),
+      content: t('skus.deleteContent'),
+      okText: t('skus.delete'),
       okType: 'danger',
-      cancelText: '取消',
+      cancelText: t('skus.cancel'),
       onOk: async () => {
         try {
           await deliveryApi.deleteSku(row.id)
-          message.success('SKU 已删除')
+          message.success(t('skus.deleted'))
           load(filterPlatform)
         } catch (error: any) {
-          message.error(error.message || '删除失败')
+          message.error(error.message || t('skus.saveFail'))
         }
       },
     })
@@ -134,10 +136,12 @@ export default function SkusPage() {
         name: row.name,
         enabled,
       })
-      message.success(`SKU 已${enabled ? '启用' : '禁用'}`)
+      message.success(
+        t('skus.toggled', { state: enabled ? t('skus.stateOn') : t('skus.stateOff') }),
+      )
       load(filterPlatform)
     } catch (error: any) {
-      message.error(error.message || '更新失败')
+      message.error(error.message || t('skus.saveFail'))
     }
   }
 
@@ -152,11 +156,11 @@ export default function SkusPage() {
     <div style={{ padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>产品 SKU</h1>
+          <h1 style={{ margin: 0, fontSize: 24 }}>{t('skus.title')}</h1>
         </div>
         <Space>
           <Select
-            placeholder="筛选平台"
+            placeholder={t('skus.filterPlatform')}
             allowClear
             style={{ width: 150 }}
             value={filterPlatform}
@@ -169,7 +173,7 @@ export default function SkusPage() {
             ))}
           </Select>
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-            添加 SKU
+            {t('skus.add')}
           </Button>
         </Space>
       </div>
@@ -179,40 +183,41 @@ export default function SkusPage() {
         loading={loading}
         dataSource={rows}
         scroll={{ x: 1200 }}
+        locale={{ emptyText: t('common.noData') }}
         columns={[
-          { title: 'SKU 代码', dataIndex: 'sku', width: 150 },
-          { title: '名称', dataIndex: 'name', width: 180 },
+          { title: t('skus.colSku'), dataIndex: 'sku', width: 150 },
+          { title: t('skus.colName'), dataIndex: 'name', width: 180 },
           {
-            title: '平台',
+            title: t('skus.colPlatform'),
             dataIndex: 'platform',
             width: 100,
             render: (platform: string | null) =>
-              platform ? <Tag>{platform}</Tag> : <Tag color="default">全部</Tag>,
+              platform ? <Tag>{platform}</Tag> : <Tag color="default">—</Tag>,
           },
           {
-            title: '配额',
+            title: t('skus.colPrice'),
             width: 150,
             render: (_, row) => {
               if (row.quotaType === 'tokens') {
                 return `${formatNumber(row.quotaTokens)} tokens`
               }
-              return `${formatNumber(row.quotaRequests)} 请求`
+              return `${formatNumber(row.quotaRequests)} req`
             },
           },
           {
-            title: '有效期',
+            title: 'Days',
             dataIndex: 'validityDays',
             width: 100,
-            render: (days: number) => `${days} 天`,
+            render: (days: number) => `${days}`,
           },
           {
-            title: '限流',
+            title: 'Rate',
             dataIndex: 'rateLimit',
             width: 120,
-            render: (limit: number | null) => (limit ? `${limit}/分钟` : '默认'),
+            render: (limit: number | null) => (limit ? `${limit}/min` : '—'),
           },
           {
-            title: '状态',
+            title: t('skus.colStatus'),
             dataIndex: 'enabled',
             width: 100,
             align: 'center',
@@ -224,7 +229,7 @@ export default function SkusPage() {
             ),
           },
           {
-            title: '操作',
+            title: t('skus.colActions'),
             width: 150,
             fixed: 'right',
             render: (_, row) => (
@@ -234,6 +239,7 @@ export default function SkusPage() {
                   size="small"
                   icon={<EditOutlined />}
                   onClick={() => handleEdit(row)}
+                  title={t('skus.edit')}
                 />
                 <Button
                   type="link"
@@ -241,6 +247,7 @@ export default function SkusPage() {
                   danger
                   icon={<DeleteOutlined />}
                   onClick={() => handleDelete(row)}
+                  title={t('skus.delete')}
                 />
               </Space>
             ),
@@ -249,14 +256,14 @@ export default function SkusPage() {
       />
 
       <Modal
-        title={isEditing ? '编辑 SKU' : '添加 SKU'}
+        title={isEditing ? t('skus.edit') : t('skus.add')}
         open={open}
         onCancel={() => setOpen(false)}
         onOk={handleSave}
         confirmLoading={saving}
         width={600}
-        okText={isEditing ? '更新' : '创建'}
-        cancelText="取消"
+        okText={t('skus.confirm')}
+        cancelText={t('skus.cancel')}
       >
         <Form
           form={form}
@@ -269,26 +276,26 @@ export default function SkusPage() {
         >
           <Form.Item
             name="sku"
-            label="SKU 代码"
+            label={t('skus.colSku')}
             rules={[
-              { required: true, message: '请输入 SKU 代码' },
-              { max: 100, message: '最多 100 个字符' },
+              { required: true },
+              { max: 100 },
             ]}
           >
-            <Input placeholder="例如：API-PRO-30D" disabled={isEditing} />
+            <Input placeholder="API-PRO-30D" disabled={isEditing} />
           </Form.Item>
           <Form.Item
             name="name"
-            label="产品名称"
+            label={t('skus.colName')}
             rules={[
-              { required: true, message: '请输入产品名称' },
-              { max: 100, message: '最多 100 个字符' },
+              { required: true },
+              { max: 100 },
             ]}
           >
-            <Input placeholder="产品名称" />
+            <Input />
           </Form.Item>
-          <Form.Item name="platform" label="平台">
-            <Select placeholder="全部平台" allowClear>
+          <Form.Item name="platform" label={t('skus.colPlatform')}>
+            <Select placeholder={t('skus.filterPlatform')} allowClear>
               {platforms.map((p) => (
                 <Select.Option key={p.platform} value={p.platform}>
                   {p.name}
@@ -296,34 +303,34 @@ export default function SkusPage() {
               ))}
             </Select>
           </Form.Item>
-          <Form.Item name="description" label="描述">
+          <Form.Item name="description" label="Description">
             <TextArea rows={2} />
           </Form.Item>
-          <Form.Item name="quotaType" label="配额类型">
+          <Form.Item name="quotaType" label="Quota">
             <Radio.Group>
               <Radio value="tokens">Tokens</Radio>
-              <Radio value="requests">请求数</Radio>
+              <Radio value="requests">Requests</Radio>
             </Radio.Group>
           </Form.Item>
           {quotaType === 'tokens' ? (
-            <Form.Item name="quotaTokens" label="Token 配额">
+            <Form.Item name="quotaTokens" label="Token quota">
               <InputNumber style={{ width: '100%' }} min={0} step={100000} />
             </Form.Item>
           ) : (
-            <Form.Item name="quotaRequests" label="请求配额">
+            <Form.Item name="quotaRequests" label="Request quota">
               <InputNumber style={{ width: '100%' }} min={0} step={1000} />
             </Form.Item>
           )}
-          <Form.Item name="validityDays" label="有效天数">
+          <Form.Item name="validityDays" label="Validity days">
             <InputNumber style={{ width: '100%' }} min={1} max={365} />
           </Form.Item>
-          <Form.Item name="allowedModels" label="允许的模型">
-            <Input placeholder="逗号分隔，留空表示全部" />
+          <Form.Item name="allowedModels" label="Allowed models">
+            <Input />
           </Form.Item>
-          <Form.Item name="rateLimit" label="限流（请求/分钟）">
+          <Form.Item name="rateLimit" label="Rate limit / min">
             <InputNumber style={{ width: '100%' }} min={0} max={10000} />
           </Form.Item>
-          <Form.Item name="enabled" label="启用" valuePropName="checked">
+          <Form.Item name="enabled" label={t('skus.enabled')} valuePropName="checked">
             <Switch />
           </Form.Item>
         </Form>

@@ -1,0 +1,13 @@
+{
+  "title": "Welcome to AI Gateway",
+  "hint": "Complete these three steps to use Claude Code / Cursor with a panel key — no official API key needed.",
+  "step1": "Create an API Key",
+  "step1Desc": "Download Claude config, install script, or copy Cursor settings from the console",
+  "step2": "(Admin) Configure upstream Provider keys",
+  "step2Desc": "Add OpenAI / Anthropic / DeepSeek keys and balance on Providers",
+  "step3": "Start calling",
+  "step3Desc": "Open Claude Code or Cursor with the downloaded config",
+  "goKeys": "Create API Key",
+  "goConsole": "Enter console",
+  "ready": "You are ready to configure"
+}

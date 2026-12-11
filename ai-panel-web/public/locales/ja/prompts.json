@@ -1,0 +1,20 @@
+{
+  "title": "プロンプト",
+  "subtitle": "変数とツール範囲付きプロンプトライブラリ",
+  "add": "プロンプト追加",
+  "edit": "編集",
+  "delete": "削除",
+  "empty": "プロンプトがありません",
+  "confirm": "確認",
+  "deleteContent": "プロンプト「{{name}}」を削除しますか？",
+  "nameBodyRequired": "名前と本文が必要です",
+  "modalAdd": "プロンプト追加",
+  "modalEdit": "プロンプト編集",
+  "name": "名前",
+  "body": "本文",
+  "variables": "変数",
+  "variablesPh": "topic, tone",
+  "description": "説明",
+  "save": "保存",
+  "cancel": "キャンセル"
+}

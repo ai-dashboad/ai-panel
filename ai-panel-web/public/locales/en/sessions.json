@@ -1,0 +1,21 @@
+{
+  "title": "Sessions",
+  "subtitle": "Readable turns from request logs or imported JSON",
+  "fromLogs": "From logs",
+  "importJson": "Import JSON",
+  "empty": "No sessions",
+  "select": "Select a session",
+  "noTurns": "No turns",
+  "built": "Session built from request logs",
+  "invalidJson": "Invalid JSON",
+  "confirm": "Confirm",
+  "deleteContent": "Delete this session?",
+  "titleRequired": "Title required",
+  "titleLabel": "Title",
+  "modelId": "Model ID",
+  "content": "Content",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "newSession": "New Session"
+}

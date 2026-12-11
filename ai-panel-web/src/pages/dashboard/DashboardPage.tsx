@@ -8,6 +8,7 @@ import { apiKeyApi } from '@/api/apiKey'
 import { providerApi } from '@/api/provider'
 import { loadUsageMock } from '@/api/usageMock'
 import { useUserStore } from '@/stores/user'
+import { useI18n } from '@/i18n/useI18n'
 import '@/styles/discord-stats.scss'
 
 interface ChartData {
@@ -17,6 +18,7 @@ interface ChartData {
 }
 
 export default function DashboardPage() {
+  const { t } = useI18n(['dashboard', 'common'])
   const user = useUserStore((s) => s.userInfo)
   const [me, setMe] = useState<BillingMe | null>(null)
   const [apiKeyCount, setApiKeyCount] = useState(0)
@@ -83,9 +85,9 @@ export default function DashboardPage() {
     <div className="dc-stats">
       <div className="dc-stats__intro">
         <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700 }}>
-          Welcome, {user?.username || 'user'}
+          {t('dashboard.welcome', { name: user?.username || 'user' })}
         </h2>
-        <div className="dc-stats__sub">AI Gateway · live overview</div>
+        <div className="dc-stats__sub">{t('dashboard.subtitle')}</div>
       </div>
 
       {(needsUpstream || needsBalance) && (
@@ -94,24 +96,23 @@ export default function DashboardPage() {
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="Go-live incomplete — console is ready; live LLM traffic is not"
+          message={t('dashboard.goLiveWarn')}
           description={
             <Space direction="vertical" size={4}>
               {needsUpstream ? (
                 <span>
-                  No upstream Provider API keys configured. Add keys under{' '}
-                  <Link to="/providers">Providers</Link> before clients can call models.
+                  {t('dashboard.noUpstream')}{' '}
+                  <Link to="/providers">{t('dashboard.providersLink')}</Link>
                 </span>
               ) : null}
               {needsBalance ? (
                 <span>
-                  Current balance is $0. Allocate quota in{' '}
-                  <Link to="/admin/users">Users &amp; Quota</Link> (admins) or ask an admin.
+                  {t('dashboard.noBalance')}{' '}
+                  <Link to="/recharge">{t('dashboard.rechargeLink')}</Link>
+                  {' · '}
+                  <Link to="/admin/pool">{t('dashboard.poolLink')}</Link>
                 </span>
               ) : null}
-              <span>
-                Delivery facts: <Link to="/docs">/docs</Link> · see repo <code>docs/DELIVERY.md</code>
-              </span>
             </Space>
           }
         />
@@ -119,19 +120,19 @@ export default function DashboardPage() {
 
       <div className="dc-stat-grid">
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">API Keys</div>
+          <div className="dc-stat-card__label">{t('dashboard.apiKeys')}</div>
           <div className="dc-stat-card__value">{apiKeyCount}</div>
         </div>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Total Requests</div>
+          <div className="dc-stat-card__label">{t('dashboard.requests')}</div>
           <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalRequests ?? 0)}</div>
         </div>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Tokens Used</div>
+          <div className="dc-stat-card__label">{t('dashboard.tokens')}</div>
           <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalTokens ?? 0)}</div>
         </div>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Balance</div>
+          <div className="dc-stat-card__label">{t('dashboard.balance')}</div>
           <div className="dc-stat-card__value">
             ${Number(me?.balance ?? user?.balance ?? 0).toFixed(2)}
           </div>
@@ -150,17 +151,18 @@ export default function DashboardPage() {
         <section className="dc-panel">
           <div className="dc-panel__head">
             <h3 className="dc-panel__title">
-              <span className="dc-hash">#</span> usage-trend
+              <span className="dc-hash">#</span> {t('dashboard.traffic')}
             </h3>
             <Radio.Group value={chartPeriod} onChange={handlePeriodChange} size="small">
-              <Radio.Button value="7d">7 Days</Radio.Button>
-              <Radio.Button value="30d">30 Days</Radio.Button>
+              <Radio.Button value="7d">{t('dashboard.period7')}</Radio.Button>
+              <Radio.Button value="30d">{t('dashboard.period30')}</Radio.Button>
             </Radio.Group>
           </div>
           <div className="dc-panel__body">
             <UsageChart
               labels={chartData.dailyLabels.slice(slice)}
               data={chartData.dailyRequests.slice(slice)}
+              emptyText={t('dashboard.noData')}
             />
           </div>
         </section>
@@ -168,11 +170,11 @@ export default function DashboardPage() {
         <section className="dc-panel">
           <div className="dc-panel__head">
             <h3 className="dc-panel__title">
-              <span className="dc-hash">#</span> model-mix
+              <span className="dc-hash">#</span> {t('dashboard.models')}
             </h3>
           </div>
           <div className="dc-panel__body">
-            <ModelPieChart data={chartData.modelDistribution} />
+            <ModelPieChart data={chartData.modelDistribution} emptyText={t('dashboard.noData')} />
           </div>
         </section>
       </div>
@@ -180,31 +182,32 @@ export default function DashboardPage() {
       <section className="dc-panel">
         <div className="dc-panel__head">
           <h3 className="dc-panel__title">
-            <span className="dc-hash">#</span> recent-calls
+            <span className="dc-hash">#</span> {t('dashboard.recent')}
           </h3>
-          <Link to="/usage">View All</Link>
+          <Link to="/usage">/usage</Link>
         </div>
         <div className="dc-panel__body dc-table-wrap">
           <Table
             rowKey="id"
             dataSource={recentCalls}
             pagination={false}
+            locale={{ emptyText: t('dashboard.noData') }}
             columns={[
               {
-                title: 'Time',
+                title: t('dashboard.colTime'),
                 dataIndex: 'createdAt',
                 width: 180,
                 render: (v: string) => dayjs(v).format('YYYY-MM-DD HH:mm:ss'),
               },
-              { title: 'Model', dataIndex: 'modelId' },
+              { title: t('dashboard.colModel'), dataIndex: 'modelId' },
               {
-                title: 'Tokens',
+                title: t('dashboard.colTokens'),
                 width: 100,
                 render: (_: unknown, record: BillingRecord) =>
                   formatNumber((record.inputTokens || 0) + (record.outputTokens || 0)),
               },
               {
-                title: 'Cost',
+                title: t('dashboard.colCost'),
                 dataIndex: 'cost',
                 width: 120,
                 render: (v: number) => `$${Number(v || 0).toFixed(6)}`,
@@ -223,13 +226,20 @@ export default function DashboardPage() {
   )
 }
 
-function UsageChart({ labels, data }: { labels: string[]; data: number[] }) {
+function UsageChart({
+  labels,
+  data,
+  emptyText,
+}: {
+  labels: string[]
+  data: number[]
+  emptyText: string
+}) {
   if (!data.length) {
     return (
       <div className="dc-empty">
         <div>
-          <strong>No traffic yet</strong>
-          <span>Calls will light up this channel</span>
+          <strong>{emptyText}</strong>
         </div>
       </div>
     )
@@ -298,13 +308,18 @@ function UsageChart({ labels, data }: { labels: string[]; data: number[] }) {
   )
 }
 
-function ModelPieChart({ data }: { data: Array<{ name: string; value: number }> }) {
+function ModelPieChart({
+  data,
+  emptyText,
+}: {
+  data: Array<{ name: string; value: number }>
+  emptyText: string
+}) {
   if (!data.length) {
     return (
       <div className="dc-empty" style={{ height: 260 }}>
         <div>
-          <strong>No model mix</strong>
-          <span>Distribution appears after traffic</span>
+          <strong>{emptyText}</strong>
         </div>
       </div>
     )
@@ -364,9 +379,6 @@ function ModelPieChart({ data }: { data: Array<{ name: string; value: number }> 
           fontWeight="700"
         >
           {total}
-        </text>
-        <text x={centerX} y={centerY + 14} textAnchor="middle" fill="#949ba4" fontSize="11">
-          calls
         </text>
       </svg>
       <div className="dc-donut-legend">

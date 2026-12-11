@@ -2,23 +2,25 @@ import { useState } from 'react'
 import { Button, Card, Form, Input, Typography, message } from 'antd'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useUserStore } from '@/stores/user'
+import { useI18n } from '@/i18n/useI18n'
 import './auth.scss'
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const login = useUserStore((s) => s.login)
+  const { t } = useI18n(['auth', 'common'])
   const [loading, setLoading] = useState(false)
 
   const onFinish = async (values: { usernameOrEmail: string; password: string }) => {
     setLoading(true)
     try {
       await login(values)
-      message.success('Login successful')
+      message.success(t('auth.loginOk'))
       const from = (location.state as { from?: string } | null)?.from
       navigate(from || '/dashboard')
     } catch (e: unknown) {
-      message.error(e instanceof Error ? e.message : 'Login failed')
+      message.error(e instanceof Error ? e.message : t('auth.loginFail'))
     } finally {
       setLoading(false)
     }
@@ -28,37 +30,37 @@ export default function LoginPage() {
     <div className="auth-page">
       <Card className="auth-card">
         <div className="auth-header">
-          <Typography.Title level={2}>AI Gateway</Typography.Title>
-          <Typography.Paragraph type="secondary">Sign in to your account</Typography.Paragraph>
+          <Typography.Title level={2}>{t('auth.brand')}</Typography.Title>
+          <Typography.Paragraph type="secondary">{t('auth.signInHint')}</Typography.Paragraph>
         </div>
         <Form layout="vertical" onFinish={onFinish} size="large">
           <Form.Item
-            label="Username or Email"
+            label={t('auth.usernameOrEmail')}
             name="usernameOrEmail"
-            rules={[{ required: true, message: 'Please enter your username or email' }]}
+            rules={[{ required: true, message: t('auth.usernameOrEmailRequired') }]}
           >
-            <Input placeholder="Enter your username or email" />
+            <Input placeholder={t('auth.usernameOrEmailPh')} />
           </Form.Item>
           <Form.Item
-            label="Password"
+            label={t('auth.password')}
             name="password"
             rules={[
-              { required: true, message: 'Please enter your password' },
-              { min: 6, message: 'Password must be at least 6 characters' },
+              { required: true, message: t('auth.passwordRequired') },
+              { min: 6, message: t('auth.passwordMin') },
             ]}
           >
-            <Input.Password placeholder="Enter your password" />
+            <Input.Password placeholder={t('auth.passwordPh')} />
           </Form.Item>
           <Button type="primary" htmlType="submit" block loading={loading}>
-            Sign In
+            {t('auth.signIn')}
           </Button>
         </Form>
         <div className="auth-footer">
-          <span>Don&apos;t have an account?</span> <Link to="/register">Create one</Link>
+          <span>{t('auth.noAccount')}</span> <Link to="/register">{t('auth.createOne')}</Link>
           <div style={{ marginTop: 12 }}>
-            <Link to="/pricing">模型价格</Link>
-            <span style={{ margin: '0 8px', color: '#cbd5e1' }}>·</span>
-            <Link to="/docs">接入文档</Link>
+            <Link to="/pricing">{t('auth.pricing')}</Link>
+            <span style={{ margin: '0 8px', color: 'var(--dc-text-muted)' }}>·</span>
+            <Link to="/docs">{t('auth.docs')}</Link>
           </div>
         </div>
       </Card>

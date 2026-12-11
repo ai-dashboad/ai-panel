@@ -1,0 +1,21 @@
+{
+  "title": "セッション",
+  "subtitle": "リクエストログまたは JSON 取込の読みやすいターン",
+  "fromLogs": "ログから生成",
+  "importJson": "JSON 取込",
+  "empty": "セッションがありません",
+  "select": "セッションを選択",
+  "noTurns": "ターンがありません",
+  "built": "リクエストログからセッションを生成しました",
+  "invalidJson": "JSON が無効です",
+  "confirm": "確認",
+  "deleteContent": "このセッションを削除しますか？",
+  "titleRequired": "タイトルが必要です",
+  "titleLabel": "タイトル",
+  "modelId": "モデル ID",
+  "content": "内容",
+  "save": "保存",
+  "cancel": "キャンセル",
+  "delete": "削除",
+  "newSession": "新規セッション"
+}

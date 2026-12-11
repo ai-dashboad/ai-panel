@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Button, Empty, Form, Input, Modal, Select, Spin, Switch, Tag, message } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { promptsApi, type Prompt } from '@/api/prompts'
+import { useI18n } from '@/i18n/useI18n'
 import '../../styles/resource-page.scss'
 
 export default function PromptsPage() {
+  const { t } = useI18n(['prompts', 'common'])
   const [items, setItems] = useState<Prompt[]>([])
   const [loading, setLoading] = useState(false)
   const [dialogVisible, setDialogVisible] = useState(false)
@@ -51,12 +53,12 @@ export default function PromptsPage() {
     try {
       const values = await form.validateFields()
       if (!values.name.trim() || !values.body.trim()) {
-        message.warning('Name and body required')
+        message.warning(t('prompts.nameBodyRequired'))
         return
       }
       const variables = values.variablesText
         .split(',')
-        .map((t: string) => t.trim())
+        .map((v: string) => v.trim())
         .filter(Boolean)
       const payload = {
         name: values.name.trim(),
@@ -84,10 +86,11 @@ export default function PromptsPage() {
 
   const remove = async (item: Prompt) => {
     Modal.confirm({
-      title: 'Confirm',
-      content: `Delete prompt "${item.name}"?`,
-      okText: 'Delete',
+      title: t('prompts.confirm'),
+      content: t('prompts.deleteContent', { name: item.name }),
+      okText: t('prompts.delete'),
       okButtonProps: { danger: true },
+      cancelText: t('prompts.cancel'),
       onOk: async () => {
         await promptsApi.remove(item.id)
         await load()
@@ -99,11 +102,11 @@ export default function PromptsPage() {
     <div className="resource-page">
       <div className="page-header">
         <div>
-          <h1>Prompts</h1>
-          <p className="subtitle">Prompt library with variables and tool scope</p>
+          <h1>{t('prompts.title')}</h1>
+          <p className="subtitle">{t('prompts.subtitle')}</p>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Add Prompt
+          {t('prompts.add')}
         </Button>
       </div>
 
@@ -130,30 +133,30 @@ export default function PromptsPage() {
               )}
               <div className="card-actions">
                 <Button size="small" onClick={() => openEdit(item)}>
-                  Edit
+                  {t('prompts.edit')}
                 </Button>
                 <Button size="small" type="primary" danger onClick={() => remove(item)}>
-                  Delete
+                  {t('prompts.delete')}
                 </Button>
               </div>
             </div>
           ))}
-          {!loading && items.length === 0 && <Empty description="No prompts yet" />}
+          {!loading && items.length === 0 && <Empty description={t('prompts.empty')} />}
         </div>
       </Spin>
 
       <Modal
-        title={editing ? 'Edit Prompt' : 'Add Prompt'}
+        title={editing ? t('prompts.modalEdit') : t('prompts.modalAdd')}
         open={dialogVisible}
         onCancel={() => setDialogVisible(false)}
         onOk={save}
         confirmLoading={saving}
-        okText="Save"
-        cancelText="Cancel"
+        okText={t('prompts.save')}
+        cancelText={t('prompts.cancel')}
         width={680}
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+          <Form.Item name="name" label={t('prompts.name')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item name="toolScope" label="Tool scope">
@@ -164,10 +167,10 @@ export default function PromptsPage() {
               <Select.Option value="none">none</Select.Option>
             </Select>
           </Form.Item>
-          <Form.Item name="variablesText" label="Variables (comma separated)">
-            <Input placeholder="topic, tone" />
+          <Form.Item name="variablesText" label={t('prompts.variables')}>
+            <Input placeholder={t('prompts.variablesPh')} />
           </Form.Item>
-          <Form.Item name="body" label="Body" rules={[{ required: true }]}>
+          <Form.Item name="body" label={t('prompts.body')} rules={[{ required: true }]}>
             <Input.TextArea rows={12} />
           </Form.Item>
         </Form>

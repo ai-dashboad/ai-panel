@@ -1,0 +1,17 @@
+{
+  "title": "订阅",
+  "subtitle": "会员申请与审核",
+  "submit": "提交申请",
+  "submitted": "申请已提交",
+  "cancelled": "申请已取消",
+  "cancelConfirm": "确认取消",
+  "cancelContent": "取消此申请？",
+  "emailRequired": "需要邮箱与服务类型",
+  "colEmail": "邮箱",
+  "colService": "服务",
+  "colStatus": "状态",
+  "colActions": "操作",
+  "approve": "通过",
+  "reject": "拒绝",
+  "cancel": "取消"
+}

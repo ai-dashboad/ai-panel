@@ -1,0 +1,12 @@
+{
+  "title": "連携ドキュメント",
+  "quickstart": "クイックスタート",
+  "oneClick": "ワンクリック設定",
+  "endpoints": "エンドポイント",
+  "models": "モデルと API",
+  "claudeCode": "Claude Code",
+  "cursor": "Cursor",
+  "sdk": "SDK 例",
+  "wand": "画像と動画",
+  "placeholderKeyHint": "テンプレートのプレースホルダー鍵をコンソールの sk-... に置き換えてください"
+}

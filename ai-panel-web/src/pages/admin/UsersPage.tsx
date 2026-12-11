@@ -10,14 +10,12 @@ import {
   Space,
   Table,
   Tag,
-  Typography,
   message,
 } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { adminApi, type AdminUser } from '@/api/admin'
-
-const { Text } = Typography
+import { useI18n } from '@/i18n/useI18n'
 
 interface BillingRecord {
   id: number
@@ -31,6 +29,7 @@ interface BillingRecord {
 }
 
 export default function UsersPage() {
+  const { t } = useI18n(['users', 'common'])
   const [rows, setRows] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -91,11 +90,11 @@ export default function UsersPage() {
       const values = await rateForm.validateFields()
       setSaving(true)
       await adminApi.setBillingRate(current.id, values.billingRate)
-      message.success('Billing rate updated')
+      message.success(t('users.rateUpdated'))
       setRateVisible(false)
       load()
     } catch (error: any) {
-      message.error(error.message || 'Failed to update rate')
+      message.error(error.message || t('users.rateUpdated'))
     } finally {
       setSaving(false)
     }
@@ -105,16 +104,16 @@ export default function UsersPage() {
     try {
       const values = await createForm.validateFields()
       if (!values.username || !values.email || values.password.length < 6) {
-        message.warning('Username, email required; password at least 6 chars')
+        message.warning(t('users.createWarn'))
         return
       }
       setSaving(true)
       await adminApi.createUser(values)
-      message.success('User created')
+      message.success(t('users.created'))
       setCreateVisible(false)
       load()
     } catch (error: any) {
-      message.error(error.message || 'Create failed')
+      message.error(error.message || t('users.createWarn'))
     } finally {
       setSaving(false)
     }
@@ -139,11 +138,11 @@ export default function UsersPage() {
         amount: values.amount,
         note: values.note,
       })
-      message.success('Quota updated')
+      message.success(t('users.quotaUpdated'))
       setAllocateVisible(false)
       load()
     } catch (error: any) {
-      message.error(error.message || 'Allocate failed')
+      message.error(error.message || t('users.quotaUpdated'))
     } finally {
       setSaving(false)
     }
@@ -153,10 +152,10 @@ export default function UsersPage() {
     const newStatus = row.status === 1 ? 0 : 1
     try {
       await adminApi.setStatus(row.id, newStatus)
-      message.success(newStatus === 1 ? 'User enabled' : 'User disabled')
+      message.success(newStatus === 1 ? t('users.userEnabled') : t('users.userDisabled'))
       load()
     } catch (error: any) {
-      message.error(error.message || 'Update failed')
+      message.error(error.message || t('users.userDisabled'))
     }
   }
 
@@ -184,13 +183,10 @@ export default function UsersPage() {
     <div style={{ padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>Users & Quota</h1>
-          <Text type="secondary">
-            Allocate pool quota and set per-user billing rate (shown costs include the rate)
-          </Text>
+          <h1 style={{ margin: 0, fontSize: 24 }}>{t('users.title')}</h1>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
-          Add user
+          {t('users.add')}
         </Button>
       </div>
 
@@ -199,72 +195,75 @@ export default function UsersPage() {
         loading={loading}
         dataSource={rows}
         scroll={{ x: 1280 }}
+        locale={{ emptyText: t('common.noData') }}
         columns={[
-          { title: 'User', dataIndex: 'username', width: 120 },
-          { title: 'Email', dataIndex: 'email', width: 160 },
+          { title: t('users.colUser'), dataIndex: 'username', width: 120 },
+          { title: t('users.colEmail'), dataIndex: 'email', width: 160 },
           {
-            title: 'Role',
+            title: t('users.colRole'),
             dataIndex: 'role',
             width: 100,
             render: (role: string) => (
-              <Tag color={role === 'admin' ? 'red' : 'default'}>{role}</Tag>
+              <Tag color={role === 'admin' ? 'red' : 'default'}>
+                {role === 'admin' ? t('users.roleAdmin') : t('users.roleEmployee')}
+              </Tag>
             ),
           },
           {
-            title: 'Balance',
+            title: t('users.colBalance'),
             dataIndex: 'balance',
             width: 110,
             render: (balance: number) => `$${Number(balance || 0).toFixed(2)}`,
           },
           {
-            title: 'Rate',
+            title: t('users.colRate'),
             dataIndex: 'billingRate',
             width: 90,
             render: (rate: number) => `${Number(rate && rate > 0 ? rate : 1).toFixed(2)}×`,
           },
           {
-            title: 'Granted',
+            title: t('users.colGranted'),
             dataIndex: 'totalGranted',
             width: 100,
             render: (granted: number) => `$${Number(granted || 0).toFixed(2)}`,
           },
           {
-            title: 'Spent',
+            title: t('users.colSpent'),
             dataIndex: 'totalSpent',
             width: 100,
             render: (spent: number) => `$${Number(spent || 0).toFixed(2)}`,
           },
           {
-            title: 'Status',
+            title: t('users.colStatus'),
             dataIndex: 'status',
             width: 90,
             render: (status: number) => (
               <Tag color={status === 1 ? 'success' : 'default'}>
-                {status === 1 ? 'Active' : 'Disabled'}
+                {status === 1 ? t('users.enabled') : t('users.disabled')}
               </Tag>
             ),
           },
           {
-            title: 'Actions',
+            title: t('users.colActions'),
             width: 320,
             fixed: 'right',
             render: (_, row) => (
               <Space wrap>
                 <Button size="small" type="primary" onClick={() => handleAllocate(row)}>
-                  Quota
+                  {t('users.allocate')}
                 </Button>
                 <Button size="small" onClick={() => handleRate(row)}>
-                  Rate
+                  {t('users.colRate')}
                 </Button>
                 <Button size="small" onClick={() => handleViewBills(row)}>
-                  Bills
+                  {t('users.history')}
                 </Button>
                 <Button
                   size="small"
                   type={row.status === 1 ? 'default' : 'primary'}
                   onClick={() => handleToggleStatus(row)}
                 >
-                  {row.status === 1 ? 'Disable' : 'Enable'}
+                  {row.status === 1 ? t('users.disable') : t('users.enable')}
                 </Button>
               </Space>
             ),
@@ -273,109 +272,105 @@ export default function UsersPage() {
       />
 
       <Modal
-        title="Create user"
+        title={t('users.create')}
         open={createVisible}
         onCancel={() => setCreateVisible(false)}
         onOk={handleSaveCreate}
         confirmLoading={saving}
         width={520}
-        okText="Create"
-        cancelText="Cancel"
+        okText={t('users.create')}
+        cancelText={t('users.cancel')}
       >
         <Form form={createForm} layout="vertical">
-          <Form.Item name="username" label="Username" rules={[{ required: true, message: 'Required' }]}>
+          <Form.Item name="username" label={t('users.username')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item
             name="email"
-            label="Email"
+            label={t('users.email')}
             rules={[
-              { required: true, message: 'Required' },
-              { type: 'email', message: 'Invalid email' },
+              { required: true },
+              { type: 'email' },
             ]}
           >
             <Input />
           </Form.Item>
           <Form.Item
             name="password"
-            label="Password"
+            label={t('users.password')}
             rules={[
-              { required: true, message: 'Required' },
-              { min: 6, message: 'At least 6 characters' },
+              { required: true },
+              { min: 6 },
             ]}
           >
             <Input.Password />
           </Form.Item>
-          <Form.Item name="displayName" label="Display name">
+          <Form.Item name="displayName" label={t('users.displayName')}>
             <Input />
           </Form.Item>
-          <Form.Item name="role" label="Role">
+          <Form.Item name="role" label={t('users.role')}>
             <Select>
-              <Select.Option value="employee">employee</Select.Option>
-              <Select.Option value="admin">admin</Select.Option>
+              <Select.Option value="employee">{t('users.roleEmployee')}</Select.Option>
+              <Select.Option value="admin">{t('users.roleAdmin')}</Select.Option>
             </Select>
           </Form.Item>
           <Form.Item
             name="billingRate"
-            label="Billing rate"
-            extra="2× means employee sees/pays double vs model list cost"
-            rules={[{ required: true, message: 'Required' }]}
+            label={t('users.billingRate')}
+            rules={[{ required: true }]}
           >
             <InputNumber min={0.01} max={100} step={0.1} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="initialQuota" label="Initial quota (USD)">
+          <Form.Item name="initialQuota" label={t('users.amount')}>
             <InputNumber min={0} step={10} style={{ width: '100%' }} />
           </Form.Item>
         </Form>
       </Modal>
 
       <Modal
-        title="Allocate quota"
+        title={t('users.allocate')}
         open={allocateVisible}
         onCancel={() => setAllocateVisible(false)}
         onOk={handleSaveAllocate}
         confirmLoading={saving}
         width={440}
-        okText="Confirm"
-        cancelText="Cancel"
+        okText={t('users.confirm')}
+        cancelText={t('users.cancel')}
       >
         <div style={{ marginBottom: 12, color: '#666' }}>
-          {current?.username} · balance ${Number(current?.balance || 0).toFixed(2)} · rate{' '}
+          {current?.username} · ${Number(current?.balance || 0).toFixed(2)} ·{' '}
           {Number(current?.billingRate && current.billingRate > 0 ? current.billingRate : 1).toFixed(2)}×
         </div>
         <Form form={allocateForm} layout="vertical">
           <Form.Item
             name="amount"
-            label="Amount (USD, negative to revoke)"
-            rules={[{ required: true, message: 'Required' }]}
+            label={t('users.amount')}
+            rules={[{ required: true }]}
           >
             <InputNumber step={10} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="note" label="Note">
+          <Form.Item name="note" label={t('users.note')}>
             <Input />
           </Form.Item>
         </Form>
       </Modal>
 
       <Modal
-        title="Billing rate"
+        title={t('users.billingRate')}
         open={rateVisible}
         onCancel={() => setRateVisible(false)}
         onOk={handleSaveRate}
         confirmLoading={saving}
         width={440}
-        okText="Save"
-        cancelText="Cancel"
+        okText={t('users.confirm')}
+        cancelText={t('users.cancel')}
       >
-        <div style={{ marginBottom: 12, color: '#666' }}>
-          {current?.username} — usage is billed at list cost × group multiplier × this rate. Higher rate
-          burns quota faster and shows higher spend.
-        </div>
+        <div style={{ marginBottom: 12, color: '#666' }}>{current?.username}</div>
         <Form form={rateForm} layout="vertical">
           <Form.Item
             name="billingRate"
-            label="Rate"
-            rules={[{ required: true, message: 'Required' }]}
+            label={t('users.colRate')}
+            rules={[{ required: true }]}
           >
             <InputNumber min={0.01} max={100} step={0.1} style={{ width: '100%' }} addonAfter="×" />
           </Form.Item>
@@ -383,7 +378,7 @@ export default function UsersPage() {
       </Modal>
 
       <Drawer
-        title={`Bills · ${current?.username || ''}`}
+        title={`${t('users.history')} · ${current?.username || ''}`}
         open={billsVisible}
         onClose={() => setBillsVisible(false)}
         width={560}
@@ -394,27 +389,28 @@ export default function UsersPage() {
           loading={billsLoading}
           size="small"
           pagination={false}
+          locale={{ emptyText: t('common.noData') }}
           columns={[
             {
-              title: 'Time',
+              title: t('users.colTime'),
               dataIndex: 'createdAt',
               width: 150,
               render: (time: string) => formatTime(time),
             },
-            { title: 'Model', dataIndex: 'modelId', ellipsis: true },
+            { title: t('users.colModel'), dataIndex: 'modelId', ellipsis: true },
             {
-              title: 'Tokens',
+              title: t('users.colTokens'),
               width: 80,
               render: (_, row: BillingRecord) => (row.inputTokens || 0) + (row.outputTokens || 0),
             },
             {
-              title: 'Charged',
+              title: t('users.colCharged'),
               dataIndex: 'cost',
               width: 90,
               render: (cost: number) => `$${Number(cost || 0).toFixed(4)}`,
             },
             {
-              title: 'Rate',
+              title: t('users.colRate'),
               dataIndex: 'billingRate',
               width: 70,
               render: (rate: number) => (rate ? `${Number(rate).toFixed(2)}×` : '—'),

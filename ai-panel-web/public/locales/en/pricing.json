@@ -1,0 +1,19 @@
+{
+  "title": "Model pricing",
+  "subtitle": "Gateway list prices per 1M tokens. Peak/off-peak and cache prices follow model config. Employees use panel keys; upstream vendor keys are BYOK on Providers.",
+  "openaiCompat": "OpenAI compatible",
+  "anthropicCompat": "Anthropic compatible",
+  "peakNote": "Peak pricing: models marked Peak use Beijing weekday 09:00–12:00 and 14:00–18:00 as peak; otherwise off-peak.",
+  "currencyNote": "Currency: $ models bill in USD; ¥ models in CNY. Charges follow account currency and logs.",
+  "allProviders": "All providers",
+  "searchPh": "Search model ID / name",
+  "count": "{{n}} models",
+  "colModel": "Model",
+  "colProvider": "Provider",
+  "colApi": "API",
+  "colInput": "Input / 1M",
+  "colOutput": "Output / 1M",
+  "peak": "Peak",
+  "copied": "Model ID copied",
+  "loadFail": "Failed to load pricing"
+}

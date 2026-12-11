@@ -1,0 +1,23 @@
+{
+  "title": "MCP 服务器",
+  "subtitle": "客户端配置源 — 网关仅存储启用状态与传输方式",
+  "add": "添加 MCP",
+  "edit": "编辑",
+  "delete": "删除",
+  "empty": "暂无 MCP",
+  "noDesc": "暂无描述",
+  "confirm": "确认",
+  "deleteContent": "删除 MCP「{{name}}」？",
+  "nameRequired": "请输入名称",
+  "argsJson": "Args 必须是合法 JSON",
+  "modalAdd": "添加 MCP",
+  "modalEdit": "编辑 MCP",
+  "name": "名称",
+  "transport": "传输",
+  "command": "命令",
+  "args": "参数 (JSON)",
+  "url": "URL",
+  "description": "描述",
+  "save": "保存",
+  "cancel": "取消"
+}

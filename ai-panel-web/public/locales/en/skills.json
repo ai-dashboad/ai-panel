@@ -1,0 +1,20 @@
+{
+  "title": "Skills",
+  "subtitle": "Reusable agent skills — import, enable, and ship to clients",
+  "add": "Add Skill",
+  "edit": "Edit",
+  "delete": "Delete",
+  "empty": "No skills yet",
+  "confirm": "Confirm",
+  "deleteContent": "Delete skill \"{{name}}\"?",
+  "nameContentRequired": "Name and content required",
+  "modalAdd": "Add Skill",
+  "modalEdit": "Edit Skill",
+  "name": "Name",
+  "content": "Content",
+  "tags": "Tags",
+  "tagsPh": "code, review",
+  "description": "Description",
+  "save": "Save",
+  "cancel": "Cancel"
+}

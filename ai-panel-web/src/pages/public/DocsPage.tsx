@@ -5,6 +5,7 @@ import { DownloadOutlined } from '@ant-design/icons'
 import { fetchPublicModels } from '@/api/publicCatalog'
 import type { CatalogModel } from '@/types/model'
 import CodeBlock from '@/components/CodeBlock'
+import { useI18n } from '@/i18n/useI18n'
 import {
   claudeSettingsJson,
   cursorSnippet,
@@ -24,6 +25,7 @@ function protocolLabel(p: string) {
 }
 
 export default function DocsPage() {
+  const { t } = useI18n(['docs', 'common'])
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ai.dtok.io'
   const [models, setModels] = useState<CatalogModel[]>([])
 
@@ -37,24 +39,24 @@ export default function DocsPage() {
 
   const toc = useMemo(
     () => [
-      { id: 'quickstart', label: '快速开始' },
-      { id: 'one-click', label: '一键配置' },
-      { id: 'endpoints', label: '接口地址' },
-      { id: 'models', label: '模型与接口' },
-      { id: 'claude-code', label: 'Claude Code' },
-      { id: 'cursor', label: 'Cursor' },
-      { id: 'sdk', label: 'SDK 示例' },
-      { id: 'wand', label: '图像与视频' },
+      { id: 'quickstart', label: t('docs.quickstart') },
+      { id: 'one-click', label: t('docs.oneClick') },
+      { id: 'endpoints', label: t('docs.endpoints') },
+      { id: 'models', label: t('docs.models') },
+      { id: 'claude-code', label: t('docs.claudeCode') },
+      { id: 'cursor', label: t('docs.cursor') },
+      { id: 'sdk', label: t('docs.sdk') },
+      { id: 'wand', label: t('docs.wand') },
       { id: 'clients', label: '桌面客户端' },
       { id: 'codex', label: 'Codex CLI' },
       { id: 'errors', label: '错误码' },
       { id: 'faq', label: '常见问题' },
     ],
-    [],
+    [t],
   )
 
   const downloadTemplate = (kind: 'claude' | 'script' | 'env' | 'cursor') => {
-    message.info('模板含占位密钥，请换成控制台创建的 sk-...')
+    message.info(t('docs.placeholderKeyHint'))
     if (kind === 'claude') {
       downloadTextFile(
         'claude-settings.template.json',
@@ -128,7 +130,7 @@ print(resp.choices[0].message.content)`
 
   return (
     <div className="public-page">
-      <Typography.Title level={1}>接入文档</Typography.Title>
+      <Typography.Title level={1}>{t('docs.title')}</Typography.Title>
       <p className="lead">
         一个 OpenAI / Anthropic 兼容入口。员工只需本站 <code>sk-…</code> 和 Base URL，即可接入 Claude Code /
         Cursor；上游厂商 Key 由管理员在 Providers 配置（自备）。价格见{' '}

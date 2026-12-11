@@ -1,11 +1,17 @@
 {
-  "console": "Console",
-  "adminConsole": "Admin Console",
-  "employeeConsole": "Employee Console",
-  "admin": "Admin",
-  "employee": "Employee",
-  "settings": "Settings",
-  "logout": "Logout",
-  "logoutConfirm": "Are you sure you want to logout?",
-  "confirm": "Confirm"
+  "console": "コンソール",
+  "adminConsole": "管理コンソール",
+  "employeeConsole": "従業員コンソール",
+  "admin": "管理者",
+  "employee": "従業員",
+  "settings": "設定",
+  "logout": "ログアウト",
+  "logoutConfirm": "ログアウトしますか？",
+  "confirm": "確認",
+  "theme": "テーマ",
+  "themeDark": "ダーク",
+  "themeLight": "ライト",
+  "themeSystem": "システム",
+  "language": "言語",
+  "userMenu": "ユーザーメニュー"
 }

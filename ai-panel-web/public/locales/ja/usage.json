@@ -1,6 +1,6 @@
 {
-  "title": "Usage & Billing",
-  "balance": "Balance",
-  "records": "Billing records",
-  "subtitle": "Your allocated quota and call history"
+  "title": "利用と請求",
+  "balance": "残高",
+  "records": "請求記録",
+  "subtitle": "割当済み枠と呼び出し履歴"
 }

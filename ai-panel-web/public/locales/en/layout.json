@@ -7,5 +7,11 @@
   "settings": "Settings",
   "logout": "Logout",
   "logoutConfirm": "Are you sure you want to logout?",
-  "confirm": "Confirm"
+  "confirm": "Confirm",
+  "theme": "Theme",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeSystem": "System",
+  "language": "Language",
+  "userMenu": "User menu"
 }

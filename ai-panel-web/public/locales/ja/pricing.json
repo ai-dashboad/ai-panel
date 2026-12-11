@@ -1,0 +1,19 @@
+{
+  "title": "モデル料金",
+  "subtitle": "ゲートウェイ表示価格（100万 tokens あたり）。ピーク／オフピークとキャッシュ価格はモデル設定に従います。",
+  "openaiCompat": "OpenAI 互換",
+  "anthropicCompat": "Anthropic 互換",
+  "peakNote": "ピーク料金：Peak 表示のモデルは北京時間の平日 09:00–12:00 / 14:00–18:00 をピークとします。",
+  "currencyNote": "通貨：$ は USD、¥ は CNY。請求は口座通貨とログに従います。",
+  "allProviders": "すべてのベンダー",
+  "searchPh": "モデル ID / 名前を検索",
+  "count": "{{n}} モデル",
+  "colModel": "モデル",
+  "colProvider": "ベンダー",
+  "colApi": "API",
+  "colInput": "入力 / 1M",
+  "colOutput": "出力 / 1M",
+  "peak": "ピーク",
+  "copied": "モデル ID をコピーしました",
+  "loadFail": "料金の読み込みに失敗しました"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "MCP Servers",
+  "subtitle": "Client-side config source — gateway stores enable/transport only",
+  "add": "Add MCP",
+  "edit": "Edit",
+  "delete": "Delete",
+  "empty": "No MCP servers",
+  "noDesc": "No description",
+  "confirm": "Confirm",
+  "deleteContent": "Delete MCP \"{{name}}\"?",
+  "nameRequired": "Name required",
+  "argsJson": "Args must be valid JSON",
+  "modalAdd": "Add MCP",
+  "modalEdit": "Edit MCP",
+  "name": "Name",
+  "transport": "Transport",
+  "command": "Command",
+  "args": "Args (JSON)",
+  "url": "URL",
+  "description": "Description",
+  "save": "Save",
+  "cancel": "Cancel"
+}

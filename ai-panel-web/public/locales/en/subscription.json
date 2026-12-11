@@ -1,0 +1,17 @@
+{
+  "title": "Subscription",
+  "subtitle": "Membership requests and reviews",
+  "submit": "Submit request",
+  "submitted": "Request submitted",
+  "cancelled": "Request cancelled",
+  "cancelConfirm": "Confirm Cancel",
+  "cancelContent": "Cancel this request?",
+  "emailRequired": "Email and service are required",
+  "colEmail": "Email",
+  "colService": "Service",
+  "colStatus": "Status",
+  "colActions": "Actions",
+  "approve": "Approve",
+  "reject": "Reject",
+  "cancel": "Cancel"
+}

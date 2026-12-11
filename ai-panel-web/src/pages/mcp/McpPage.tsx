@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Button, Empty, Form, Input, Modal, Select, Spin, Switch, Tag, message } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { mcpApi, type MCPServer } from '@/api/mcp'
+import { useI18n } from '@/i18n/useI18n'
 import '../../styles/resource-page.scss'
 
 export default function McpPage() {
+  const { t } = useI18n(['mcp', 'common'])
   const [items, setItems] = useState<MCPServer[]>([])
   const [loading, setLoading] = useState(false)
   const [dialogVisible, setDialogVisible] = useState(false)
@@ -61,14 +63,14 @@ export default function McpPage() {
     try {
       const values = await form.validateFields()
       if (!values.name.trim()) {
-        message.warning('Name required')
+        message.warning(t('mcp.nameRequired'))
         return
       }
       let args: unknown = []
       try {
         args = JSON.parse(values.argsText || '[]')
       } catch {
-        message.error('Args must be valid JSON')
+        message.error(t('mcp.argsJson'))
         return
       }
       const payload = {
@@ -99,10 +101,11 @@ export default function McpPage() {
 
   const remove = async (item: MCPServer) => {
     Modal.confirm({
-      title: 'Confirm',
-      content: `Delete MCP "${item.name}"?`,
-      okText: 'Delete',
+      title: t('mcp.confirm'),
+      content: t('mcp.deleteContent', { name: item.name }),
+      okText: t('mcp.delete'),
       okButtonProps: { danger: true },
+      cancelText: t('mcp.cancel'),
       onOk: async () => {
         await mcpApi.remove(item.id)
         await load()
@@ -114,11 +117,11 @@ export default function McpPage() {
     <div className="resource-page">
       <div className="page-header">
         <div>
-          <h1>MCP Servers</h1>
-          <p className="subtitle">Client-side config source — gateway stores enable/transport only</p>
+          <h1>{t('mcp.title')}</h1>
+          <p className="subtitle">{t('mcp.subtitle')}</p>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Add MCP
+          {t('mcp.add')}
         </Button>
       </div>
 
@@ -133,7 +136,7 @@ export default function McpPage() {
                 </div>
                 <Switch checked={item.enabled} onChange={() => toggle(item)} />
               </div>
-              <p className="desc">{item.description || 'No description'}</p>
+              <p className="desc">{item.description || t('mcp.noDesc')}</p>
               {item.transport === 'stdio' ? (
                 <code className="mono">
                   {item.command} {formatArgs(item.args)}
@@ -143,33 +146,33 @@ export default function McpPage() {
               )}
               <div className="card-actions">
                 <Button size="small" onClick={() => openEdit(item)}>
-                  Edit
+                  {t('mcp.edit')}
                 </Button>
                 <Button size="small" type="primary" danger onClick={() => remove(item)}>
-                  Delete
+                  {t('mcp.delete')}
                 </Button>
               </div>
             </div>
           ))}
-          {!loading && items.length === 0 && <Empty description="No MCP servers yet" />}
+          {!loading && items.length === 0 && <Empty description={t('mcp.empty')} />}
         </div>
       </Spin>
 
       <Modal
-        title={editing ? 'Edit MCP' : 'Add MCP'}
+        title={editing ? t('mcp.modalEdit') : t('mcp.modalAdd')}
         open={dialogVisible}
         onCancel={() => setDialogVisible(false)}
         onOk={save}
         confirmLoading={saving}
-        okText="Save"
-        cancelText="Cancel"
+        okText={t('mcp.save')}
+        cancelText={t('mcp.cancel')}
         width={520}
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+          <Form.Item name="name" label={t('mcp.name')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="transport" label="Transport">
+          <Form.Item name="transport" label={t('mcp.transport')}>
             <Select>
               <Select.Option value="stdio">stdio</Select.Option>
               <Select.Option value="sse">sse</Select.Option>
@@ -185,21 +188,21 @@ export default function McpPage() {
             {({ getFieldValue }) =>
               getFieldValue('transport') === 'stdio' ? (
                 <>
-                  <Form.Item name="command" label="Command">
+                  <Form.Item name="command" label={t('mcp.command')}>
                     <Input placeholder="npx / uvx / binary" />
                   </Form.Item>
-                  <Form.Item name="argsText" label="Args (JSON array)">
+                  <Form.Item name="argsText" label={t('mcp.args')}>
                     <Input.TextArea rows={2} placeholder='["-y","pkg"]' />
                   </Form.Item>
                 </>
               ) : (
-                <Form.Item name="url" label="URL">
+                <Form.Item name="url" label={t('mcp.url')}>
                   <Input placeholder="https://..." />
                 </Form.Item>
               )
             }
           </Form.Item>
-          <Form.Item name="description" label="Description">
+          <Form.Item name="description" label={t('mcp.description')}>
             <Input.TextArea rows={2} />
           </Form.Item>
         </Form>

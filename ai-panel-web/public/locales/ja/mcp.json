@@ -1,0 +1,23 @@
+{
+  "title": "MCP サーバー",
+  "subtitle": "クライアント設定ソース — ゲートウェイは有効化と転送方式のみ保存",
+  "add": "MCP 追加",
+  "edit": "編集",
+  "delete": "削除",
+  "empty": "MCP がありません",
+  "noDesc": "説明なし",
+  "confirm": "確認",
+  "deleteContent": "MCP「{{name}}」を削除しますか？",
+  "nameRequired": "名前が必要です",
+  "argsJson": "Args は有効な JSON である必要があります",
+  "modalAdd": "MCP 追加",
+  "modalEdit": "MCP 編集",
+  "name": "名前",
+  "transport": "転送",
+  "command": "コマンド",
+  "args": "引数 (JSON)",
+  "url": "URL",
+  "description": "説明",
+  "save": "保存",
+  "cancel": "キャンセル"
+}

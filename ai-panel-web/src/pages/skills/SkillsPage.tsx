@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Button, Empty, Form, Input, Modal, Spin, Switch, Tag, message } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { skillsApi, type Skill } from '@/api/skills'
+import { useI18n } from '@/i18n/useI18n'
 import '../../styles/resource-page.scss'
 
 export default function SkillsPage() {
+  const { t } = useI18n(['skills', 'common'])
   const [items, setItems] = useState<Skill[]>([])
   const [loading, setLoading] = useState(false)
   const [dialogVisible, setDialogVisible] = useState(false)
@@ -50,12 +52,12 @@ export default function SkillsPage() {
     try {
       const values = await form.validateFields()
       if (!values.name.trim() || !values.content.trim()) {
-        message.warning('Name and content required')
+        message.warning(t('skills.nameContentRequired'))
         return
       }
       const tags = values.tagsText
         .split(',')
-        .map((t: string) => t.trim())
+        .map((tag: string) => tag.trim())
         .filter(Boolean)
       const payload = { name: values.name.trim(), content: values.content, tags }
       setSaving(true)
@@ -78,10 +80,11 @@ export default function SkillsPage() {
 
   const remove = async (item: Skill) => {
     Modal.confirm({
-      title: 'Confirm',
-      content: `Delete skill "${item.name}"?`,
-      okText: 'Delete',
+      title: t('skills.confirm'),
+      content: t('skills.deleteContent', { name: item.name }),
+      okText: t('skills.delete'),
       okButtonProps: { danger: true },
+      cancelText: t('skills.cancel'),
       onOk: async () => {
         await skillsApi.remove(item.id)
         await load()
@@ -93,11 +96,11 @@ export default function SkillsPage() {
     <div className="resource-page">
       <div className="page-header">
         <div>
-          <h1>Skills</h1>
-          <p className="subtitle">Reusable agent skills — import, enable, and ship to clients</p>
+          <h1>{t('skills.title')}</h1>
+          <p className="subtitle">{t('skills.subtitle')}</p>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Add Skill
+          {t('skills.add')}
         </Button>
       </div>
 
@@ -119,36 +122,36 @@ export default function SkillsPage() {
               <p className="desc">{preview(item.content)}</p>
               <div className="card-actions">
                 <Button size="small" onClick={() => openEdit(item)}>
-                  Edit
+                  {t('skills.edit')}
                 </Button>
                 <Button size="small" type="primary" danger onClick={() => remove(item)}>
-                  Delete
+                  {t('skills.delete')}
                 </Button>
               </div>
             </div>
           ))}
-          {!loading && items.length === 0 && <Empty description="No skills yet" />}
+          {!loading && items.length === 0 && <Empty description={t('skills.empty')} />}
         </div>
       </Spin>
 
       <Modal
-        title={editing ? 'Edit Skill' : 'Add Skill'}
+        title={editing ? t('skills.modalEdit') : t('skills.modalAdd')}
         open={dialogVisible}
         onCancel={() => setDialogVisible(false)}
         onOk={save}
         confirmLoading={saving}
-        okText="Save"
-        cancelText="Cancel"
+        okText={t('skills.save')}
+        cancelText={t('skills.cancel')}
         width={640}
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+          <Form.Item name="name" label={t('skills.name')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="tagsText" label="Tags (comma separated)">
-            <Input placeholder="code, review" />
+          <Form.Item name="tagsText" label={t('skills.tags')}>
+            <Input placeholder={t('skills.tagsPh')} />
           </Form.Item>
-          <Form.Item name="content" label="Content" rules={[{ required: true }]}>
+          <Form.Item name="content" label={t('skills.content')} rules={[{ required: true }]}>
             <Input.TextArea rows={10} />
           </Form.Item>
         </Form>

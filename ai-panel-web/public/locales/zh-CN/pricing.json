@@ -1,0 +1,19 @@
+{
+  "title": "模型价格",
+  "subtitle": "统一网关售价（每百万 tokens）；峰谷与缓存价按模型配置。员工用本站 Key 调用；上游厂商 Key 由运营在 Providers 自备。",
+  "openaiCompat": "OpenAI 兼容",
+  "anthropicCompat": "Anthropic 兼容",
+  "peakNote": "峰谷价：标「峰谷」的模型按北京时间工作日 09:00–12:00、14:00–18:00 计高峰价，其余时间计闲时价。",
+  "currencyNote": "币种：标「$」按美元；标「¥」按人民币。扣费以账户币种与日志为准。",
+  "allProviders": "全部厂商",
+  "searchPh": "搜索模型 ID / 名称",
+  "count": "{{n}} 个模型",
+  "colModel": "模型",
+  "colProvider": "厂商",
+  "colApi": "接口",
+  "colInput": "输入 / 1M",
+  "colOutput": "输出 / 1M",
+  "peak": "峰谷",
+  "copied": "模型 ID 已复制",
+  "loadFail": "加载模型价格失败"
+}

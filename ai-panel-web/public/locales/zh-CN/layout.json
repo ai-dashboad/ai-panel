@@ -7,5 +7,11 @@
   "settings": "设置",
   "logout": "退出登录",
   "logoutConfirm": "确定要退出登录吗？",
-  "confirm": "确认"
+  "confirm": "确认",
+  "theme": "主题",
+  "themeDark": "深色",
+  "themeLight": "浅色",
+  "themeSystem": "跟随系统",
+  "language": "语言",
+  "userMenu": "用户菜单"
 }

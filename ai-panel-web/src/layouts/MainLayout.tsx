@@ -21,18 +21,21 @@ import {
   CloudServerOutlined,
   ShoppingOutlined,
   UnorderedListOutlined,
+  BulbOutlined,
+  GlobalOutlined,
+  CheckOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useUserStore } from '@/stores/user'
+import { useUserStore, type UiTheme } from '@/stores/user'
 import { billingApi } from '@/api/billing'
 import { useI18n } from '@/i18n/useI18n'
-import type { MsgKey } from '@/i18n/messages'
+import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import './MainLayout.scss'
 
 const { Content } = Layout
 
-type NavItem = { path: string; titleKey: MsgKey; icon: React.ReactNode; admin?: boolean }
-type Section = { labelKey: MsgKey; admin?: boolean; items: NavItem[] }
+type NavItem = { path: string; titleKey: string; icon: React.ReactNode; admin?: boolean }
+type Section = { labelKey: string; admin?: boolean; items: NavItem[] }
 
 const sections: Section[] = [
   {
@@ -78,7 +81,10 @@ export default function MainLayout() {
   const isAdmin = useUserStore((s) => s.userInfo?.role === 'admin')
   const logout = useUserStore((s) => s.logout)
   const fetchUserInfo = useUserStore((s) => s.fetchUserInfo)
-  const { t } = useI18n()
+  const theme = useUserStore((s) => s.theme)
+  const setTheme = useUserStore((s) => s.setTheme)
+  const language = useUserStore((s) => s.language)
+  const { t, setLanguage } = useI18n(['layout', 'nav', 'common', 'settings'])
   const [collapsed, setCollapsed] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
 
@@ -200,6 +206,40 @@ export default function MainLayout() {
             menu={{
               items: [
                 {
+                  key: 'theme',
+                  icon: <BulbOutlined />,
+                  label: t('layout.theme'),
+                  children: (
+                    [
+                      { key: 'dark', label: t('layout.themeDark') },
+                      { key: 'light', label: t('layout.themeLight') },
+                      { key: 'system', label: t('layout.themeSystem') },
+                    ] as const
+                  ).map((opt) => ({
+                    key: `theme-${opt.key}`,
+                    label: opt.label,
+                    icon: theme === opt.key ? <CheckOutlined /> : <span style={{ width: 14 }} />,
+                    onClick: () => setTheme(opt.key as UiTheme),
+                  })),
+                },
+                {
+                  key: 'language',
+                  icon: <GlobalOutlined />,
+                  label: t('layout.language'),
+                  children: SUPPORTED_LANGUAGES.map((code) => ({
+                    key: `lang-${code}`,
+                    label: LANGUAGE_LABELS[code],
+                    icon:
+                      language === code || language?.toLowerCase() === code.toLowerCase() ? (
+                        <CheckOutlined />
+                      ) : (
+                        <span style={{ width: 14 }} />
+                      ),
+                    onClick: () => void setLanguage(code as AppLanguage),
+                  })),
+                },
+                { type: 'divider' as const },
+                {
                   key: 'settings',
                   icon: <SettingOutlined />,
                   label: t('layout.settings'),
@@ -225,7 +265,7 @@ export default function MainLayout() {
               ],
             }}
           >
-            <button type="button" className="dc-icon-btn" aria-label="User menu">
+            <button type="button" className="dc-icon-btn" aria-label={t('layout.userMenu')}>
               <SettingOutlined />
             </button>
           </Dropdown>

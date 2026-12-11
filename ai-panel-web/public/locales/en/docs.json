@@ -1,0 +1,12 @@
+{
+  "title": "Integration docs",
+  "quickstart": "Quick start",
+  "oneClick": "One-click setup",
+  "endpoints": "Endpoints",
+  "models": "Models & APIs",
+  "claudeCode": "Claude Code",
+  "cursor": "Cursor",
+  "sdk": "SDK examples",
+  "wand": "Image & video",
+  "placeholderKeyHint": "Template includes a placeholder key — replace with a console sk-…"
+}
