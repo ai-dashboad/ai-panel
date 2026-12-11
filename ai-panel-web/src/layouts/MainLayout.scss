@@ -244,6 +244,13 @@
   }
 }
 
+.dc-channel-header__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .dc-hash {
   color: var(--dc-channel-icon);
   font-size: 20px;

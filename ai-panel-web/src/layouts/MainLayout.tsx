@@ -34,6 +34,16 @@ import './MainLayout.scss'
 
 const { Content } = Layout
 
+function normalizeLangMatch(current: string | undefined, code: AppLanguage) {
+  const a = (current || '').toLowerCase().replace('_', '-')
+  const b = code.toLowerCase()
+  if (a === b) return true
+  if (b.startsWith('zh') && a.startsWith('zh')) return true
+  if (b.startsWith('ja') && a.startsWith('ja')) return true
+  if (b === 'en' && a.startsWith('en')) return true
+  return false
+}
+
 type NavItem = { path: string; titleKey: string; icon: React.ReactNode; admin?: boolean }
 type Section = { labelKey: string; admin?: boolean; items: NavItem[] }
 
@@ -203,11 +213,12 @@ export default function MainLayout() {
             </div>
           )}
           <Dropdown
+            trigger={['click']}
+            placement="topRight"
             menu={{
               items: [
                 {
-                  key: 'theme',
-                  icon: <BulbOutlined />,
+                  type: 'group',
                   label: t('layout.theme'),
                   children: (
                     [
@@ -223,14 +234,13 @@ export default function MainLayout() {
                   })),
                 },
                 {
-                  key: 'language',
-                  icon: <GlobalOutlined />,
+                  type: 'group',
                   label: t('layout.language'),
                   children: SUPPORTED_LANGUAGES.map((code) => ({
                     key: `lang-${code}`,
                     label: LANGUAGE_LABELS[code],
                     icon:
-                      language === code || language?.toLowerCase() === code.toLowerCase() ? (
+                      normalizeLangMatch(language, code) ? (
                         <CheckOutlined />
                       ) : (
                         <span style={{ width: 14 }} />
@@ -283,6 +293,52 @@ export default function MainLayout() {
               {isAdmin ? t('layout.admin') : t('layout.employee')} · $
               {balance == null ? '—' : balance.toFixed(2)}
             </Tag>
+          </div>
+          <div className="dc-channel-header__right">
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: (
+                  [
+                    { key: 'dark', label: t('layout.themeDark') },
+                    { key: 'light', label: t('layout.themeLight') },
+                    { key: 'system', label: t('layout.themeSystem') },
+                  ] as const
+                ).map((opt) => ({
+                  key: opt.key,
+                  label: opt.label,
+                  icon: theme === opt.key ? <CheckOutlined /> : <span style={{ width: 14 }} />,
+                  onClick: () => setTheme(opt.key as UiTheme),
+                })),
+              }}
+            >
+              <Tooltip title={t('layout.theme')}>
+                <button type="button" className="dc-icon-btn" aria-label={t('layout.theme')}>
+                  <BulbOutlined />
+                </button>
+              </Tooltip>
+            </Dropdown>
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: SUPPORTED_LANGUAGES.map((code) => ({
+                  key: code,
+                  label: LANGUAGE_LABELS[code],
+                  icon: normalizeLangMatch(language, code) ? (
+                    <CheckOutlined />
+                  ) : (
+                    <span style={{ width: 14 }} />
+                  ),
+                  onClick: () => void setLanguage(code as AppLanguage),
+                })),
+              }}
+            >
+              <Tooltip title={t('layout.language')}>
+                <button type="button" className="dc-icon-btn" aria-label={t('layout.language')}>
+                  <GlobalOutlined />
+                </button>
+              </Tooltip>
+            </Dropdown>
           </div>
         </header>
         <Content className="dc-content">
