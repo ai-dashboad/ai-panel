@@ -28,7 +28,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <Card className="auth-card">
         <div className="auth-header">
-          <Typography.Title level={2}>AI Panel</Typography.Title>
+          <Typography.Title level={2}>AI Gateway</Typography.Title>
           <Typography.Paragraph type="secondary">Sign in to your account</Typography.Paragraph>
         </div>
         <Form layout="vertical" onFinish={onFinish} size="large">

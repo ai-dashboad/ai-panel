@@ -16,8 +16,8 @@ export default function PublicLayout() {
       <header className="public-header">
         <div className="public-header__inner">
           <Link to="/pricing" className="public-brand">
-            <span className="public-brand__mark">AI</span>
-            <span className="public-brand__name">AI Panel</span>
+            <span className="public-brand__mark">AG</span>
+            <span className="public-brand__name">AI Gateway</span>
           </Link>
           <nav className="public-nav">
             {nav.map((item) => (
@@ -52,7 +52,7 @@ export default function PublicLayout() {
       </main>
       <footer className="public-footer">
         <div className="public-footer__inner">
-          <span>AI Panel · self-hosted OpenAI / Anthropic gateway · BYOK upstream</span>
+          <span>AI Gateway · self-hosted OpenAI / Anthropic gateway · BYOK upstream</span>
           <div className="public-footer__links">
             <Link to="/pricing">模型价格</Link>
             <Link to="/docs">接入文档</Link>

@@ -27,7 +27,7 @@ export default function RegisterPage() {
       <Card className="auth-card">
         <div className="auth-header">
           <Typography.Title level={2}>Create account</Typography.Title>
-          <Typography.Paragraph type="secondary">Join AI Panel</Typography.Paragraph>
+          <Typography.Paragraph type="secondary">Join AI Gateway</Typography.Paragraph>
         </div>
         <Form layout="vertical" onFinish={onFinish} size="large">
           <Form.Item name="username" label="Username" rules={[{ required: true }]}>

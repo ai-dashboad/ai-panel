@@ -18,6 +18,7 @@
 }
 
 .dc-rail__guild {
+  position: relative;
   width: 48px;
   height: 48px;
   border: none;
@@ -28,17 +29,36 @@
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
+  letter-spacing: -0.02em;
   transition:
     border-radius 160ms ease,
     background 160ms ease,
-    color 160ms ease;
+    color 160ms ease,
+    box-shadow 160ms ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -14px;
+    width: 4px;
+    height: 0;
+    border-radius: 0 4px 4px 0;
+    background: #fff;
+    transition: height 160ms ease;
+  }
 
   &:hover,
   &.is-home {
     border-radius: 16px;
     background: var(--dc-brand);
     color: #fff;
+    box-shadow: 0 0 18px rgba(88, 101, 242, 0.45);
+  }
+
+  &:hover::before,
+  &.is-home::before {
+    height: 40px;
   }
 
   &:hover:not(.is-home) {
@@ -243,6 +263,7 @@
   overflow: auto;
   padding: 20px 24px 32px;
   background:
+    radial-gradient(55% 35% at 0% 0%, rgba(88, 101, 242, 0.12), transparent 50%),
     radial-gradient(60% 40% at 100% 0%, var(--dc-brand-soft), transparent 55%),
     var(--dc-bg-primary);
 }

@@ -28,7 +28,7 @@ test.describe('full console pages', () => {
   })
 
   test('core pages render with data', async ({ page }) => {
-    await assertPageLoads(page, '/dashboard', /dashboard|usage|quota|balance|welcome|AI Panel/i)
+    await assertPageLoads(page, '/dashboard', /dashboard|usage|quota|balance|welcome|AI Gateway/i)
     await assertPageLoads(page, '/models', /model|GPT|Claude|DeepSeek|峰|peak|¥|price/i)
     await assertPageLoads(page, '/providers', /provider|OpenAI|Anthropic|base.?url|api.?key/i)
     await assertPageLoads(page, '/api-keys', /api.?key|create|sk-/i)

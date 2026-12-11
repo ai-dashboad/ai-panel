@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Card, Col, DatePicker, Pagination, Row, Statistic, Table, Typography } from 'antd'
+import { DatePicker, Pagination, Table } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { billingApi, type BillingMe, type BillingRecord } from '@/api/billing'
 import { useI18n } from '@/i18n/useI18n'
+import '@/styles/discord-stats.scss'
 
 const { RangePicker } = DatePicker
 
@@ -60,154 +61,113 @@ export default function UsagePage() {
   }
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, gap: 12 }}>
+    <div className="dc-stats">
+      <div
+        className="dc-stats__intro"
+        style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}
+      >
         <div>
-          <Typography.Title level={3} style={{ margin: '0 0 4px' }}>
-            {t('usage.title')}
-          </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700 }}>{t('usage.title')}</h2>
+          <div className="dc-stats__sub">
             {isZh ? '已分配额度与调用记录' : 'Your allocated quota and call history'}
             {me?.billingRate && me.billingRate !== 1
               ? ` · billing rate ${Number(me.billingRate).toFixed(2)}×`
               : ''}
-          </Typography.Text>
+          </div>
         </div>
-        <RangePicker
-          onChange={handleDateChange}
-          format="YYYY-MM-DD"
-        />
+        <RangePicker onChange={handleDateChange} format="YYYY-MM-DD" />
       </div>
 
-      {/* Summary Cards Row 1 */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 12 }}>
-        <Col xs={24} sm={8}>
-          <Card style={{ background: 'linear-gradient(135deg, #fb923c, #ea580c)', border: 'none' }}>
-            <Statistic 
-              title={<span style={{ color: 'rgba(255,255,255,0.9)' }}>Allocated Balance</span>}
-              prefix="$" 
-              value={me?.balance ?? 0} 
-              precision={2}
-              valueStyle={{ color: '#fff', fontWeight: 700 }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card>
-            <Statistic 
-              title="Total Granted" 
-              prefix="$" 
-              value={me?.totalGranted ?? 0} 
-              precision={2} 
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card>
-            <Statistic
-              title="Spent (range)"
-              prefix="$"
-              value={me?.summary?.totalCost ?? 0}
-              precision={2}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Summary Cards Row 2 */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
-        <Col xs={24} sm={8}>
-          <Card style={{ background: '#f9fafb' }}>
-            <Statistic 
-              title="Requests"
-              value={me?.summary?.totalRequests ?? 0}
-              formatter={(v) => formatNumber(Number(v))}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card style={{ background: '#f9fafb' }}>
-            <Statistic 
-              title="Tokens"
-              value={me?.summary?.totalTokens ?? 0}
-              formatter={(v) => formatNumber(Number(v))}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card style={{ background: '#f9fafb' }}>
-            <Statistic
-              title="Lifetime Spent"
-              prefix="$"
-              value={me?.totalSpent ?? 0}
-              precision={2}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Records Table */}
-      <Card title="Call Records">
-        <Table
-          rowKey="id"
-          loading={loading}
-          dataSource={records}
-          pagination={false}
-          columns={[
-            {
-              title: 'Time',
-              dataIndex: 'createdAt',
-              width: 170,
-              render: (v: string) => v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : '',
-            },
-            {
-              title: 'Model',
-              dataIndex: 'modelId',
-              width: 140,
-            },
-            {
-              title: 'Provider',
-              dataIndex: 'providerCode',
-              width: 110,
-            },
-            {
-              title: 'Input',
-              dataIndex: 'inputTokens',
-              width: 90,
-              render: (v: number) => formatNumber(v || 0),
-            },
-            {
-              title: 'Output',
-              dataIndex: 'outputTokens',
-              width: 90,
-              render: (v: number) => formatNumber(v || 0),
-            },
-            {
-              title: 'Cost',
-              dataIndex: 'cost',
-              width: 100,
-              render: (v: number) => `$${Number(v || 0).toFixed(4)}`,
-            },
-          ]}
-        />
-        <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
-          <Pagination
-            current={currentPage}
-            pageSize={pageSize}
-            total={total}
-            pageSizeOptions={[10, 20, 50]}
-            showSizeChanger
-            showTotal={(t) => `Total ${t} records`}
-            onChange={(page, size) => {
-              setCurrentPage(page)
-              if (size !== pageSize) {
-                setPageSize(size)
-                setCurrentPage(1)
-              }
-            }}
-          />
+      <div className="dc-stat-grid dc-stat-grid--3" style={{ marginBottom: 12 }}>
+        <div className="dc-stat-card">
+          <div className="dc-stat-card__label">Allocated Balance</div>
+          <div className="dc-stat-card__value">${Number(me?.balance ?? 0).toFixed(2)}</div>
         </div>
-      </Card>
+        <div className="dc-stat-card">
+          <div className="dc-stat-card__label">Total Granted</div>
+          <div className="dc-stat-card__value">${Number(me?.totalGranted ?? 0).toFixed(2)}</div>
+        </div>
+        <div className="dc-stat-card">
+          <div className="dc-stat-card__label">Spent (range)</div>
+          <div className="dc-stat-card__value">${Number(me?.summary?.totalCost ?? 0).toFixed(2)}</div>
+        </div>
+      </div>
+
+      <div className="dc-stat-grid dc-stat-grid--3">
+        <div className="dc-stat-card">
+          <div className="dc-stat-card__label">Requests</div>
+          <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalRequests ?? 0)}</div>
+        </div>
+        <div className="dc-stat-card">
+          <div className="dc-stat-card__label">Tokens</div>
+          <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalTokens ?? 0)}</div>
+        </div>
+        <div className="dc-stat-card">
+          <div className="dc-stat-card__label">Lifetime Spent</div>
+          <div className="dc-stat-card__value">${Number(me?.totalSpent ?? 0).toFixed(2)}</div>
+        </div>
+      </div>
+
+      <section className="dc-panel" style={{ marginTop: 4 }}>
+        <div className="dc-panel__head">
+          <h3 className="dc-panel__title">
+            <span className="dc-hash">#</span> call-records
+          </h3>
+        </div>
+        <div className="dc-panel__body dc-table-wrap">
+          <Table
+            rowKey="id"
+            loading={loading}
+            dataSource={records}
+            pagination={false}
+            columns={[
+              {
+                title: 'Time',
+                dataIndex: 'createdAt',
+                width: 170,
+                render: (v: string) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : ''),
+              },
+              { title: 'Model', dataIndex: 'modelId', width: 140 },
+              { title: 'Provider', dataIndex: 'providerCode', width: 110 },
+              {
+                title: 'Input',
+                dataIndex: 'inputTokens',
+                width: 90,
+                render: (v: number) => formatNumber(v || 0),
+              },
+              {
+                title: 'Output',
+                dataIndex: 'outputTokens',
+                width: 90,
+                render: (v: number) => formatNumber(v || 0),
+              },
+              {
+                title: 'Cost',
+                dataIndex: 'cost',
+                width: 100,
+                render: (v: number) => `$${Number(v || 0).toFixed(4)}`,
+              },
+            ]}
+          />
+          <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
+            <Pagination
+              current={currentPage}
+              pageSize={pageSize}
+              total={total}
+              pageSizeOptions={[10, 20, 50]}
+              showSizeChanger
+              showTotal={(t) => `Total ${t} records`}
+              onChange={(page, size) => {
+                setCurrentPage(page)
+                if (size !== pageSize) {
+                  setPageSize(size)
+                  setCurrentPage(1)
+                }
+              }}
+            />
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

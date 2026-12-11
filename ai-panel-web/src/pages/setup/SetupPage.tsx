@@ -13,7 +13,7 @@ export default function SetupPage() {
   return (
     <div style={{ maxWidth: 720, margin: '48px auto', padding: 24 }}>
       <Card>
-        <Typography.Title level={3}>欢迎使用 AI Panel</Typography.Title>
+        <Typography.Title level={3}>欢迎使用 AI Gateway</Typography.Title>
         <Typography.Paragraph type="secondary">
           先完成这三步，即可用本站 Key 接入 Claude Code / Cursor，无需再申请官方 API Key。
         </Typography.Paragraph>
