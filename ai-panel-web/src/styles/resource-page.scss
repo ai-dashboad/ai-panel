@@ -1,4 +1,4 @@
-// Shared styles for resource management pages
+// Shared styles for resource management pages — Discord × AI Panel dark shell
 
 .resource-page {
   max-width: 980px;
@@ -12,14 +12,15 @@
 
     h1 {
       margin: 0 0 4px;
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--dc-header);
     }
 
     .subtitle {
       margin: 0;
-      color: #64748b;
+      color: var(--dc-text-muted);
       font-size: 14px;
       line-height: 1.5;
     }
@@ -34,14 +35,16 @@
 
   .resource-card {
     padding: 18px;
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 16px;
-    transition: border-color 0.15s, transform 0.15s;
+    background: var(--dc-bg-secondary);
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+    transition:
+      border-color 0.15s,
+      background 0.15s;
 
     &:hover {
-      border-color: rgba(251, 146, 60, 0.4);
-      transform: translateY(-1px);
+      border-color: rgba(88, 101, 242, 0.45);
+      background: var(--dc-bg-secondary-alt);
     }
 
     &.off {
@@ -59,25 +62,27 @@
         margin: 0 0 4px;
         font-size: 17px;
         font-weight: 700;
+        color: var(--dc-header);
       }
     }
 
     .desc {
       margin: 0 0 10px;
-      color: #64748b;
+      color: var(--dc-text-muted);
       font-size: 13px;
     }
 
     .mono {
-      font-family: 'Courier New', monospace;
+      font-family: var(--dc-mono);
       font-size: 13px;
-      background: #1a1512;
-      color: #fb923c;
+      background: var(--dc-bg-tertiary);
+      color: #c9cdfb;
       padding: 8px 12px;
-      border-radius: 10px;
+      border-radius: var(--dc-radius);
       display: block;
       margin: 10px 0;
       word-break: break-all;
+      border: 1px solid var(--dc-border);
     }
 
     .card-actions {
@@ -94,58 +99,63 @@
     min-height: 500px;
 
     .list-pane {
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      border: 1px solid var(--dc-border);
+      border-radius: var(--dc-radius-lg);
       padding: 8px;
       max-height: 70vh;
       overflow-y: auto;
+      background: var(--dc-bg-secondary);
 
       .list-item {
         padding: 12px;
-        border-radius: 8px;
+        border-radius: var(--dc-radius);
         cursor: pointer;
         transition: background 0.15s;
         margin-bottom: 4px;
+        border: 1px solid transparent;
 
         h4 {
           margin: 0 0 4px;
           font-size: 14px;
           font-weight: 600;
+          color: var(--dc-header);
         }
 
         .meta {
           font-size: 12px;
-          color: #64748b;
+          color: var(--dc-text-muted);
         }
 
         &:hover {
-          background: #f9fafb;
+          background: var(--dc-bg-mod-hover);
         }
 
         &.active {
-          background: #fff7ed;
-          border: 1px solid #fdba74;
+          background: var(--dc-brand-soft);
+          border-color: rgba(88, 101, 242, 0.45);
         }
       }
     }
 
     .detail-pane {
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      border: 1px solid var(--dc-border);
+      border-radius: var(--dc-radius-lg);
       padding: 20px;
       max-height: 70vh;
       overflow-y: auto;
+      background: var(--dc-bg-secondary);
 
       .turn {
         padding: 12px;
         margin-bottom: 12px;
-        border-radius: 8px;
-        background: #f9fafb;
+        border-radius: var(--dc-radius);
+        background: var(--dc-bg-tertiary);
+        border: 1px solid var(--dc-border);
 
         .role {
           font-size: 12px;
           font-weight: 600;
-          color: #fb923c;
+          color: var(--dc-brand);
           margin-bottom: 6px;
           text-transform: uppercase;
         }
@@ -154,6 +164,7 @@
           font-size: 14px;
           line-height: 1.6;
           white-space: pre-wrap;
+          color: var(--dc-text);
         }
       }
     }

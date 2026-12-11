@@ -1,18 +1,18 @@
 .public-shell {
-  --public-ink: #0f172a;
-  --public-muted: #64748b;
-  --public-line: rgba(15, 23, 42, 0.08);
-  --public-accent: #ea580c;
-  --public-bg: #f3f5f8;
+  --public-ink: var(--dc-header, #f2f3f5);
+  --public-muted: var(--dc-text-muted, #949ba4);
+  --public-line: var(--dc-border, rgba(255, 255, 255, 0.06));
+  --public-accent: var(--dc-brand, #5865f2);
+  --public-bg: var(--dc-bg-tertiary, #1e1f22);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   color: var(--public-ink);
   background:
-    radial-gradient(70% 50% at 0% 0%, rgba(234, 88, 12, 0.12), transparent 55%),
-    radial-gradient(50% 40% at 100% 10%, rgba(14, 165, 233, 0.08), transparent 50%),
-    linear-gradient(180deg, #f8fafc 0%, var(--public-bg) 100%);
-  font-family: 'Sora', 'Segoe UI', system-ui, sans-serif;
+    radial-gradient(60% 40% at 0% 0%, rgba(88, 101, 242, 0.22), transparent 55%),
+    radial-gradient(40% 30% at 100% 0%, rgba(35, 165, 89, 0.1), transparent 50%),
+    linear-gradient(180deg, #1e1f22 0%, #111214 100%);
+  font-family: var(--dc-font, 'Figtree', 'Sora', system-ui, sans-serif);
 }
 
 .public-header {
@@ -20,8 +20,9 @@
   top: 0;
   z-index: 20;
   backdrop-filter: blur(12px);
-  background: rgba(248, 250, 252, 0.86);
+  background: rgba(30, 31, 34, 0.88);
   border-bottom: 1px solid var(--public-line);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
 }
 
 .public-header__inner,
@@ -32,7 +33,7 @@
 }
 
 .public-header__inner {
-  min-height: 64px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -48,21 +49,27 @@
 }
 
 .public-brand__mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #ea580c, #c2410c);
+  background: var(--public-accent);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
+  transition: border-radius 160ms ease;
+
+  &:hover {
+    border-radius: 10px;
+  }
 }
 
 .public-brand__name {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+  color: var(--dc-header, #f2f3f5);
 }
 
 .public-nav {
@@ -84,7 +91,7 @@
   }
 
   a.is-active {
-    color: var(--public-accent);
+    color: #fff;
   }
 }
 
@@ -111,6 +118,7 @@
   padding: 20px 0 28px;
   color: var(--public-muted);
   font-size: 0.875rem;
+  background: rgba(17, 18, 20, 0.55);
 }
 
 .public-footer__inner {
@@ -130,7 +138,7 @@
   }
 
   a:hover {
-    color: var(--public-accent);
+    color: #fff;
   }
 }
 

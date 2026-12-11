@@ -1,0 +1,47 @@
+/**
+ * Discord 气质 × AI Panel
+ * Token 对齐 Discord 客户端公开 CSS 变量命名（blurple / bg / text），
+ * 非复刻官方资源；官方 Figma 仅有 Social SDK 好友列表模板。
+ */
+:root {
+  --dc-bg-primary: #313338;
+  --dc-bg-secondary: #2b2d31;
+  --dc-bg-secondary-alt: #232428;
+  --dc-bg-tertiary: #1e1f22;
+  --dc-bg-floating: #111214;
+  --dc-bg-mod-hover: rgba(79, 84, 92, 0.16);
+  --dc-bg-mod-active: rgba(79, 84, 92, 0.24);
+  --dc-bg-mod-selected: rgba(79, 84, 92, 0.32);
+
+  --dc-brand: #5865f2;
+  --dc-brand-hover: #4752c4;
+  --dc-brand-soft: rgba(88, 101, 242, 0.16);
+
+  --dc-text: #dbdee1;
+  --dc-text-muted: #949ba4;
+  --dc-header: #f2f3f5;
+  --dc-interactive: #b5bac1;
+  --dc-interactive-hover: #dbdee1;
+  --dc-channel-icon: #80848e;
+
+  --dc-positive: #23a559;
+  --dc-danger: #f23f43;
+  --dc-warning: #f0b232;
+
+  --dc-border: rgba(255, 255, 255, 0.06);
+  --dc-border-strong: rgba(255, 255, 255, 0.1);
+
+  --dc-radius-sm: 4px;
+  --dc-radius: 8px;
+  --dc-radius-lg: 12px;
+  --dc-radius-pill: 999px;
+
+  --dc-rail: 72px;
+  --dc-channels: 240px;
+  --dc-header-h: 48px;
+
+  --dc-font: 'Figtree', 'Sora', 'Segoe UI', system-ui, sans-serif;
+  --dc-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --dc-shadow-elev: 0 8px 16px rgba(0, 0, 0, 0.24);
+}

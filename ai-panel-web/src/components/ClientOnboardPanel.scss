@@ -1,14 +1,14 @@
 .client-onboard {
   .onboard-lead {
     margin: 0 0 14px;
-    color: #64748b;
+    color: var(--dc-text-muted);
     font-size: 13px;
     line-height: 1.5;
 
     code {
       font-size: 12px;
-      background: #fff7ed;
-      color: #c2410c;
+      background: var(--dc-brand-soft);
+      color: var(--dc-brand-hover);
       padding: 1px 6px;
       border-radius: 6px;
     }
@@ -21,10 +21,10 @@
   }
 
   .onboard-card {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--dc-border);
     border-radius: 14px;
     padding: 14px 16px;
-    background: #fff;
+    background: var(--dc-bg-secondary);
 
     header {
       display: flex;
@@ -34,7 +34,7 @@
 
       > .anticon {
         margin-top: 2px;
-        color: #ea580c;
+        color: var(--dc-brand);
         font-size: 18px;
       }
 
@@ -46,7 +46,7 @@
 
       p {
         margin: 0;
-        color: #64748b;
+        color: var(--dc-text-muted);
         font-size: 12px;
         line-height: 1.4;
       }
@@ -74,14 +74,14 @@
         font-size: 12px;
 
         span {
-          color: #64748b;
+          color: var(--dc-text-muted);
           min-width: 64px;
         }
 
         code {
-          font-family: 'Courier New', monospace;
-          background: #1a1512;
-          color: #fb923c;
+          font-family: var(--dc-mono);
+          background: var(--dc-bg-tertiary);
+          color: #c9cdfb;
           padding: 4px 8px;
           border-radius: 8px;
           font-size: 12px;

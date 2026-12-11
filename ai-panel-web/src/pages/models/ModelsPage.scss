@@ -11,8 +11,8 @@
 }
 
 .ops-sidebar {
-  background: #fff;
-  border: 1px solid #e8ecf1;
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
   border-radius: 12px;
   padding: 16px 12px;
   position: sticky;
@@ -33,7 +33,7 @@
     margin: 0 0 8px;
     font-size: 12px;
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--dc-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -51,28 +51,28 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
-  color: #334155;
+  color: var(--dc-text);
   text-align: left;
 
   em {
     font-style: normal;
-    color: #6366f1;
+    color: var(--dc-brand);
     margin-left: 4px;
     font-size: 12px;
   }
 
   .count {
-    color: #94a3b8;
+    color: var(--dc-text-muted);
     font-variant-numeric: tabular-nums;
   }
 
   &:hover {
-    background: #f8fafc;
+    background: var(--dc-bg-mod-hover);
   }
 
   &.active {
-    background: #eef2ff;
-    color: #312e81;
+    background: var(--dc-brand-soft);
+    color: var(--dc-header);
     font-weight: 600;
   }
 }
@@ -99,12 +99,12 @@
     margin: 0;
     font-size: 22px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--dc-header);
   }
 
   .result-count {
     font-size: 13px;
-    color: #64748b;
+    color: var(--dc-text-muted);
   }
 }
 
@@ -136,5 +136,5 @@
 
 .group-form {
   padding-bottom: 12px;
-  border-bottom: 1px solid #e8ecf1;
+  border-bottom: 1px solid var(--dc-border);
 }

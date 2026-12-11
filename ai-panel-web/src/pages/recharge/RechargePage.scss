@@ -7,9 +7,9 @@
   }
 
   .filter-chip {
-    border: 1px solid #e5e7eb;
-    background: #fff;
-    color: #334155;
+    border: 1px solid var(--dc-border);
+    background: var(--dc-bg-secondary);
+    color: var(--dc-text);
     border-radius: 999px;
     padding: 6px 14px;
     font-size: 13px;
@@ -18,14 +18,14 @@
     transition: border-color 0.15s, background 0.15s, color 0.15s;
 
     &:hover {
-      border-color: rgba(251, 146, 60, 0.45);
-      color: #c2410c;
+      border-color: rgba(88, 101, 242, 0.45);
+      color: var(--dc-brand-hover);
     }
 
     &.active {
-      background: #fff7ed;
-      border-color: #fdba74;
-      color: #c2410c;
+      background: var(--dc-brand-soft);
+      border-color: rgba(88,101,242,0.45);
+      color: var(--dc-brand-hover);
     }
   }
 
@@ -56,7 +56,7 @@
 
     .subtitle {
       margin: 0;
-      color: #64748b;
+      color: var(--dc-text-muted);
       font-size: 13px;
     }
   }

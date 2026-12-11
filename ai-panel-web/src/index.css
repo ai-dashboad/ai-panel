@@ -10,18 +10,40 @@ body,
 }
 
 body {
-  font-family:
-    'Segoe UI',
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
-  background: #f6f7f9;
-  color: #0f172a;
+  font-family: var(--dc-font, 'Figtree', 'Sora', 'Segoe UI', system-ui, sans-serif);
+  background: var(--dc-bg-tertiary, #1e1f22);
+  color: var(--dc-text, #dbdee1);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 a {
-  color: #ea580c;
+  color: #00a8fc;
+}
+
+a:hover {
+  color: #00c0fc;
+}
+
+::selection {
+  background: rgba(88, 101, 242, 0.35);
+  color: #fff;
+}
+
+/* Discord-like scrollbars in console */
+.dc-content::-webkit-scrollbar,
+.dc-menu::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.dc-content::-webkit-scrollbar-thumb,
+.dc-menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+
+.dc-content::-webkit-scrollbar-track,
+.dc-menu::-webkit-scrollbar-track {
+  background: transparent;
 }

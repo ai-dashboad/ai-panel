@@ -1,0 +1,105 @@
+import type { ThemeConfig } from 'antd'
+import { theme } from 'antd'
+
+/** Discord 气质 Ant Design 暗色主题（控制台全局） */
+export const discordTheme: ThemeConfig = {
+  algorithm: theme.darkAlgorithm,
+  token: {
+    colorPrimary: '#5865f2',
+    colorInfo: '#5865f2',
+    colorSuccess: '#23a559',
+    colorWarning: '#f0b232',
+    colorError: '#f23f43',
+    colorLink: '#00a8fc',
+    colorTextBase: '#dbdee1',
+    colorBgBase: '#313338',
+    colorBgContainer: '#2b2d31',
+    colorBgElevated: '#232428',
+    colorBgLayout: '#1e1f22',
+    colorBorder: 'rgba(255,255,255,0.08)',
+    colorBorderSecondary: 'rgba(255,255,255,0.06)',
+    borderRadius: 8,
+    borderRadiusLG: 12,
+    borderRadiusSM: 4,
+    fontFamily: "'Figtree', 'Sora', 'Segoe UI', system-ui, sans-serif",
+    fontFamilyCode: "'JetBrains Mono', ui-monospace, monospace",
+    fontSize: 14,
+    controlHeight: 36,
+    controlHeightLG: 40,
+    wireframe: false,
+    boxShadow: '0 8px 16px rgba(0,0,0,0.24)',
+    boxShadowSecondary: '0 4px 8px rgba(0,0,0,0.2)',
+  },
+  components: {
+    Layout: {
+      bodyBg: '#1e1f22',
+      headerBg: '#313338',
+      siderBg: '#2b2d31',
+      triggerBg: '#232428',
+    },
+    Menu: {
+      darkItemBg: 'transparent',
+      darkSubMenuItemBg: 'transparent',
+      darkItemSelectedBg: 'rgba(79, 84, 92, 0.32)',
+      darkItemHoverBg: 'rgba(79, 84, 92, 0.16)',
+      darkItemColor: '#b5bac1',
+      darkItemSelectedColor: '#fff',
+      darkItemHoverColor: '#dbdee1',
+      darkGroupTitleColor: '#949ba4',
+      itemBorderRadius: 8,
+      itemMarginInline: 8,
+      itemHeight: 34,
+      iconSize: 16,
+      fontSize: 15,
+    },
+    Button: {
+      primaryShadow: 'none',
+      defaultShadow: 'none',
+      borderRadius: 8,
+      fontWeight: 500,
+    },
+    Card: {
+      colorBgContainer: '#2b2d31',
+      colorBorderSecondary: 'rgba(255,255,255,0.06)',
+      borderRadiusLG: 12,
+      paddingLG: 20,
+    },
+    Table: {
+      headerBg: '#232428',
+      headerColor: '#b5bac1',
+      rowHoverBg: 'rgba(79, 84, 92, 0.16)',
+      borderColor: 'rgba(255,255,255,0.06)',
+      colorBgContainer: '#2b2d31',
+    },
+    Input: {
+      colorBgContainer: '#1e1f22',
+      activeBorderColor: '#5865f2',
+      hoverBorderColor: '#5865f2',
+    },
+    Select: {
+      colorBgContainer: '#1e1f22',
+      optionSelectedBg: 'rgba(88, 101, 242, 0.24)',
+    },
+    Modal: {
+      contentBg: '#313338',
+      headerBg: '#313338',
+      footerBg: '#313338',
+    },
+    Dropdown: {
+      colorBgElevated: '#111214',
+    },
+    Tag: {
+      defaultBg: 'rgba(79, 84, 92, 0.32)',
+      defaultColor: '#dbdee1',
+    },
+    Tabs: {
+      itemColor: '#949ba4',
+      itemSelectedColor: '#f2f3f5',
+      itemHoverColor: '#dbdee1',
+      inkBarColor: '#5865f2',
+    },
+    Statistic: {
+      contentFontSize: 28,
+    },
+  },
+}

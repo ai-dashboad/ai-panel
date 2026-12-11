@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Layout, Menu, Avatar, Dropdown, Tag, theme, Modal } from 'antd'
+import { Layout, Menu, Avatar, Dropdown, Tag, Modal, Tooltip } from 'antd'
 import {
   DashboardOutlined,
   ApiOutlined,
@@ -29,7 +29,7 @@ import { useI18n } from '@/i18n/useI18n'
 import type { MsgKey } from '@/i18n/messages'
 import './MainLayout.scss'
 
-const { Header, Sider, Content } = Layout
+const { Content } = Layout
 
 type NavItem = { path: string; titleKey: MsgKey; icon: React.ReactNode; admin?: boolean }
 type Section = { labelKey: MsgKey; admin?: boolean; items: NavItem[] }
@@ -81,7 +81,6 @@ export default function MainLayout() {
   const { t } = useI18n()
   const [collapsed, setCollapsed] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
-  const { token: themeToken } = theme.useToken()
 
   useEffect(() => {
     fetchUserInfo().catch(() => undefined)
@@ -127,21 +126,56 @@ export default function MainLayout() {
         (m.path !== '/settings' && location.pathname.startsWith(m.path + '/')),
     )?.path || location.pathname
 
+  const initials = (userInfo?.username || 'U').charAt(0).toUpperCase()
+
   return (
-    <Layout className="main-layout" style={{ minHeight: '100vh' }}>
-      <Sider collapsible collapsed={collapsed} trigger={null} width={248} className="main-sider">
-        <div className={`logo ${collapsed ? 'collapsed' : ''}`}>
-          <div className="mark">AI</div>
-          {!collapsed && (
-            <div className="brand">
-              <strong>AI Panel</strong>
-              <span>{isAdmin ? t('layout.adminConsole') : t('layout.employeeConsole')}</span>
-            </div>
-          )}
+    <div className={`dc-shell ${collapsed ? 'is-collapsed' : ''}`}>
+      <aside className="dc-rail" aria-label="AI Panel">
+        <Tooltip title="AI Panel" placement="right">
+          <button type="button" className="dc-rail__guild is-home" onClick={() => navigate('/dashboard')}>
+            <span>AI</span>
+          </button>
+        </Tooltip>
+        <div className="dc-rail__sep" />
+        <Tooltip title={t('nav.apiKeys')} placement="right">
+          <button type="button" className="dc-rail__guild" onClick={() => navigate('/api-keys')}>
+            <KeyOutlined />
+          </button>
+        </Tooltip>
+        <Tooltip title={t('nav.usage')} placement="right">
+          <button type="button" className="dc-rail__guild" onClick={() => navigate('/usage')}>
+            <FundOutlined />
+          </button>
+        </Tooltip>
+        {isAdmin && (
+          <Tooltip title={t('nav.providers')} placement="right">
+            <button type="button" className="dc-rail__guild" onClick={() => navigate('/providers')}>
+              <ApiOutlined />
+            </button>
+          </Tooltip>
+        )}
+      </aside>
+
+      <aside className="dc-channels">
+        <div className="dc-channels__header">
+          <div className="dc-channels__title">
+            <strong>AI Panel</strong>
+            <span>{isAdmin ? t('layout.adminConsole') : t('layout.employeeConsole')}</span>
+          </div>
+          <button
+            type="button"
+            className="dc-icon-btn"
+            aria-label={collapsed ? 'Expand' : 'Collapse'}
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          </button>
         </div>
         <Menu
+          className="dc-menu"
           theme="dark"
           mode="inline"
+          inlineCollapsed={collapsed}
           selectedKeys={[selectedKey]}
           items={menuItems}
           onClick={({ key }) => {
@@ -149,64 +183,72 @@ export default function MainLayout() {
             navigate(String(key))
           }}
         />
-      </Sider>
-      <Layout>
-        <Header className="main-header" style={{ background: themeToken.colorBgContainer }}>
-          <div className="header-left">
-            <button type="button" className="collapse-btn" onClick={() => setCollapsed((v) => !v)}>
-              {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            </button>
-            <div className="crumb">
-              <span className="muted">{t('layout.console')}</span>
-              <span className="sep">/</span>
-              <span>{currentTitle}</span>
+        <div className="dc-userbar">
+          <Avatar size={32} className="dc-userbar__avatar">
+            {initials}
+          </Avatar>
+          {!collapsed && (
+            <div className="dc-userbar__meta">
+              <strong>{userInfo?.username || '—'}</strong>
+              <span>
+                {isAdmin ? t('layout.admin') : t('layout.employee')} · $
+                {balance == null ? '—' : balance.toFixed(2)}
+              </span>
             </div>
-          </div>
-          <div className="header-right">
-            <Tag>
+          )}
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'settings',
+                  icon: <SettingOutlined />,
+                  label: t('layout.settings'),
+                  onClick: () => navigate('/settings'),
+                },
+                {
+                  key: 'logout',
+                  icon: <LogoutOutlined />,
+                  label: t('layout.logout'),
+                  danger: true,
+                  onClick: () => {
+                    Modal.confirm({
+                      title: t('layout.confirm'),
+                      content: t('layout.logoutConfirm'),
+                      okText: t('layout.logout'),
+                      onOk: () => {
+                        logout()
+                        navigate('/login')
+                      },
+                    })
+                  },
+                },
+              ],
+            }}
+          >
+            <button type="button" className="dc-icon-btn" aria-label="User menu">
+              <SettingOutlined />
+            </button>
+          </Dropdown>
+        </div>
+      </aside>
+
+      <div className="dc-main">
+        <header className="dc-channel-header">
+          <div className="dc-channel-header__left">
+            <span className="dc-hash" aria-hidden>
+              #
+            </span>
+            <h1>{currentTitle || t('layout.console')}</h1>
+            <Tag className="dc-pill">
               {isAdmin ? t('layout.admin') : t('layout.employee')} · $
               {balance == null ? '—' : balance.toFixed(2)}
             </Tag>
-            <Dropdown
-              menu={{
-                items: [
-                  {
-                    key: 'settings',
-                    icon: <SettingOutlined />,
-                    label: t('layout.settings'),
-                    onClick: () => navigate('/settings'),
-                  },
-                  {
-                    key: 'logout',
-                    icon: <LogoutOutlined />,
-                    label: t('layout.logout'),
-                    danger: true,
-                    onClick: () => {
-                      Modal.confirm({
-                        title: t('layout.confirm'),
-                        content: t('layout.logoutConfirm'),
-                        okText: t('layout.logout'),
-                        onOk: () => {
-                          logout()
-                          navigate('/login')
-                        },
-                      })
-                    },
-                  },
-                ],
-              }}
-            >
-              <div className="user-info">
-                <Avatar size={32}>{(userInfo?.username || 'U').charAt(0).toUpperCase()}</Avatar>
-                <span className="username">{userInfo?.username}</span>
-              </div>
-            </Dropdown>
           </div>
-        </Header>
-        <Content className="main-content">
+        </header>
+        <Content className="dc-content">
           <Outlet />
         </Content>
-      </Layout>
-    </Layout>
+      </div>
+    </div>
   )
 }

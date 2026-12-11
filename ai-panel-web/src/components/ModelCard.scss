@@ -1,6 +1,6 @@
 .model-card {
-  background: #fff;
-  border: 1px solid #e8ecf1;
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
   border-radius: 10px;
   padding: 16px;
   display: flex;
@@ -33,7 +33,7 @@
   .icon-btn {
     border: none;
     background: transparent;
-    color: #94a3b8;
+    color: var(--dc-text-muted);
     cursor: pointer;
   }
 
@@ -58,16 +58,16 @@
 
   .pricing {
     font-size: 13px;
-    color: #475569;
+    color: var(--dc-text);
 
     .price-label {
       font-size: 12px;
-      color: #64748b;
+      color: var(--dc-text-muted);
       margin-bottom: 4px;
     }
 
     strong {
-      color: #0f172a;
+      color: var(--dc-header);
     }
   }
 
