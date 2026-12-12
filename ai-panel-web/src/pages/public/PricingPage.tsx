@@ -163,7 +163,7 @@ export default function PricingPage() {
               render: (_, m) => money(m.currency, m.sellOutputPricePerMillion),
             },
             {
-              title: 'Cache read / 1M',
+              title: t('pricing.colCacheRead'),
               width: 120,
               render: (_, m) =>
                 m.sellCacheReadPricePerMillion
@@ -171,7 +171,7 @@ export default function PricingPage() {
                   : '—',
             },
             {
-              title: 'Cache write / 1M',
+              title: t('pricing.colCacheWrite'),
               width: 120,
               render: (_, m) =>
                 m.sellCacheWritePricePerMillion
@@ -179,7 +179,7 @@ export default function PricingPage() {
                   : '—',
             },
             {
-              title: 'Off-peak in',
+              title: t('pricing.colOffPeakIn'),
               width: 110,
               render: (_, m) =>
                 m.peakEnabled && m.sellOffPeakInputPricePerMillion
@@ -187,7 +187,7 @@ export default function PricingPage() {
                   : '—',
             },
             {
-              title: 'Off-peak out',
+              title: t('pricing.colOffPeakOut'),
               width: 110,
               render: (_, m) =>
                 m.peakEnabled && m.sellOffPeakOutputPricePerMillion
@@ -195,7 +195,7 @@ export default function PricingPage() {
                   : '—',
             },
             {
-              title: 'Context',
+              title: t('pricing.colContext'),
               width: 90,
               render: (_, m) => {
                 if (!m.contextWindow) return '—'
@@ -204,7 +204,7 @@ export default function PricingPage() {
               },
             },
             {
-              title: 'Notes',
+              title: t('pricing.colNotes'),
               dataIndex: 'description',
               ellipsis: true,
             },

@@ -97,7 +97,7 @@ export default function ProvidersPage() {
       const res = await providerApi.listProviders()
       setProviders(res.data || [])
     } catch (err: any) {
-      message.error(err?.message || 'Failed to load providers')
+      message.error(err?.message || t('providers.loadProvidersFail'))
     } finally {
       setLoading(false)
     }
@@ -109,7 +109,7 @@ export default function ProvidersPage() {
       const res = await providerApi.listApiKeys()
       setApiKeys(res.data || [])
     } catch (err: any) {
-      message.error(err?.message || 'Failed to load API keys')
+      message.error(err?.message || t('providers.loadKeysFail'))
     } finally {
       setKeysLoading(false)
     }
@@ -146,7 +146,7 @@ export default function ProvidersPage() {
       })
       message.success(t('providers.routingMode', { mode }))
     } catch (err: any) {
-      message.error(err?.message || 'Failed to update routing mode')
+      message.error(err?.message || t('providers.routingModeFail'))
     }
   }
 
@@ -162,7 +162,7 @@ export default function ProvidersPage() {
       })
       message.success(t('providers.routingUpdated'))
     } catch (err: any) {
-      message.error(err?.message || 'Failed to update routing')
+      message.error(err?.message || t('providers.routingFail'))
     }
   }
 
@@ -173,7 +173,7 @@ export default function ProvidersPage() {
       message.success(t('providers.poolReloaded'))
       await loadApiKeys()
     } catch (err: any) {
-      message.error(err?.message || 'Failed to reload key pool')
+      message.error(err?.message || t('providers.poolReloadFail'))
     } finally {
       setReloading(false)
     }
@@ -186,10 +186,10 @@ export default function ProvidersPage() {
         type: provider.type,
         enabled: provider.enabled,
       })
-      message.success(`Provider ${provider.enabled ? 'enabled' : 'disabled'}`)
+      message.success(provider.enabled ? t('providers.providerEnabled') : t('providers.providerDisabled'))
       await loadProviders()
     } catch (err: any) {
-      message.error(err?.message || 'Failed to update provider')
+      message.error(err?.message || t('providers.updateProviderFail'))
       await loadProviders() // Revert
     }
   }
@@ -214,12 +214,12 @@ export default function ProvidersPage() {
       const values = await providerForm.validateFields()
       setSavingProvider(true)
       await providerApi.updateProvider(editingProvider.id, values as CreateProviderRequest)
-      message.success('Provider updated')
+      message.success(t('providers.providerUpdated'))
       setProviderModalOpen(false)
       await loadProviders()
     } catch (err: any) {
       if (err?.errorFields) return // validation error
-      message.error(err?.message || 'Failed to update provider')
+      message.error(err?.message || t('providers.updateProviderFail'))
     } finally {
       setSavingProvider(false)
     }
@@ -229,10 +229,16 @@ export default function ProvidersPage() {
     setDiscovering(provider.type)
     try {
       const res = await providerApi.discoverModels(provider.type)
-      message.success(`${provider.name}: ${res.data.models?.length || 0} models from ${res.data.source}`)
+      message.success(
+        t('providers.discoverResult', {
+          name: provider.name,
+          count: res.data.models?.length || 0,
+          source: res.data.source,
+        })
+      )
       await loadProviders()
     } catch (err: any) {
-      message.error(err?.message || 'Discover failed')
+      message.error(err?.message || t('providers.discoverFail'))
     } finally {
       setDiscovering('')
     }
@@ -282,42 +288,43 @@ export default function ProvidersPage() {
 
       if (editingKey) {
         await providerApi.updateApiKey(editingKey.id, data)
-        message.success('API Key updated')
+        message.success(t('providers.keyUpdated'))
       } else {
         await providerApi.createApiKey(data as CreateProviderApiKeyRequest)
-        message.success('API Key added')
+        message.success(t('providers.keyAdded'))
       }
       setKeyModalOpen(false)
       await loadApiKeys()
     } catch (err: any) {
       if (err?.errorFields) return // validation error
-      message.error(err?.message || 'Failed to save API key')
+      message.error(err?.message || t('providers.saveKeyFail'))
     }
   }
 
   const handleResetKey = async (key: ProviderApiKey) => {
     try {
       await providerApi.resetApiKeyStatus(key.id)
-      message.success('Key status reset')
+      message.success(t('providers.keyReset'))
       await loadApiKeys()
     } catch (err: any) {
-      message.error(err?.message || 'Failed to reset key status')
+      message.error(err?.message || t('providers.resetKeyFail'))
     }
   }
 
   const handleDeleteKey = async (key: ProviderApiKey) => {
     Modal.confirm({
-      title: 'Delete API Key',
-      content: `Are you sure you want to delete "${key.keyName}"? This action cannot be undone.`,
-      okText: 'Delete',
+      title: t('providers.deleteKey'),
+      content: t('providers.deleteKeyContent', { name: key.keyName }),
+      okText: t('providers.delete'),
+      cancelText: t('common.cancel'),
       okType: 'danger',
       onOk: async () => {
         try {
           await providerApi.deleteApiKey(key.id)
-          message.success('API Key deleted')
+          message.success(t('providers.keyDeleted'))
           await loadApiKeys()
         } catch (err: any) {
-          message.error(err?.message || 'Failed to delete key')
+          message.error(err?.message || t('providers.deleteKeyFail'))
         }
       },
     })
@@ -331,7 +338,7 @@ export default function ProvidersPage() {
         const res = await providerApi.listPresets()
         setPresets(res.data || [])
       } catch (err: any) {
-        message.error('Failed to load presets')
+        message.error(t('providers.loadPresetsFail'))
       }
     }
   }
@@ -358,16 +365,16 @@ export default function ProvidersPage() {
       // Check if provider exists
       const existing = providers.find((p) => p.type === code)
       if (!existing) {
-        message.info('Create the provider first, or use default models from preset')
+        message.info(t('providers.createFirstHint'))
         const preset = presets.find((p) => p.code === code)
         setDiscoveredModels(preset?.defaultModels || [])
         return
       }
       const res = await providerApi.discoverModels(code, apiKey || undefined)
       setDiscoveredModels(res.data.models || [])
-      message.success(`Found ${res.data.models?.length || 0} models`)
+      message.success(t('providers.foundModels', { count: res.data.models?.length || 0 }))
     } catch (err: any) {
-      message.error(err?.message || 'Discover failed')
+      message.error(err?.message || t('providers.discoverFail'))
     } finally {
       setDiscovering('')
     }
@@ -393,12 +400,12 @@ export default function ProvidersPage() {
           // optional
         }
       }
-      message.success('Provider created')
+      message.success(t('providers.providerCreated'))
       setPresetDrawerOpen(false)
       await loadProviders()
     } catch (err: any) {
       if (err?.errorFields) return
-      message.error(err?.message || 'Create failed')
+      message.error(err?.message || t('providers.createFail'))
     } finally {
       setSavingProvider(false)
     }
@@ -426,6 +433,16 @@ export default function ProvidersPage() {
       disabled: 'default',
     }
     return types[status] || 'default'
+  }
+
+  const statusLabel = (status: string): string => {
+    const keys: Record<string, string> = {
+      active: 'providers.statusActive',
+      rate_limited: 'providers.statusRateLimited',
+      error: 'providers.statusError',
+      disabled: 'providers.statusDisabled',
+    }
+    return keys[status] ? t(keys[status]) : status
   }
 
   const filteredKeys = selectedProvider
@@ -468,14 +485,14 @@ export default function ProvidersPage() {
             <Form layout="inline">
               {routing.mode === 'routing' && (
                 <>
-                  <Form.Item label="Default provider">
+                  <Form.Item label={t('providers.defaultProvider')}>
                     <Input
                       value={routing.defaultProvider}
                       style={{ width: 160 }}
                       onChange={(e) => handleSaveRouting('defaultProvider', e.target.value)}
                     />
                   </Form.Item>
-                  <Form.Item label="Failover (CSV)">
+                  <Form.Item label={t('providers.failoverCsv')}>
                     <Input
                       value={routing.failover.join(', ')}
                       style={{ width: 260 }}
@@ -493,7 +510,7 @@ export default function ProvidersPage() {
                 </>
               )}
               {routing.mode === 'aggregation' && (
-                <Form.Item label="Default group">
+                <Form.Item label={t('providers.defaultGroup')}>
                   <Input
                     value={routing.defaultGroupCode}
                     style={{ width: 180 }}
@@ -580,7 +597,7 @@ export default function ProvidersPage() {
       <div className="keys-section">
         <div className="section-header">
           <h2>
-            API Keys
+            {t('providers.apiKeys')}
             {selectedProvider && (
               <Tag color="blue" closable onClose={() => setSelectedProvider(null)} style={{ marginLeft: 12 }}>
                 {selectedProvider.name}
@@ -595,38 +612,38 @@ export default function ProvidersPage() {
           dataSource={filteredKeys}
           pagination={{ pageSize: 10 }}
           columns={[
-            { title: 'Name', dataIndex: 'keyName', width: 120 },
+            { title: t('providers.colName'), dataIndex: 'keyName', width: 120 },
             {
-              title: 'Provider',
+              title: t('providers.colProvider'),
               width: 100,
               render: (_, row) => (
                 <span className={`provider-badge ${row.providerType}`}>{row.providerName}</span>
               ),
             },
             {
-              title: 'Key',
+              title: t('providers.colKey'),
               width: 140,
               render: (_, row) => <code className="key-display">{row.keyPrefix}</code>,
             },
             {
-              title: 'Status',
+              title: t('providers.colStatus'),
               dataIndex: 'status',
               width: 100,
-              render: (status: string) => <Tag color={getStatusType(status)}>{status}</Tag>,
+              render: (status: string) => <Tag color={getStatusType(status)}>{statusLabel(status)}</Tag>,
             },
-            { title: 'Weight', dataIndex: 'weight', width: 80, align: 'center' },
+            { title: t('providers.colWeight'), dataIndex: 'weight', width: 80, align: 'center' },
             {
-              title: 'Usage',
+              title: t('providers.colUsage'),
               width: 120,
               render: (_, row) => (
                 <div className="usage-info">
-                  <span>{formatNumber(row.totalRequests)} reqs</span>
-                  <span className="usage-tokens">{formatNumber(row.totalTokens)} tokens</span>
+                  <span>{t('providers.reqs', { value: formatNumber(row.totalRequests) })}</span>
+                  <span className="usage-tokens">{t('providers.tokensCount', { value: formatNumber(row.totalTokens) })}</span>
                 </div>
               ),
             },
             {
-              title: 'Errors',
+              title: t('providers.colErrors'),
               dataIndex: 'consecutiveErrors',
               width: 80,
               align: 'center',
@@ -635,14 +652,14 @@ export default function ProvidersPage() {
               ),
             },
             {
-              title: 'Actions',
+              title: t('providers.colActions'),
               width: 180,
               fixed: 'right',
               render: (_, row) => (
                 <Space size="small">
                   {row.status !== 'active' && (
                     <Button size="small" type="primary" onClick={() => handleResetKey(row)}>
-                      Reset
+                      {t('providers.reset')}
                     </Button>
                   )}
                   <Button size="small" icon={<EditOutlined />} onClick={() => handleEditKey(row)} />
@@ -661,15 +678,20 @@ export default function ProvidersPage() {
 
       {/* Add/Edit Key Modal */}
       <Modal
-        title={editingKey ? 'Edit API Key' : 'Add API Key'}
+        title={editingKey ? t('providers.editKey') : t('providers.addKey')}
         open={keyModalOpen}
         onCancel={() => setKeyModalOpen(false)}
         onOk={handleSaveKey}
-        okText={editingKey ? 'Update' : 'Add'}
+        okText={editingKey ? t('providers.update') : t('providers.add')}
+        cancelText={t('common.cancel')}
       >
         <Form form={keyForm} layout="vertical">
-          <Form.Item name="providerId" label="Provider" rules={[{ required: true, message: 'Please select provider' }]}>
-            <Select placeholder="Select provider">
+          <Form.Item
+            name="providerId"
+            label={t('providers.colProvider')}
+            rules={[{ required: true, message: t('providers.selectProviderRequired') }]}
+          >
+            <Select placeholder={t('providers.selectProvider')}>
               {providers.map((p) => (
                 <Select.Option key={p.id} value={p.id}>
                   {p.name}
@@ -677,28 +699,38 @@ export default function ProvidersPage() {
               ))}
             </Select>
           </Form.Item>
-          <Form.Item name="keyName" label="Key Name" rules={[{ required: true, message: 'Please enter key name' }]}>
-            <Input placeholder="e.g., Production Key 1" />
+          <Form.Item
+            name="keyName"
+            label={t('providers.keyName')}
+            rules={[{ required: true, message: t('providers.keyNameRequired') }]}
+          >
+            <Input placeholder={t('providers.keyNamePlaceholder')} />
           </Form.Item>
-          <Form.Item name="apiKey" label="API Key" rules={editingKey ? [] : [{ required: true, message: 'Please enter API key' }]}>
-            <Input.Password placeholder={editingKey ? 'Leave blank to keep existing' : 'Enter your API key'} />
+          <Form.Item
+            name="apiKey"
+            label={t('providers.apiKey')}
+            rules={editingKey ? [] : [{ required: true, message: t('providers.apiKeyRequired') }]}
+          >
+            <Input.Password
+              placeholder={editingKey ? t('providers.keepExisting') : t('providers.enterApiKey')}
+            />
           </Form.Item>
           <Row gutter={20}>
             <Col span={12}>
-              <Form.Item name="weight" label="Weight" initialValue={100}>
+              <Form.Item name="weight" label={t('providers.colWeight')} initialValue={100}>
                 <InputNumber min={1} max={1000} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="rateLimitPerMinute" label="Rate Limit (req/min)">
-                <InputNumber min={1} max={10000} style={{ width: '100%' }} placeholder="Default" />
+              <Form.Item name="rateLimitPerMinute" label={t('providers.rateLimit')}>
+                <InputNumber min={1} max={10000} style={{ width: '100%' }} placeholder={t('providers.default')} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="dailyQuota" label="Daily Quota (tokens)">
-            <InputNumber min={0} step={100000} style={{ width: '100%' }} placeholder="Unlimited" />
+          <Form.Item name="dailyQuota" label={t('providers.dailyQuota')}>
+            <InputNumber min={0} step={100000} style={{ width: '100%' }} placeholder={t('providers.unlimited')} />
           </Form.Item>
-          <Form.Item name="enabled" label="Enabled" valuePropName="checked" initialValue={true}>
+          <Form.Item name="enabled" label={t('providers.enabled')} valuePropName="checked" initialValue={true}>
             <Switch />
           </Form.Item>
         </Form>
@@ -706,40 +738,44 @@ export default function ProvidersPage() {
 
       {/* Edit Provider Modal */}
       <Modal
-        title="Edit Provider"
+        title={t('providers.editProvider')}
         open={providerModalOpen}
         onCancel={() => setProviderModalOpen(false)}
         onOk={handleSaveProvider}
         confirmLoading={savingProvider}
       >
         <Form form={providerForm} layout="vertical">
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+          <Form.Item
+            name="name"
+            label={t('providers.colName')}
+            rules={[{ required: true, message: t('providers.fieldRequired', { field: t('providers.colName') }) }]}
+          >
             <Input />
           </Form.Item>
-          <Form.Item name="type" label="Type">
+          <Form.Item name="type" label={t('providers.type')}>
             <Input disabled />
           </Form.Item>
-          <Form.Item name="baseUrl" label="Base URL">
-            <Input placeholder="Default API URL" />
+          <Form.Item name="baseUrl" label={t('providers.baseUrl')}>
+            <Input placeholder={t('providers.defaultApiUrl')} />
           </Form.Item>
           <Row gutter={20}>
             <Col span={8}>
-              <Form.Item name="priority" label="Priority">
+              <Form.Item name="priority" label={t('providers.priority')}>
                 <InputNumber min={1} max={1000} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={8}>
-              <Form.Item name="timeoutSeconds" label="Timeout (s)">
+              <Form.Item name="timeoutSeconds" label={t('providers.timeout')}>
                 <InputNumber min={1} max={300} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={8}>
-              <Form.Item name="retryCount" label="Retries">
+              <Form.Item name="retryCount" label={t('providers.retries')}>
                 <InputNumber min={0} max={10} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="description" label="Description">
+          <Form.Item name="description" label={t('providers.description')}>
             <Input.TextArea rows={2} />
           </Form.Item>
         </Form>
@@ -747,7 +783,7 @@ export default function ProvidersPage() {
 
       {/* Add from Preset Drawer */}
       <Drawer
-        title="Add Provider from Preset"
+        title={t('providers.addFromPresetTitle')}
         open={presetDrawerOpen}
         onClose={() => setPresetDrawerOpen(false)}
         width={560}
@@ -758,18 +794,22 @@ export default function ProvidersPage() {
               loading={discovering === presetForm.getFieldValue('code')}
               onClick={handleDiscoverPreset}
             >
-              Fetch /v1/models
+              {t('providers.fetchModels')}
             </Button>
             <Button type="primary" loading={savingProvider} onClick={handleCreateFromPreset}>
-              Create
+              {t('providers.create')}
             </Button>
           </Space>
         }
       >
         <Form form={presetForm} layout="vertical">
-          <Form.Item name="code" label="Preset" rules={[{ required: true }]}>
+          <Form.Item
+            name="code"
+            label={t('providers.preset')}
+            rules={[{ required: true, message: t('providers.fieldRequired', { field: t('providers.preset') }) }]}
+          >
             <Select
-              placeholder="Select preset"
+              placeholder={t('providers.selectPreset')}
               showSearch
               onChange={handlePresetSelect}
               options={presets.map((p) => ({
@@ -778,27 +818,35 @@ export default function ProvidersPage() {
               }))}
             />
           </Form.Item>
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+          <Form.Item
+            name="name"
+            label={t('providers.colName')}
+            rules={[{ required: true, message: t('providers.fieldRequired', { field: t('providers.colName') }) }]}
+          >
             <Input />
           </Form.Item>
-          <Form.Item name="baseUrl" label="Base URL" rules={[{ required: true }]}>
+          <Form.Item
+            name="baseUrl"
+            label={t('providers.baseUrl')}
+            rules={[{ required: true, message: t('providers.fieldRequired', { field: t('providers.baseUrl') }) }]}
+          >
             <Input />
           </Form.Item>
-          <Form.Item name="protocol" label="Protocol" initialValue="openai">
+          <Form.Item name="protocol" label={t('providers.protocol')} initialValue="openai">
             <Input disabled />
           </Form.Item>
-          <Form.Item name="apiKey" label="API Key">
-            <Input.Password placeholder="Optional now; required to discover models" />
+          <Form.Item name="apiKey" label={t('providers.apiKey')}>
+            <Input.Password placeholder={t('providers.apiKeyOptionalHint')} />
           </Form.Item>
           {discoveredModels.length > 0 && (
-            <Form.Item label="Discovered models">
+            <Form.Item label={t('providers.discoveredModels')}>
               <div className="discovered">
                 {discoveredModels.slice(0, 20).map((m) => (
                   <Tag key={m} style={{ margin: 2 }}>
                     {m}
                   </Tag>
                 ))}
-                {discoveredModels.length > 20 && <span>+{discoveredModels.length - 20} more</span>}
+                {discoveredModels.length > 20 && <span>{t('providers.more', { n: discoveredModels.length - 20 })}</span>}
               </div>
             </Form.Item>
           )}

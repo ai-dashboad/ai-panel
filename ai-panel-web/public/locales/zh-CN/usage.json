@@ -2,5 +2,20 @@
   "title": "用量与账单",
   "balance": "余额",
   "records": "计费记录",
-  "subtitle": "已分配额度与调用记录"
+  "subtitle": "已分配额度与调用记录",
+  "billingRate": "计费倍率 {{rate}}×",
+  "allocatedBalance": "已分配余额",
+  "totalGranted": "累计授予",
+  "spentRange": "区间消费",
+  "requests": "请求数",
+  "tokens": "Token 数",
+  "lifetimeSpent": "累计消费",
+  "callRecords": "调用记录",
+  "colTime": "时间",
+  "colModel": "模型",
+  "colProvider": "服务商",
+  "colInput": "输入",
+  "colOutput": "输出",
+  "colCost": "费用",
+  "totalRecords": "共 {{total}} 条记录"
 }

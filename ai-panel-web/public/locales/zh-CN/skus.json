@@ -22,5 +22,21 @@
   "deleteConfirm": "确认删除",
   "deleteContent": "删除此 SKU？",
   "confirm": "确认",
-  "cancel": "取消"
+  "cancel": "取消",
+  "quotaTokensValue": "{{value}} Token",
+  "quotaRequestsValue": "{{value}} 次请求",
+  "colDays": "天数",
+  "colRate": "速率",
+  "ratePerMin": "{{value}}/分钟",
+  "fieldRequired": "请填写{{field}}",
+  "maxLength": "最多 {{max}} 个字符",
+  "description": "描述",
+  "quota": "配额",
+  "tokens": "Token",
+  "requests": "请求数",
+  "tokenQuota": "Token 配额",
+  "requestQuota": "请求配额",
+  "validityDays": "有效天数",
+  "allowedModels": "允许的模型",
+  "rateLimitPerMin": "速率限制 / 分钟"
 }

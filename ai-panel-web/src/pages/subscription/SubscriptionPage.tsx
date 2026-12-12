@@ -164,6 +164,16 @@ export default function SubscriptionPage() {
     return types[status] || 'default'
   }
 
+  const statusLabel = (status: SubscriptionRequestStatus): string => {
+    const keys: Record<SubscriptionRequestStatus, string> = {
+      pending: 'subscription.statusPending',
+      approved: 'subscription.statusApproved',
+      rejected: 'subscription.statusRejected',
+      cancelled: 'subscription.statusCancelled',
+    }
+    return keys[status] ? t(keys[status]) : status
+  }
+
   const formatDate = (dateStr: string): string => {
     return dayjs(dateStr).format('YYYY-MM-DD HH:mm')
   }
@@ -180,20 +190,20 @@ export default function SubscriptionPage() {
       title: t('subscription.colStatus'),
       dataIndex: 'status',
       width: 120,
-      render: (v: SubscriptionRequestStatus) => <Tag color={statusType(v)}>{v}</Tag>,
+      render: (v: SubscriptionRequestStatus) => <Tag color={statusType(v)}>{statusLabel(v)}</Tag>,
     },
     {
-      title: 'Note',
+      title: t('subscription.colNote'),
       dataIndex: 'note',
       render: (v: string | null) => v || '-',
     },
     {
-      title: 'Admin Note',
+      title: t('subscription.colAdminNote'),
       dataIndex: 'adminNote',
       render: (v: string | null) => v || '-',
     },
     {
-      title: 'Submitted',
+      title: t('subscription.colSubmitted'),
       dataIndex: 'createdAt',
       width: 170,
       render: (v: string) => formatDate(v),
@@ -213,10 +223,10 @@ export default function SubscriptionPage() {
 
   const adminColumns = [
     {
-      title: 'Employee',
+      title: t('subscription.colEmployee'),
       dataIndex: 'username',
       width: 140,
-      render: (v: string | null, row: SubscriptionRequest) => v || `user #${row.userId}`,
+      render: (v: string | null, row: SubscriptionRequest) => v || t('subscription.userFallback', { id: row.userId }),
     },
     { title: t('subscription.colEmail'), dataIndex: 'email', width: 200 },
     {
@@ -226,7 +236,7 @@ export default function SubscriptionPage() {
       render: (v: string) => <Tag>{v}</Tag>,
     },
     {
-      title: 'Note',
+      title: t('subscription.colNote'),
       dataIndex: 'note',
       render: (v: string | null) => v || '-',
     },
@@ -234,10 +244,10 @@ export default function SubscriptionPage() {
       title: t('subscription.colStatus'),
       dataIndex: 'status',
       width: 120,
-      render: (v: SubscriptionRequestStatus) => <Tag color={statusType(v)}>{v}</Tag>,
+      render: (v: SubscriptionRequestStatus) => <Tag color={statusType(v)}>{statusLabel(v)}</Tag>,
     },
     {
-      title: 'Submitted',
+      title: t('subscription.colSubmitted'),
       dataIndex: 'createdAt',
       width: 170,
       render: (v: string) => formatDate(v),
@@ -304,10 +314,10 @@ export default function SubscriptionPage() {
               }}
               style={{ width: 150 }}
             >
-              <Select.Option value="pending">pending</Select.Option>
-              <Select.Option value="approved">approved</Select.Option>
-              <Select.Option value="rejected">rejected</Select.Option>
-              <Select.Option value="cancelled">cancelled</Select.Option>
+              <Select.Option value="pending">{t('subscription.statusPending')}</Select.Option>
+              <Select.Option value="approved">{t('subscription.statusApproved')}</Select.Option>
+              <Select.Option value="rejected">{t('subscription.statusRejected')}</Select.Option>
+              <Select.Option value="cancelled">{t('subscription.statusCancelled')}</Select.Option>
             </Select>
           </div>
           <Table
@@ -381,10 +391,10 @@ export default function SubscriptionPage() {
             <Select>
               <Select.Option value="claude">Claude</Select.Option>
               <Select.Option value="chatgpt">ChatGPT</Select.Option>
-              <Select.Option value="other">Other</Select.Option>
+              <Select.Option value="other">{t('subscription.serviceOther')}</Select.Option>
             </Select>
           </Form.Item>
-          <Form.Item name="note" label="Note">
+          <Form.Item name="note" label={t('subscription.colNote')}>
             <Input.TextArea rows={3} />
           </Form.Item>
         </Form>
@@ -411,7 +421,7 @@ export default function SubscriptionPage() {
           <Form.Item name="status" hidden>
             <Input />
           </Form.Item>
-          <Form.Item name="adminNote" label="Admin Note">
+          <Form.Item name="adminNote" label={t('subscription.colAdminNote')}>
             <Input.TextArea rows={3} />
           </Form.Item>
         </Form>

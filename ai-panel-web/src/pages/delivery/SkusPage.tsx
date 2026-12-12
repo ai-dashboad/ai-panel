@@ -199,22 +199,22 @@ export default function SkusPage() {
             width: 150,
             render: (_, row) => {
               if (row.quotaType === 'tokens') {
-                return `${formatNumber(row.quotaTokens)} tokens`
+                return t('skus.quotaTokensValue', { value: formatNumber(row.quotaTokens) })
               }
-              return `${formatNumber(row.quotaRequests)} req`
+              return t('skus.quotaRequestsValue', { value: formatNumber(row.quotaRequests) })
             },
           },
           {
-            title: 'Days',
+            title: t('skus.colDays'),
             dataIndex: 'validityDays',
             width: 100,
             render: (days: number) => `${days}`,
           },
           {
-            title: 'Rate',
+            title: t('skus.colRate'),
             dataIndex: 'rateLimit',
             width: 120,
-            render: (limit: number | null) => (limit ? `${limit}/min` : '—'),
+            render: (limit: number | null) => (limit ? t('skus.ratePerMin', { value: limit }) : '—'),
           },
           {
             title: t('skus.colStatus'),
@@ -278,8 +278,8 @@ export default function SkusPage() {
             name="sku"
             label={t('skus.colSku')}
             rules={[
-              { required: true },
-              { max: 100 },
+              { required: true, message: t('skus.fieldRequired', { field: t('skus.colSku') }) },
+              { max: 100, message: t('skus.maxLength', { max: 100 }) },
             ]}
           >
             <Input placeholder="API-PRO-30D" disabled={isEditing} />
@@ -288,8 +288,8 @@ export default function SkusPage() {
             name="name"
             label={t('skus.colName')}
             rules={[
-              { required: true },
-              { max: 100 },
+              { required: true, message: t('skus.fieldRequired', { field: t('skus.colName') }) },
+              { max: 100, message: t('skus.maxLength', { max: 100 }) },
             ]}
           >
             <Input />
@@ -303,31 +303,31 @@ export default function SkusPage() {
               ))}
             </Select>
           </Form.Item>
-          <Form.Item name="description" label="Description">
+          <Form.Item name="description" label={t('skus.description')}>
             <TextArea rows={2} />
           </Form.Item>
-          <Form.Item name="quotaType" label="Quota">
+          <Form.Item name="quotaType" label={t('skus.quota')}>
             <Radio.Group>
-              <Radio value="tokens">Tokens</Radio>
-              <Radio value="requests">Requests</Radio>
+              <Radio value="tokens">{t('skus.tokens')}</Radio>
+              <Radio value="requests">{t('skus.requests')}</Radio>
             </Radio.Group>
           </Form.Item>
           {quotaType === 'tokens' ? (
-            <Form.Item name="quotaTokens" label="Token quota">
+            <Form.Item name="quotaTokens" label={t('skus.tokenQuota')}>
               <InputNumber style={{ width: '100%' }} min={0} step={100000} />
             </Form.Item>
           ) : (
-            <Form.Item name="quotaRequests" label="Request quota">
+            <Form.Item name="quotaRequests" label={t('skus.requestQuota')}>
               <InputNumber style={{ width: '100%' }} min={0} step={1000} />
             </Form.Item>
           )}
-          <Form.Item name="validityDays" label="Validity days">
+          <Form.Item name="validityDays" label={t('skus.validityDays')}>
             <InputNumber style={{ width: '100%' }} min={1} max={365} />
           </Form.Item>
-          <Form.Item name="allowedModels" label="Allowed models">
+          <Form.Item name="allowedModels" label={t('skus.allowedModels')}>
             <Input />
           </Form.Item>
-          <Form.Item name="rateLimit" label="Rate limit / min">
+          <Form.Item name="rateLimit" label={t('skus.rateLimitPerMin')}>
             <InputNumber style={{ width: '100%' }} min={0} max={10000} />
           </Form.Item>
           <Form.Item name="enabled" label={t('skus.enabled')} valuePropName="checked">

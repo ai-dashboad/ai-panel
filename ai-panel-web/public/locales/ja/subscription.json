@@ -13,5 +13,15 @@
   "colActions": "操作",
   "approve": "承認",
   "reject": "却下",
-  "cancel": "キャンセル"
+  "cancel": "キャンセル",
+  "colNote": "メモ",
+  "colAdminNote": "管理者メモ",
+  "colSubmitted": "申請日時",
+  "colEmployee": "従業員",
+  "userFallback": "ユーザー #{{id}}",
+  "statusPending": "審査待ち",
+  "statusApproved": "承認済み",
+  "statusRejected": "却下",
+  "statusCancelled": "キャンセル済み",
+  "serviceOther": "その他"
 }

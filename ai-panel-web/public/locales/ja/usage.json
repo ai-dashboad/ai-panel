@@ -2,5 +2,20 @@
   "title": "利用と請求",
   "balance": "残高",
   "records": "請求記録",
-  "subtitle": "割当済み枠と呼び出し履歴"
+  "subtitle": "割当済み枠と呼び出し履歴",
+  "billingRate": "課金レート {{rate}}×",
+  "allocatedBalance": "割当残高",
+  "totalGranted": "累計付与額",
+  "spentRange": "期間内の支出",
+  "requests": "リクエスト数",
+  "tokens": "トークン数",
+  "lifetimeSpent": "累計支出",
+  "callRecords": "呼び出し記録",
+  "colTime": "日時",
+  "colModel": "モデル",
+  "colProvider": "プロバイダー",
+  "colInput": "入力",
+  "colOutput": "出力",
+  "colCost": "コスト",
+  "totalRecords": "全 {{total}} 件"
 }

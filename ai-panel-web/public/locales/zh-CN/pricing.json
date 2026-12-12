@@ -15,5 +15,11 @@
   "colOutput": "输出 / 1M",
   "peak": "峰谷",
   "copied": "模型 ID 已复制",
-  "loadFail": "加载模型价格失败"
+  "loadFail": "加载模型价格失败",
+  "colCacheRead": "缓存读取 / 1M",
+  "colCacheWrite": "缓存写入 / 1M",
+  "colOffPeakIn": "谷时输入",
+  "colOffPeakOut": "谷时输出",
+  "colContext": "上下文",
+  "colNotes": "备注"
 }

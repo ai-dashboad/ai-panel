@@ -22,5 +22,21 @@
   "deleteConfirm": "削除の確認",
   "deleteContent": "この SKU を削除しますか？",
   "confirm": "確認",
-  "cancel": "キャンセル"
+  "cancel": "キャンセル",
+  "quotaTokensValue": "{{value}} トークン",
+  "quotaRequestsValue": "{{value}} リクエスト",
+  "colDays": "日数",
+  "colRate": "レート",
+  "ratePerMin": "{{value}}/分",
+  "fieldRequired": "{{field}}は必須です",
+  "maxLength": "最大 {{max}} 文字",
+  "description": "説明",
+  "quota": "クォータ",
+  "tokens": "トークン",
+  "requests": "リクエスト",
+  "tokenQuota": "トークンクォータ",
+  "requestQuota": "リクエストクォータ",
+  "validityDays": "有効日数",
+  "allowedModels": "許可モデル",
+  "rateLimitPerMin": "レート制限 / 分"
 }

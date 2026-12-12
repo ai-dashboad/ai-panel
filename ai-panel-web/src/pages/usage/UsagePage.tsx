@@ -71,7 +71,7 @@ export default function UsagePage() {
           <div className="dc-stats__sub">
             {t('usage.subtitle')}
             {me?.billingRate && me.billingRate !== 1
-              ? ` · billing rate ${Number(me.billingRate).toFixed(2)}×`
+              ? ` · ${t('usage.billingRate', { rate: Number(me.billingRate).toFixed(2) })}`
               : ''}
           </div>
         </div>
@@ -80,30 +80,30 @@ export default function UsagePage() {
 
       <div className="dc-stat-grid dc-stat-grid--3" style={{ marginBottom: 12 }}>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Allocated Balance</div>
+          <div className="dc-stat-card__label">{t('usage.allocatedBalance')}</div>
           <div className="dc-stat-card__value">${Number(me?.balance ?? 0).toFixed(2)}</div>
         </div>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Total Granted</div>
+          <div className="dc-stat-card__label">{t('usage.totalGranted')}</div>
           <div className="dc-stat-card__value">${Number(me?.totalGranted ?? 0).toFixed(2)}</div>
         </div>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Spent (range)</div>
+          <div className="dc-stat-card__label">{t('usage.spentRange')}</div>
           <div className="dc-stat-card__value">${Number(me?.summary?.totalCost ?? 0).toFixed(2)}</div>
         </div>
       </div>
 
       <div className="dc-stat-grid dc-stat-grid--3">
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Requests</div>
+          <div className="dc-stat-card__label">{t('usage.requests')}</div>
           <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalRequests ?? 0)}</div>
         </div>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Tokens</div>
+          <div className="dc-stat-card__label">{t('usage.tokens')}</div>
           <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalTokens ?? 0)}</div>
         </div>
         <div className="dc-stat-card">
-          <div className="dc-stat-card__label">Lifetime Spent</div>
+          <div className="dc-stat-card__label">{t('usage.lifetimeSpent')}</div>
           <div className="dc-stat-card__value">${Number(me?.totalSpent ?? 0).toFixed(2)}</div>
         </div>
       </div>
@@ -111,7 +111,7 @@ export default function UsagePage() {
       <section className="dc-panel" style={{ marginTop: 4 }}>
         <div className="dc-panel__head">
           <h3 className="dc-panel__title">
-            <span className="dc-hash">#</span> call-records
+            <span className="dc-hash">#</span> {t('usage.callRecords')}
           </h3>
         </div>
         <div className="dc-panel__body dc-table-wrap">
@@ -122,27 +122,27 @@ export default function UsagePage() {
             pagination={false}
             columns={[
               {
-                title: 'Time',
+                title: t('usage.colTime'),
                 dataIndex: 'createdAt',
                 width: 170,
                 render: (v: string) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : ''),
               },
-              { title: 'Model', dataIndex: 'modelId', width: 140 },
-              { title: 'Provider', dataIndex: 'providerCode', width: 110 },
+              { title: t('usage.colModel'), dataIndex: 'modelId', width: 140 },
+              { title: t('usage.colProvider'), dataIndex: 'providerCode', width: 110 },
               {
-                title: 'Input',
+                title: t('usage.colInput'),
                 dataIndex: 'inputTokens',
                 width: 90,
                 render: (v: number) => formatNumber(v || 0),
               },
               {
-                title: 'Output',
+                title: t('usage.colOutput'),
                 dataIndex: 'outputTokens',
                 width: 90,
                 render: (v: number) => formatNumber(v || 0),
               },
               {
-                title: 'Cost',
+                title: t('usage.colCost'),
                 dataIndex: 'cost',
                 width: 100,
                 render: (v: number) => `$${Number(v || 0).toFixed(4)}`,
@@ -156,7 +156,7 @@ export default function UsagePage() {
               total={total}
               pageSizeOptions={[10, 20, 50]}
               showSizeChanger
-              showTotal={(t) => `Total ${t} records`}
+              showTotal={(total) => t('usage.totalRecords', { total })}
               onChange={(page, size) => {
                 setCurrentPage(page)
                 if (size !== pageSize) {

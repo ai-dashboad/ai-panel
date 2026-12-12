@@ -13,5 +13,15 @@
   "colActions": "操作",
   "approve": "通过",
   "reject": "拒绝",
-  "cancel": "取消"
+  "cancel": "取消",
+  "colNote": "备注",
+  "colAdminNote": "管理员备注",
+  "colSubmitted": "提交时间",
+  "colEmployee": "员工",
+  "userFallback": "用户 #{{id}}",
+  "statusPending": "待审核",
+  "statusApproved": "已通过",
+  "statusRejected": "已拒绝",
+  "statusCancelled": "已取消",
+  "serviceOther": "其他"
 }

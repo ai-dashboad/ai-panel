@@ -15,5 +15,11 @@
   "colOutput": "Output / 1M",
   "peak": "Peak",
   "copied": "Model ID copied",
-  "loadFail": "Failed to load pricing"
+  "loadFail": "Failed to load pricing",
+  "colCacheRead": "Cache read / 1M",
+  "colCacheWrite": "Cache write / 1M",
+  "colOffPeakIn": "Off-peak in",
+  "colOffPeakOut": "Off-peak out",
+  "colContext": "Context",
+  "colNotes": "Notes"
 }

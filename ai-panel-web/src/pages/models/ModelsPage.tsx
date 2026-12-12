@@ -203,7 +203,7 @@ export default function ModelsPage() {
     try {
       const values = await groupForm.validateFields()
       if (!values.code || !values.name) {
-        message.warning('Code and name required')
+        message.warning(t('models.codeNameRequired'))
         return
       }
       setSavingGroup(true)
@@ -219,12 +219,12 @@ export default function ModelsPage() {
       } else {
         await modelApi.saveGroup(payload)
       }
-      message.success('Group saved')
+      message.success(t('models.groupSaved'))
       await handleOpenGroupsDrawer()
       await loadCatalog()
     } catch (err: any) {
       if (err?.errorFields) return
-      message.error(err?.message || 'Save failed')
+      message.error(err?.message || t('models.saveFailed'))
     } finally {
       setSavingGroup(false)
     }
@@ -232,16 +232,16 @@ export default function ModelsPage() {
 
   const handleRemoveGroup = async (row: ModelGroup) => {
     Modal.confirm({
-      title: 'Delete Group',
-      content: `Delete group ${row.code}?`,
+      title: t('models.deleteGroup'),
+      content: t('models.deleteGroupContent', { code: row.code }),
       onOk: async () => {
         try {
           await modelApi.deleteGroup(row.code)
-          message.success('Deleted')
+          message.success(t('models.deleted'))
           await handleOpenGroupsDrawer()
           await loadCatalog()
         } catch (err: any) {
-          message.error(err?.message || 'Delete failed')
+          message.error(err?.message || t('models.deleteFailed'))
         }
       },
     })
@@ -265,7 +265,7 @@ export default function ModelsPage() {
     try {
       const values = await modelForm.validateFields()
       if (!values.id || !values.displayName || !values.provider) {
-        message.warning('id, displayName, provider required')
+        message.warning(t('models.modelFieldsRequired'))
         return
       }
       setSavingModel(true)
@@ -283,12 +283,12 @@ export default function ModelsPage() {
       } else {
         await modelApi.create(payload)
       }
-      message.success('Model saved')
+      message.success(t('models.modelSaved'))
       setModelDialog(false)
       await loadCatalog()
     } catch (err: any) {
       if (err?.errorFields) return
-      message.error(err?.message || 'Save failed')
+      message.error(err?.message || t('models.saveFailed'))
     } finally {
       setSavingModel(false)
     }
@@ -304,7 +304,7 @@ export default function ModelsPage() {
             className={`filter-item ${!filterGroup ? 'active' : ''}`}
             onClick={() => setFilterGroup('')}
           >
-            <span>All groups</span>
+            <span>{t('models.allGroups')}</span>
             <span className="count">{groups.length}</span>
           </button>
           {groups.map((g) => (
@@ -329,7 +329,7 @@ export default function ModelsPage() {
             className={`filter-item ${!filterProvider ? 'active' : ''}`}
             onClick={() => setFilterProvider('')}
           >
-            <span>All providers</span>
+            <span>{t('models.allProviders')}</span>
             <span className="count">{models.length}</span>
           </button>
           {providerCounts.map((p) => (
@@ -346,13 +346,13 @@ export default function ModelsPage() {
         </section>
 
         <section className="filter-block">
-          <h3>Pricing type</h3>
+          <h3>{t('models.pricingType')}</h3>
           <button
             type="button"
             className={`filter-item ${!filterPricing ? 'active' : ''}`}
             onClick={() => setFilterPricing('')}
           >
-            <span>All</span>
+            <span>{t('models.all')}</span>
             <span className="count">{models.length}</span>
           </button>
           <button
@@ -360,15 +360,15 @@ export default function ModelsPage() {
             className={`filter-item ${filterPricing === 'usage' ? 'active' : ''}`}
             onClick={() => setFilterPricing('usage')}
           >
-            <span>Pay-as-you-go</span>
+            <span>{t('models.payAsYouGo')}</span>
             <span className="count">{usageCount}</span>
           </button>
         </section>
 
         <section className="filter-block">
-          <h3>Endpoint type</h3>
+          <h3>{t('models.endpointType')}</h3>
           <button type="button" className="filter-item active">
-            <span>Chat</span>
+            <span>{t('models.chat')}</span>
             <span className="count">{models.length}</span>
           </button>
         </section>
@@ -384,10 +384,10 @@ export default function ModelsPage() {
           </div>
           <div className="toolbar-right">
             <Button size="small" onClick={handleOpenGroupsDrawer} data-testid="manage-groups-btn">
-              Manage Groups
+              {t('models.manageGroups')}
             </Button>
             <Button size="small" onClick={() => handleOpenModelDialog()}>
-              Add Model
+              {t('models.addModel')}
             </Button>
             <Input
               placeholder={t('models.search')}
@@ -406,16 +406,16 @@ export default function ModelsPage() {
               ]}
             />
             <Select value={sortBy} style={{ width: 130 }} onChange={(v) => setSortBy(v)}>
-              <Select.Option value="name">Name</Select.Option>
-              <Select.Option value="provider">Provider</Select.Option>
-              <Select.Option value="price">Price</Select.Option>
+              <Select.Option value="name">{t('models.sortName')}</Select.Option>
+              <Select.Option value="provider">{t('models.sortProvider')}</Select.Option>
+              <Select.Option value="price">{t('models.sortPrice')}</Select.Option>
             </Select>
             <Segmented
               value={viewMode}
               onChange={(v) => setViewMode(v as 'grid' | 'list')}
               options={[
-                { label: 'Grid', value: 'grid' },
-                { label: 'List', value: 'list' },
+                { label: t('models.viewGrid'), value: 'grid' },
+                { label: t('models.viewList'), value: 'list' },
               ]}
             />
           </div>
@@ -424,7 +424,7 @@ export default function ModelsPage() {
         {loading ? (
           <Skeleton active paragraph={{ rows: 6 }} />
         ) : filteredModels.length === 0 ? (
-          <Empty description="No models match filters" />
+          <Empty description={t('models.noMatch')} />
         ) : (
           <div className={`card-grid ${viewMode}`}>
             {filteredModels.map((model) => (
@@ -436,7 +436,7 @@ export default function ModelsPage() {
 
       {/* Manage Groups Drawer */}
       <Drawer
-        title="Manage Model Groups"
+        title={t('models.manageGroupsTitle')}
         open={groupsDrawer}
         onClose={() => setGroupsDrawer(false)}
         width={480}
@@ -444,33 +444,41 @@ export default function ModelsPage() {
       >
         <div className="group-ops">
           <Form form={groupForm} layout="vertical" className="group-form">
-            <Form.Item name="code" label="Code" rules={[{ required: true }]}>
-              <Input disabled={!!editingGroupCode} placeholder="e.g. enterprise" />
+            <Form.Item
+              name="code"
+              label={t('models.fieldCode')}
+              rules={[{ required: true, message: t('models.fieldRequired', { field: t('models.fieldCode') }) }]}
+            >
+              <Input disabled={!!editingGroupCode} placeholder={t('models.codePlaceholder')} />
             </Form.Item>
-            <Form.Item name="name" label="Name" rules={[{ required: true }]}>
-              <Input placeholder="Display name" />
+            <Form.Item
+              name="name"
+              label={t('models.fieldName')}
+              rules={[{ required: true, message: t('models.fieldRequired', { field: t('models.fieldName') }) }]}
+            >
+              <Input placeholder={t('models.displayNamePlaceholder')} />
             </Form.Item>
-            <Form.Item name="priceMultiplier" label="Price multiplier" initialValue={1}>
+            <Form.Item name="priceMultiplier" label={t('models.priceMultiplier')} initialValue={1}>
               <InputNumber min={0.01} step={0.1} precision={4} style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item name="modelIds" label="Models">
+            <Form.Item name="modelIds" label={t('models.fieldModels')}>
               <Select
                 mode="multiple"
                 showSearch
-                placeholder="Assign models"
+                placeholder={t('models.assignModels')}
                 style={{ width: '100%' }}
                 options={models.map((m) => ({ label: m.id, value: m.id }))}
               />
             </Form.Item>
-            <Form.Item name="enabled" label="Enabled" valuePropName="checked" initialValue={true}>
+            <Form.Item name="enabled" label={t('models.fieldEnabled')} valuePropName="checked" initialValue={true}>
               <Switch />
             </Form.Item>
             <Form.Item>
               <Space>
                 <Button type="primary" loading={savingGroup} onClick={handleSaveGroup}>
-                  Save Group
+                  {t('models.saveGroup')}
                 </Button>
-                <Button onClick={resetGroupForm}>Reset</Button>
+                <Button onClick={resetGroupForm}>{t('models.reset')}</Button>
               </Space>
             </Form.Item>
           </Form>
@@ -482,8 +490,8 @@ export default function ModelsPage() {
             pagination={false}
             data-testid="groups-table"
             columns={[
-              { title: 'Code', dataIndex: 'code', width: 120 },
-              { title: 'Name', dataIndex: 'name' },
+              { title: t('models.fieldCode'), dataIndex: 'code', width: 120 },
+              { title: t('models.fieldName'), dataIndex: 'name' },
               { title: '×', dataIndex: 'priceMultiplier', width: 70 },
               { title: '#', dataIndex: 'modelCount', width: 50 },
               {
@@ -492,10 +500,10 @@ export default function ModelsPage() {
                 render: (_, row) => (
                   <Space size="small">
                     <Button type="link" onClick={() => handleEditGroup(row)}>
-                      Edit
+                      {t('models.edit')}
                     </Button>
                     <Button type="link" danger onClick={() => handleRemoveGroup(row)}>
-                      Del
+                      {t('models.del')}
                     </Button>
                   </Space>
                 ),
@@ -507,7 +515,7 @@ export default function ModelsPage() {
 
       {/* Add/Edit Model Modal */}
       <Modal
-        title={editingModelId ? 'Edit Model' : 'Add Model'}
+        title={editingModelId ? t('models.editModel') : t('models.addModel')}
         open={modelDialog}
         onCancel={() => setModelDialog(false)}
         onOk={handleSaveModel}
@@ -515,31 +523,37 @@ export default function ModelsPage() {
         width={520}
       >
         <Form form={modelForm} layout="vertical">
-          <Form.Item name="id" label="Model ID" rules={[{ required: true }]}>
+          <Form.Item name="id" label={t('models.fieldModelId')}
+            rules={[{ required: true, message: t('models.fieldRequired', { field: t('models.fieldModelId') }) }]}
+          >
             <Input disabled={!!editingModelId} placeholder="gpt-4o" />
           </Form.Item>
-          <Form.Item name="displayName" label="Display name" rules={[{ required: true }]}>
+          <Form.Item name="displayName" label={t('models.displayName')}
+            rules={[{ required: true, message: t('models.fieldRequired', { field: t('models.displayName') }) }]}
+          >
             <Input />
           </Form.Item>
-          <Form.Item name="provider" label="Provider" rules={[{ required: true }]}>
+          <Form.Item name="provider" label={t('models.fieldProvider')}
+            rules={[{ required: true, message: t('models.fieldRequired', { field: t('models.fieldProvider') }) }]}
+          >
             <Input placeholder="openai" />
           </Form.Item>
-          <Form.Item name="groupCode" label="Group">
+          <Form.Item name="groupCode" label={t('models.fieldGroup')}>
             <Select allowClear style={{ width: '100%' }} options={groups.map((g) => ({ label: g.name, value: g.code }))} />
           </Form.Item>
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="inputPrice" label="Input $/1K" initialValue={0}>
+              <Form.Item name="inputPrice" label={t('models.inputPer1k')} initialValue={0}>
                 <InputNumber min={0} step={0.0001} precision={6} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="outputPrice" label="Output $/1K" initialValue={0}>
+              <Form.Item name="outputPrice" label={t('models.outputPer1k')} initialValue={0}>
                 <InputNumber min={0} step={0.0001} precision={6} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="enabled" label="Enabled" valuePropName="checked" initialValue={true}>
+          <Form.Item name="enabled" label={t('models.fieldEnabled')} valuePropName="checked" initialValue={true}>
             <Switch />
           </Form.Item>
         </Form>

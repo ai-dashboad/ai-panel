@@ -2,5 +2,20 @@
   "title": "Usage & Billing",
   "balance": "Balance",
   "records": "Billing records",
-  "subtitle": "Your allocated quota and call history"
+  "subtitle": "Your allocated quota and call history",
+  "billingRate": "billing rate {{rate}}×",
+  "allocatedBalance": "Allocated Balance",
+  "totalGranted": "Total Granted",
+  "spentRange": "Spent (range)",
+  "requests": "Requests",
+  "tokens": "Tokens",
+  "lifetimeSpent": "Lifetime Spent",
+  "callRecords": "call-records",
+  "colTime": "Time",
+  "colModel": "Model",
+  "colProvider": "Provider",
+  "colInput": "Input",
+  "colOutput": "Output",
+  "colCost": "Cost",
+  "totalRecords": "Total {{total}} records"
 }

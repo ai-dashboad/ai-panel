@@ -2,9 +2,11 @@ import { Tag, Typography, message } from 'antd'
 import { CopyOutlined } from '@ant-design/icons'
 import type { CatalogModel, PriceUnit } from '@/types/model'
 import { PROVIDER_META } from '@/data/catalogFallback'
+import { useI18n } from '@/i18n/useI18n'
 import './ModelCard.scss'
 
 export default function ModelCard({ model, priceUnit }: { model: CatalogModel; priceUnit: PriceUnit }) {
+  const { t } = useI18n(['models', 'common'])
   const color = PROVIDER_META[model.provider]?.color || '#64748b'
   const unitLabel = priceUnit === '1M' ? '1M' : '1K'
   const currency = model.currency === 'CNY' ? '¥' : '$'
@@ -20,7 +22,7 @@ export default function ModelCard({ model, priceUnit }: { model: CatalogModel; p
 
   const copyId = async () => {
     await navigator.clipboard.writeText(model.id)
-    message.success('Model ID copied')
+    message.success(t('models.idCopied'))
   }
 
   return (
@@ -30,7 +32,7 @@ export default function ModelCard({ model, priceUnit }: { model: CatalogModel; p
           <span className="model-id" title={model.id}>
             {model.id}
           </span>
-          <button type="button" className="icon-btn" aria-label="Copy model id" onClick={copyId}>
+          <button type="button" className="icon-btn" aria-label={t('models.copyId')} onClick={copyId}>
             <CopyOutlined />
           </button>
         </div>
@@ -39,29 +41,29 @@ export default function ModelCard({ model, priceUnit }: { model: CatalogModel; p
         </span>
       </header>
       <Typography.Paragraph type="secondary" className="desc">
-        {model.description || 'No description yet'}
+        {model.description || t('models.noDescription')}
       </Typography.Paragraph>
       <div className="pricing">
         <div className="price-label">
-          {currency} · {model.peakEnabled ? '峰时价' : 'Dynamic pricing'}
+          {currency} · {model.peakEnabled ? t('models.peakPrice') : t('models.dynamicPricing')}
         </div>
         <div>
-          Input <strong>{currency}{formatSell(model.sellInputPricePerMillion, model.inputPrice)}</strong> / {unitLabel}
+          {t('models.input')} <strong>{currency}{formatSell(model.sellInputPricePerMillion, model.inputPrice)}</strong> / {unitLabel}
         </div>
         <div>
-          Output <strong>{currency}{formatSell(model.sellOutputPricePerMillion, model.outputPrice)}</strong> / {unitLabel}
+          {t('models.output')} <strong>{currency}{formatSell(model.sellOutputPricePerMillion, model.outputPrice)}</strong> / {unitLabel}
         </div>
         {model.peakEnabled && (model.offPeakInputPrice || model.sellOffPeakInputPricePerMillion) ? (
           <div>
-            谷时 Input <strong>{currency}{formatSell(model.sellOffPeakInputPricePerMillion, model.offPeakInputPrice)}</strong>
+            {t('models.offPeak')} {t('models.input')} <strong>{currency}{formatSell(model.sellOffPeakInputPricePerMillion, model.offPeakInputPrice)}</strong>
             {' · '}
-            Output <strong>{currency}{formatSell(model.sellOffPeakOutputPricePerMillion, model.offPeakOutputPrice)}</strong>
+            {t('models.output')} <strong>{currency}{formatSell(model.sellOffPeakOutputPricePerMillion, model.offPeakOutputPrice)}</strong>
           </div>
         ) : null}
       </div>
       <div className="tags">
         {model.groupName ? <Tag color="purple">{model.groupName}</Tag> : null}
-        {model.peakEnabled ? <Tag color="orange">峰谷</Tag> : null}
+        {model.peakEnabled ? <Tag color="orange">{t('models.peakOffPeak')}</Tag> : null}
         {(model.protocols || []).map((p) => (
           <Tag color="green" key={p}>
             {p}

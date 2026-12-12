@@ -22,5 +22,21 @@
   "deleteConfirm": "Confirm delete",
   "deleteContent": "Delete this SKU?",
   "confirm": "Confirm",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "quotaTokensValue": "{{value}} tokens",
+  "quotaRequestsValue": "{{value}} req",
+  "colDays": "Days",
+  "colRate": "Rate",
+  "ratePerMin": "{{value}}/min",
+  "fieldRequired": "{{field}} is required",
+  "maxLength": "Max {{max}} characters",
+  "description": "Description",
+  "quota": "Quota",
+  "tokens": "Tokens",
+  "requests": "Requests",
+  "tokenQuota": "Token quota",
+  "requestQuota": "Request quota",
+  "validityDays": "Validity days",
+  "allowedModels": "Allowed models",
+  "rateLimitPerMin": "Rate limit / min"
 }

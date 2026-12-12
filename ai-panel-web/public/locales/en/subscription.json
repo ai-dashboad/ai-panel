@@ -13,5 +13,15 @@
   "colActions": "Actions",
   "approve": "Approve",
   "reject": "Reject",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "colNote": "Note",
+  "colAdminNote": "Admin Note",
+  "colSubmitted": "Submitted",
+  "colEmployee": "Employee",
+  "userFallback": "user #{{id}}",
+  "statusPending": "Pending",
+  "statusApproved": "Approved",
+  "statusRejected": "Rejected",
+  "statusCancelled": "Cancelled",
+  "serviceOther": "Other"
 }

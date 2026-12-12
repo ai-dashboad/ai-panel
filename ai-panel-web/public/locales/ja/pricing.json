@@ -15,5 +15,11 @@
   "colOutput": "出力 / 1M",
   "peak": "ピーク",
   "copied": "モデル ID をコピーしました",
-  "loadFail": "料金の読み込みに失敗しました"
+  "loadFail": "料金の読み込みに失敗しました",
+  "colCacheRead": "キャッシュ読取 / 1M",
+  "colCacheWrite": "キャッシュ書込 / 1M",
+  "colOffPeakIn": "オフピーク入力",
+  "colOffPeakOut": "オフピーク出力",
+  "colContext": "コンテキスト",
+  "colNotes": "備考"
 }
