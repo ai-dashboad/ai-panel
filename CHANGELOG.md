@@ -11,6 +11,14 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.1] - 2026-12-13
+
+### Changed
+- Refreshed visual design of the sign-in pages and the public Pricing and Docs pages (Discord-style): new logo, layered
+  background, larger inputs and buttons, bigger QR panel, card-based docs with a highlighted table of contents.
+  Both light and dark themes are supported; the public pages no longer break in the light theme. No API or
+  configuration changes.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
