@@ -179,7 +179,7 @@ RUNDIR="$TMP/real"; export FAKE_DOCKER_LOG="$TMP/docker.log"; : >"$FAKE_DOCKER_L
 run_installer() { PATH="$FAKE:$PATH" AI_PANEL_INSTALL_NO_SUDO=1 AI_PANEL_CLI_PATH="$TMP/bin-ai-panel" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dir "$RUNDIR" "$@"; }
 if run_installer --domain example.com --email me@x.com >"$TMP/run1.out" 2>&1; then ok "first install exits 0"; else bad "first install"; cat "$TMP/run1.out"; fi
 [ -f "$RUNDIR/.env" ] && [ -f "$RUNDIR/docker-compose.yml" ] && [ -f "$RUNDIR/Caddyfile" ] && ok "files written" || bad "files missing"
-[ "$(stat -f %Lp "$RUNDIR/.env" 2>/dev/null || stat -c %a "$RUNDIR/.env")" = 600 ] && ok ".env is mode 600" || bad ".env permissions"
+[ "$(stat -c %a "$RUNDIR/.env" 2>/dev/null || stat -f %Lp "$RUNDIR/.env")" = 600 ] && ok ".env is mode 600" || bad ".env permissions"
 PW=$(sed -n 's/^  Password:  //p' "$TMP/run1.out" | tr -d '\033' | sed 's/\[[0-9;]*m//g' | head -n1)
 [ "${#PW}" -ge 20 ] && ok "admin password printed once" || bad "admin password not printed ($PW)"
 grep -q '^AI_PANEL_ADMIN_PASSWORD=' "$RUNDIR/.env" && bad "admin password still in .env after first start" || ok "admin password stripped from .env after start"
