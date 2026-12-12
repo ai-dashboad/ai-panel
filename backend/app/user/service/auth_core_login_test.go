@@ -242,7 +242,7 @@ func init() {
 		}
 		measure := func(ident string) time.Duration {
 			var ds []time.Duration
-			for i := 0; i < 6; i++ {
+			for i := 0; i < 8; i++ {
 				st := time.Now()
 				if e := h.login(ident, "wrong-pw", reqOpt{ip: h.ip(40)}); e.Code != 401 {
 					t.Fatalf("%s: %d", ident, e.Code)
@@ -250,15 +250,15 @@ func init() {
 				ds = append(ds, time.Since(st))
 			}
 			sort.Slice(ds, func(i, j int) bool { return ds[i] < ds[j] })
-			return ds[len(ds)/2]
+			return ds[0] // the fastest sample is the least disturbed by CPU contention
 		}
 		known, unknown := measure("timing"+n), measure("nobody-timing"+n)
-		t.Logf("median wrong-password: known=%v unknown=%v", known, unknown)
+		t.Logf("fastest wrong-password: known=%v unknown=%v", known, unknown)
 		if unknown < 15*time.Millisecond {
 			t.Fatalf("unknown account answered in %v: a bcrypt comparison is skipped", unknown)
 		}
 		r := float64(unknown) / float64(known)
-		if r < 0.4 || r > 2.5 {
+		if r < 0.5 || r > 2 {
 			t.Fatalf("known/unknown timing differs too much: %v vs %v", known, unknown)
 		}
 	})
