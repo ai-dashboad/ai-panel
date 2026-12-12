@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	"gorm.io/gorm"
 )
 
@@ -35,6 +36,7 @@ func RunAlertCheck(db *gorm.DB) []data.AlertEvent {
 		}
 	}
 
+	keypool.For(db).ResetStaleQuotas() // used_quota_today belongs to yesterday until the first request of the day
 	var providers []data.Provider
 	db.Where("deleted = ? AND enabled = ?", false, true).Find(&providers)
 	for _, p := range providers {

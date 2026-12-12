@@ -59,12 +59,9 @@ func (s *ProviderService) discoverModels(w http.ResponseWriter, r *http.Request)
 			return
 		}
 	}
-	key := p.APIKey
-	if key == "" {
-		var pk data.ProviderAPIKey
-		if err := s.DB.Where("provider_id = ? AND enabled = ?", p.ID, true).First(&pk).Error; err == nil {
-			key = pk.KeyCipher
-		}
+	key := ""
+	if sel, _ := s.pool().Pick(p, nil); sel != nil { // pool first, legacy provider.APIKey fallback; decrypted
+		key = sel.Secret
 	}
 	var body struct {
 		APIKey string `json:"apiKey"`

@@ -3,5 +3,8 @@
   "loading": "Loading…",
   "cancel": "Cancel",
   "confirm": "Confirm",
-  "noData": "No data"
+  "noData": "No data",
+  "available": "Available",
+  "held": "held",
+  "heldHint": "Funds reserved by in-flight requests; they are settled or released when the requests finish."
 }

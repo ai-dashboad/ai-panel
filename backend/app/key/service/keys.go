@@ -29,17 +29,19 @@ func (s *KeyService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/keys/{keyId}", s.update)
 	mux.HandleFunc("DELETE /api/v1/keys/{keyId}", s.delete)
 	mux.HandleFunc("POST /api/v1/keys/{keyId}/regenerate", s.regenerate)
-	mux.HandleFunc("POST /api/v1/keys/internal/validate", s.validate)
-	mux.HandleFunc("GET /api/v1/keys/validate", s.validateQuery)
+	mux.HandleFunc("POST /api/v1/keys/internal/validate", mw.AdminOnly(s.DB, s.validate))
+	mux.HandleFunc("GET /api/v1/keys/validate", mw.AdminOnly(s.DB, s.validateQuery))
 	mux.HandleFunc("POST /api/v1/keys/ensure-default", s.ensureDefault)
 }
 
 type createKeyReq struct {
-	Name              string   `json:"name"`
-	Description       string   `json:"description"`
-	AllowedModels     []string `json:"allowedModels"`
-	RateLimitPerMinute *int    `json:"rateLimitPerMinute"`
-	ExpiresAt         *string  `json:"expiresAt"`
+	Name                string   `json:"name"`
+	Description         string   `json:"description"`
+	AllowedModels       []string `json:"allowedModels"`
+	RateLimitPerMinute  *int     `json:"rateLimitPerMinute"`
+	TokenLimitPerMinute *int     `json:"tokenLimitPerMinute"` // TPM override; nil/0 = gateway default
+	MaxConcurrency      *int     `json:"maxConcurrency"`      // in-flight cap override; nil/0 = gateway default
+	ExpiresAt           *string  `json:"expiresAt"`
 }
 
 func (s *KeyService) create(w http.ResponseWriter, r *http.Request) {
@@ -51,6 +53,10 @@ func (s *KeyService) create(w http.ResponseWriter, r *http.Request) {
 	var req createKeyReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
 		response.WriteFail(w, 200, bizerr.ParamError, "name required")
+		return
+	}
+	if msg := validateLimits(req); msg != "" {
+		response.WriteFail(w, 200, bizerr.ParamError, msg)
 		return
 	}
 	var count int64
@@ -134,7 +140,13 @@ func (s *KeyService) update(w http.ResponseWriter, r *http.Request) {
 		b, _ := json.Marshal(req.AllowedModels)
 		row.AllowedModelsJSON = string(b)
 	}
+	if msg := validateLimits(req); msg != "" {
+		response.WriteFail(w, 200, bizerr.ParamError, msg)
+		return
+	}
 	row.RateLimitOverride = req.RateLimitPerMinute
+	row.TPMLimitOverride = req.TokenLimitPerMinute
+	row.ConcurrencyOverride = req.MaxConcurrency
 	row.UpdatedAt = time.Now()
 	s.DB.Save(&row)
 	response.WriteOK(w, keyDTO(row, ""))
@@ -165,7 +177,8 @@ func (s *KeyService) regenerate(w http.ResponseWriter, r *http.Request) {
 	old.Deleted = true
 	old.UpdatedAt = time.Now()
 	s.DB.Save(&old)
-	row, full, err := s.issue(uid, createKeyReq{Name: old.Name, Description: old.Description, RateLimitPerMinute: old.RateLimitOverride})
+	row, full, err := s.issue(uid, createKeyReq{Name: old.Name, Description: old.Description, RateLimitPerMinute: old.RateLimitOverride,
+		TokenLimitPerMinute: old.TPMLimitOverride, MaxConcurrency: old.ConcurrencyOverride})
 	if err != nil {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
 		return
@@ -241,6 +254,7 @@ func (s *KeyService) issue(userID int64, req createKeyReq) (data.APIKey, string,
 		UserID: userID, KeyID: keyID, KeyHash: hashKey(full), KeyPrefix: prefix,
 		Name: req.Name, Description: req.Description, Status: 1,
 		AllowedModelsJSON: allowed, RateLimitOverride: req.RateLimitPerMinute,
+		TPMLimitOverride: req.TokenLimitPerMinute, ConcurrencyOverride: req.MaxConcurrency,
 		CreatedAt: now, UpdatedAt: now,
 	}
 	if err := s.DB.Create(&row).Error; err != nil {
@@ -259,7 +273,9 @@ func keyDTO(row data.APIKey, full string) map[string]interface{} {
 		"name": row.Name, "description": row.Description, "status": row.Status,
 		"allowedModels": models, "rateLimitPerMinute": row.RateLimitOverride,
 		"expiresAt": row.ExpiresAt, "lastUsedAt": row.LastUsedAt, "createdAt": row.CreatedAt,
+		"tokenLimitPerMinute": row.TPMLimitOverride, "maxConcurrency": row.ConcurrencyOverride,
 	}
+	addLimitInfo(out, row)
 	if full != "" {
 		out["fullKey"] = full
 	}
@@ -278,4 +294,16 @@ func generateKey() (full, keyID, prefix string) {
 func hashKey(full string) string {
 	sum := sha256.Sum256([]byte(full))
 	return hex.EncodeToString(sum[:])
+}
+
+const maxLimitValue = 100_000_000
+
+// validateLimits rejects negative / absurd limit overrides.
+func validateLimits(req createKeyReq) string {
+	for name, v := range map[string]*int{"rateLimitPerMinute": req.RateLimitPerMinute, "tokenLimitPerMinute": req.TokenLimitPerMinute, "maxConcurrency": req.MaxConcurrency} {
+		if v != nil && (*v < 0 || *v > maxLimitValue) {
+			return name + " must be between 0 and 100000000 (0 = gateway default)"
+		}
+	}
+	return ""
 }

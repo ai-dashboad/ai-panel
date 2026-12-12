@@ -35,6 +35,7 @@ import (
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/demo"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/observability"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
@@ -63,6 +64,9 @@ func main() {
 	}
 	if err := data.SeedIfEmpty(db); err != nil {
 		helper.Fatal(err)
+	}
+	if !demo.Enabled() {
+		data.InitUpstreamSecrets(db) // encrypt plaintext provider keys at rest (idempotent)
 	}
 	if demo.Enabled() {
 		// Public read-only demo: populated dataset relative to now, re-seeded on a timer.
@@ -108,7 +112,11 @@ func main() {
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
 	if !demo.Enabled() { // demo alerts are seeded data; never post webhooks
 		admin.StartAlertTicker(db, 5*time.Minute)
+		// active upstream health probes (opt-in per provider; AI_PANEL_HEALTH_INTERVAL, 0 = off). Never in demo.
+		keypool.StartHealthLoop(context.Background(), keypool.For(db))
 	}
+	stopHoldJanitor := billing.StartHoldJanitor(db, billing.HoldJanitorIntervalFromEnv(), billing.HoldMaxAgeFromEnv()) // frees orphaned prepaid holds
+	defer stopHoldJanitor()
 	system.NewDemoInfoService().RegisterRoutes(mux)
 	versionSvc := system.NewVersionService(db, system.BuildInfo{Version: version, Commit: commit, BuildDate: buildDate})
 	versionSvc.RegisterRoutes(mux)

@@ -3,5 +3,8 @@
   "loading": "加载中…",
   "cancel": "取消",
   "confirm": "确认",
-  "noData": "暂无数据"
+  "noData": "暂无数据",
+  "available": "可用",
+  "held": "预扣",
+  "heldHint": "进行中请求预扣的金额；请求结束后会结算或退回。"
 }

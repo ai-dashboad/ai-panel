@@ -13,6 +13,7 @@ import (
 	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/modelmap"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"github.com/google/uuid"
 )
@@ -37,6 +38,7 @@ func (s *ChatService) registerExtraRoutes(mux *http.ServeMux) {
 func (s *ChatService) openAIModels(w http.ResponseWriter, r *http.Request) {
 	var rows []data.Model
 	s.DB.Where("deleted = ? AND enabled = ?", false, true).Find(&rows)
+	rows = s.filterVisibleModels(r, rows) // hide models that mappings restrict to other user groups
 	dataOut := make([]map[string]interface{}, 0, len(rows))
 	for _, m := range rows {
 		dataOut = append(dataOut, map[string]interface{}{
@@ -78,6 +80,11 @@ func (s *ChatService) proxyGeneric(w http.ResponseWriter, r *http.Request, kind,
 	if !ok {
 		return
 	}
+	adm, admitted := s.admit(w, r, protoChat, userID, keyID, raw, body) // rate limit (limits.go); no prepaid hold on these paths
+	if !admitted {
+		return
+	}
+	defer adm.Close()
 	if err := billing.EnsureBalance(s.DB, userID); err != nil {
 		response.WriteFail(w, 200, bizerr.InsufficientQuota, err.Error())
 		return
@@ -107,7 +114,12 @@ func (s *ChatService) proxyGeneric(w http.ResponseWriter, r *http.Request, kind,
 		}
 	}
 
-	upstreamKey := resolveUpstreamKey(s.DB, provider)
+	sel, _ := s.pool().Pick(provider, nil)
+	upstreamKey := ""
+	if sel != nil {
+		upstreamKey = sel.Secret
+	}
+	body, upModel := s.mapRequest(userID, modelID, provider, body) // model mapping (public -> upstream)
 	requestID := uuid.NewString()
 	started := time.Now()
 	statusCode := 200
@@ -153,11 +165,14 @@ func (s *ChatService) proxyGeneric(w http.ResponseWriter, r *http.Request, kind,
 	defer uresp.Body.Close()
 	out, _ := io.ReadAll(uresp.Body)
 	statusCode = uresp.StatusCode
+	out = modelmap.EchoModel(out, upModel, modelID)
+	s.reportGeneric(sel, uresp)
 	if uresp.StatusCode < 300 {
 		inTok, outTok = parseUsage(out)
 		if inTok == 0 && outTok == 0 {
 			inTok, outTok = parseAnthropicUsage(out)
 		}
+		adm.reconcile(inTok + outTok)
 		cacheR, cacheW := parseCacheUsage(out)
 		cost := 0.0
 		if model.ModelID != "" {
@@ -169,6 +184,7 @@ func (s *ChatService) proxyGeneric(w http.ResponseWriter, r *http.Request, kind,
 		if cost > 0 {
 			_ = billing.ChargeUsage(s.DB, userID, keyID, modelID, provider.ProviderCode, inTok, outTok, cost, requestID)
 		}
+		s.pool().AddUsage(sel, inTok+outTok)
 		success = true
 	}
 	ct := uresp.Header.Get("Content-Type")

@@ -9,6 +9,7 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"golang.org/x/crypto/bcrypt"
@@ -340,6 +341,7 @@ func (s *AdminService) poolProviders(w http.ResponseWriter, r *http.Request) {
 	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
 		return
 	}
+	keypool.For(s.DB).ResetStaleQuotas()
 	var providers []data.Provider
 	s.DB.Where("deleted = ?", false).Order("priority asc").Find(&providers)
 	out := make([]map[string]interface{}, 0, len(providers))

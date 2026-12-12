@@ -78,6 +78,9 @@ type llmCall struct {
 	usage    cUsage
 	outBytes int
 	settled  bool
+
+	lim callLimits // rate-limit lease + prepaid hold (limits.go)
+	kp  callKeys   // key-pool selection + model mapping (keys.go)
 }
 
 func (c *llmCall) fail(e *cErr) {
@@ -100,7 +103,8 @@ func (c *llmCall) logLine() string {
 func (c *llmCall) writeLog() {
 	_ = c.s.DB.Create(&data.RequestLog{
 		RequestID: c.requestID, UserID: c.userID, APIKeyID: c.keyID, ModelID: c.modelID,
-		ProviderCode: c.provider.ProviderCode, Mode: c.mode, StatusCode: c.status,
+		ProviderCode: c.provider.ProviderCode, ProviderKeyID: c.kp.keyID(), UpstreamModel: c.kp.upModel,
+		Mode: c.mode, StatusCode: c.status,
 		Success: c.success, LatencyMs: time.Since(c.started).Milliseconds(),
 		InputTokens: c.usage.Prompt(), OutputTokens: c.usage.Out, ErrorMessage: c.logLine(),
 		CreatedAt: time.Now(),
@@ -129,6 +133,11 @@ func (s *ChatService) serveLLM(w http.ResponseWriter, r *http.Request, client pp
 		writeNativeError(w, client, newErr(http.StatusUnauthorized, "valid API key required"))
 		return
 	}
+	adm, ok := s.admit(w, r, client, userID, keyID, raw, body) // RPM/TPM/concurrency (limits.go)
+	if !ok {
+		return
+	}
+	defer adm.Close() // frees the slot on every exit path, panics and client disconnects included
 	if err := billing.EnsureBalance(s.DB, userID); err != nil {
 		e := newErr(http.StatusPaymentRequired, err.Error())
 		if be, ok := err.(*bizerr.BizError); ok && be.Code == bizerr.APIKeyInvalid {
@@ -141,6 +150,12 @@ func (s *ChatService) serveLLM(w http.ResponseWriter, r *http.Request, client pp
 	if err := s.DB.Where("model_id = ? AND deleted = ? AND enabled = ?", modelID, false, true).First(&model).Error; err != nil {
 		e := newErr(http.StatusNotFound, "Model not found: "+modelID)
 		e.Code = "model_not_found"
+		writeNativeError(w, client, e)
+		return
+	}
+	if !s.keyModelAllowed(keyID, modelID) { // per-key model allow-list
+		e := newErr(http.StatusForbidden, "This API key is not allowed to use model: "+modelID)
+		e.Code = "model_not_allowed"
 		writeNativeError(w, client, e)
 		return
 	}
@@ -158,13 +173,24 @@ func (s *ChatService) serveLLM(w http.ResponseWriter, r *http.Request, client pp
 	c.stream, _ = raw["stream"].(bool)
 	c.wantsUsage, _ = obj(raw["stream_options"])["include_usage"].(bool)
 	defer c.writeLog()
+	c.lim.adm = adm
+	defer c.releaseHold() // runs before writeLog; no-op once settled
 
+	if c.modelHidden() { // a model mapping restricts this public model to other user groups
+		e := newErr(http.StatusNotFound, "Model not found: "+modelID)
+		e.Code = "model_not_found"
+		c.fail(e)
+		return
+	}
 	if !anyUpstreamKey(s.DB, candidates) {
 		if client == protoChat && demoChatEnabled() {
 			c.demoChat()
 			return
 		}
 		c.fail(newErr(http.StatusServiceUnavailable, "No upstream key available — configure Providers API keys"))
+		return
+	}
+	if !c.placeHold(raw) { // prepaid hold of the worst-case cost (limits.go)
 		return
 	}
 	c.run(candidates)
@@ -174,25 +200,40 @@ func (s *ChatService) serveLLM(w http.ResponseWriter, r *http.Request, client pp
 // written to the client (guaranteed by the attempt functions).
 func (c *llmCall) run(candidates []data.Provider) {
 	var last *cErr
+	pool := c.s.pool()
 	for _, p := range candidates {
-		key := resolveUpstreamKey(c.s.DB, p)
-		if key == "" {
-			continue
+		tried := map[int64]bool{} // pool keys of this provider already attempted by this request
+		for n := 0; n < maxKeysPerProvider; n++ {
+			sel, skip := pool.Pick(p, tried)
+			if sel == nil {
+				c.kp.skip = betterSkip(c.kp.skip, skipError(skip))
+				break
+			}
+			if c.r.Context().Err() != nil {
+				c.status = 499
+				c.note("client disconnected before upstream answered")
+				return
+			}
+			c.provider, c.kp.sel = p, sel
+			c.resolveModel(p)
+			out, e := c.attempt(p, sel.Secret)
+			if out == outDone {
+				c.reportDone()
+				return
+			}
+			last = e
+			c.noteFailure(p, e)
+			c.noteKeyFailure(sel, e, pool.ReportFailure(sel, failureOf(e)))
+			tried[sel.KeyID] = true
+			if !sameProviderRetry(e) {
+				break
+			}
 		}
-		if c.r.Context().Err() != nil {
-			c.status = 499
-			c.note("client disconnected before upstream answered")
-			return
-		}
-		c.provider = p
-		out, e := c.attempt(p, key)
-		if out == outDone {
-			return
-		}
-		last = e
-		c.noteFailure(p, e)
 	}
-	e := exhaustedError(last)
+	e := c.kp.skip // nothing could be attempted: cooling down / over limit / no usable key
+	if last != nil || e == nil {
+		e = exhaustedError(last)
+	}
 	c.status = e.Status
 	if c.errMsg == "" {
 		c.errMsg = e.Message
@@ -329,15 +370,18 @@ func netErr(err error, hdrFired bool, key string) *cErr {
 	msg := strings.ReplaceAll(err.Error(), key, "***")
 	var ne net.Error
 	if hdrFired || errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()) {
-		return &cErr{Status: http.StatusGatewayTimeout, Kind: "api_error", Message: "upstream timeout: " + msg}
+		return &cErr{Status: http.StatusGatewayTimeout, Kind: "api_error", Message: "upstream timeout: " + msg, Timeout: true}
 	}
-	return &cErr{Status: http.StatusBadGateway, Kind: "api_error", Message: "upstream network error: " + msg}
+	return &cErr{Status: http.StatusBadGateway, Kind: "api_error", Message: "upstream network error: " + msg, Transport: true}
 }
 
 // attempt tries one provider.
 func (c *llmCall) attempt(p data.Provider, key string) (outcome, *cErr) {
 	up := upstreamFor(p, c.client)
 	payload, e := c.payloadFor(up)
+	if e == nil {
+		payload, e = c.mapPayload(payload) // model mapping: public -> upstream name
+	}
 	if e != nil {
 		c.fail(e)
 		return outDone, nil
@@ -402,7 +446,7 @@ func (c *llmCall) doNonStream(resp *http.Response, p data.Provider, up pproto, k
 		}
 		c.w.Header().Set("Content-Type", ct)
 		c.w.WriteHeader(http.StatusOK)
-		_, _ = c.w.Write(b)
+		_, _ = c.w.Write(c.echo(b)) // echo the public model name when a mapping applied
 		return outDone, nil
 	}
 	c.w.Header().Set("Content-Type", "application/json")
@@ -456,6 +500,8 @@ func (c *llmCall) settle(p data.Provider, u cUsage) {
 	}
 	c.settled = true
 	c.usage = u
+	c.lim.adm.reconcile(u.Prompt() + u.Out)                  // TPM: estimate -> actual
+	bumpProviderKeyUsage(c.s.DB, c.kp.sel, u.Prompt()+u.Out) // the pool key that actually served the request
 	if u.Prompt()+u.Out == 0 {
 		return
 	}
@@ -471,10 +517,9 @@ func (c *llmCall) settle(p data.Provider, u cUsage) {
 	if cost <= 0 {
 		cost = 0.000001
 	}
-	if err := billing.ChargeUsage(c.s.DB, c.userID, c.keyID, c.modelID, p.ProviderCode, u.Prompt(), u.Out, cost, c.requestID); err != nil {
+	if err := c.chargeUsage(p, u, cost); err != nil { // settles the hold (limits.go)
 		c.note("billing_failed: " + truncate(err.Error(), 100))
 	}
-	bumpProviderKeyUsage(c.s.DB, p.ID, u.Prompt()+u.Out)
 }
 
 // ---------- demo ----------

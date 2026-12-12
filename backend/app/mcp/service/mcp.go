@@ -9,6 +9,7 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
 )
@@ -16,12 +17,12 @@ import (
 type MCPService struct{ DB *gorm.DB }
 
 func (s *MCPService) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/mcp", s.list)
-	mux.HandleFunc("POST /api/v1/mcp", s.create)
-	mux.HandleFunc("GET /api/v1/mcp/{id}", s.get)
-	mux.HandleFunc("PUT /api/v1/mcp/{id}", s.update)
-	mux.HandleFunc("DELETE /api/v1/mcp/{id}", s.delete)
-	mux.HandleFunc("POST /api/v1/mcp/{id}/toggle", s.toggle)
+	mux.HandleFunc("GET /api/v1/mcp", mw.AdminOnly(s.DB, s.list))
+	mux.HandleFunc("POST /api/v1/mcp", mw.AdminOnly(s.DB, s.create))
+	mux.HandleFunc("GET /api/v1/mcp/{id}", mw.AdminOnly(s.DB, s.get))
+	mux.HandleFunc("PUT /api/v1/mcp/{id}", mw.AdminOnly(s.DB, s.update))
+	mux.HandleFunc("DELETE /api/v1/mcp/{id}", mw.AdminOnly(s.DB, s.delete))
+	mux.HandleFunc("POST /api/v1/mcp/{id}/toggle", mw.AdminOnly(s.DB, s.toggle))
 }
 
 type mcpReq struct {

@@ -11,6 +11,42 @@ Releases are cut with `make release VERSION=x.y.z` (see [docs/UPGRADE.md](docs/U
 ### Added
 - _Nothing yet._
 
+## [0.4.0] - 2026-12-12
+
+Channel pool, model mapping, rate limits, prepaid holds, and a **security release**. Verified against the
+bundled mock upstream only; not yet exercised against real vendors (see docs/DELIVERY.md).
+
+### Security (upgrade promptly)
+- **Fixed unauthenticated access** present in 0.3.0 and earlier: `/api/v1/sessions` (chat transcripts),
+  `/api/v1/mcp` (may hold env secrets), `/api/v1/providers*` (upstream URLs, key list and **write** endpoints),
+  `/api/v1/routing/mode` (write), prompts/skills (write), `POST /api/v1/billing/usage` (anyone could debit any user's
+  balance), `/models/cache/refresh`, `/providers/reload`, and `GET /api/v1/users/{id}`.
+  Sessions/MCP/provider/usage/key-validation endpoints are now admin-only; prompts, skills and routing are readable
+  by logged-in users and writable by admins; user records are readable by the user themself or an admin.
+- New regression test `internal/routeaudit` fails the build if any route outside an explicit public allow-list
+  answers an anonymous request.
+- Upstream provider keys are encrypted at rest (AES-GCM, `enc:v1:`), keyed by `AI_PANEL_SECRET_KEY` (preferred)
+  or `JWT_SECRET`. Existing values are encrypted on first start. Decryption falls back to `JWT_SECRET`, so adding
+  `AI_PANEL_SECRET_KEY` later does not strand existing secrets. **Back up `AI_PANEL_SECRET_KEY`; losing it makes
+  stored upstream keys and payment credentials unreadable.**
+- API key expiry and the per-key model allow-list are now enforced by the gateway (previously stored but ignored).
+
+### Added
+- **Upstream key pool**: several keys per provider with priority/weight, cooldown and circuit breaker on 429/5xx,
+  daily quota, per-key RPM, optional active health checks (`AI_PANEL_HEALTH_INTERVAL`), per-key test button.
+- **Model mapping** (alias -> upstream model, wildcard support, visibility by user role).
+- **Rate limiting**: RPM / TPM / concurrency per API key and per user with native 429 + `Retry-After` +
+  `x-ratelimit-*` headers; defaults via `AI_PANEL_DEFAULT_RPM/_TPM/_CONCURRENCY`; editable per key in the console.
+- **Prepaid holds**: a request reserves an estimated cost before dispatch and settles actual usage afterwards, so
+  concurrent requests can no longer overspend a balance; orphaned holds are released by a janitor.
+- Admin stats endpoint `GET /api/v1/admin/system/stats`.
+
+### Known limitations
+- Limiter, key pool state and holds are single-process (in-memory); no Redis backend yet.
+- Embeddings/images/etc. proxy endpoints have no holds and no model allow-list.
+- Editing a key's limits replaces its overrides wholesale.
+- Changing `AI_PANEL_SECRET_KEY` (and then `JWT_SECRET`) makes encrypted secrets undecryptable.
+
 ## [0.3.0] - 2026-12-12
 
 Gateway forwarding core and one-click client setup. **Verified against the bundled mock upstream only;

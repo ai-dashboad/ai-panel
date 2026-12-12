@@ -1,3 +1,4 @@
+import BalanceAvailable from '@/components/BalanceAvailable'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -113,6 +114,7 @@ export default function RechargePage() {
   const [payments, setPayments] = useState<PaymentOrder[]>([])
   const [methods, setMethods] = useState<PaymentMethods | null>(null)
   const [balance, setBalance] = useState<number | null>(null)
+  const [balanceHold, setBalanceHold] = useState<{ held?: number; available?: number }>({})
   const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -185,6 +187,7 @@ export default function RechargePage() {
     try {
       const res = await billingApi.balance()
       setBalance(res.data.balance)
+      setBalanceHold({ held: res.data.held, available: res.data.availableBalance })
     } catch {
       setBalance(null)
     }
@@ -321,6 +324,7 @@ export default function RechargePage() {
               <div className="topup-card__balance">
                 <span>{t('payment.balance')}</span>
                 <strong>${balance.toFixed(2)}</strong>
+                <BalanceAvailable available={balanceHold.available} held={balanceHold.held} />
               </div>
             )}
           </div>

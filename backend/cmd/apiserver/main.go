@@ -27,6 +27,7 @@ import (
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/log"
@@ -48,6 +49,7 @@ func main() {
 	if err := data.SeedIfEmpty(db); err != nil {
 		helper.Fatal(err)
 	}
+	data.InitUpstreamSecrets(db) // encrypt plaintext provider keys at rest (idempotent)
 
 	jwtSecret := env("JWT_SECRET", "ai-panel-dev-secret-change-me")
 	jwtMgr := auth.NewManager(jwtSecret, 72)
@@ -75,6 +77,9 @@ func main() {
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
 	admin.StartAlertTicker(db, 5*time.Minute)
+	keypool.StartHealthLoop(context.Background(), keypool.For(db)) // opt-in per provider; AI_PANEL_HEALTH_INTERVAL=0 disables
+	stopHoldJanitor := billing.StartHoldJanitor(db, billing.HoldJanitorIntervalFromEnv(), billing.HoldMaxAgeFromEnv()) // frees orphaned prepaid holds
+	defer stopHoldJanitor()
 
 	var handler http.Handler = mux
 	handler = mw.JWTOptional(jwtMgr)(handler)

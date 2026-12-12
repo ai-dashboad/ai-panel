@@ -9,6 +9,7 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
 )
@@ -16,12 +17,12 @@ import (
 type SkillService struct{ DB *gorm.DB }
 
 func (s *SkillService) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/skills", s.list)
-	mux.HandleFunc("POST /api/v1/skills", s.create)
-	mux.HandleFunc("GET /api/v1/skills/{id}", s.get)
-	mux.HandleFunc("PUT /api/v1/skills/{id}", s.update)
-	mux.HandleFunc("DELETE /api/v1/skills/{id}", s.delete)
-	mux.HandleFunc("POST /api/v1/skills/{id}/toggle", s.toggle)
+	mux.HandleFunc("GET /api/v1/skills", mw.UserOnly(s.list))
+	mux.HandleFunc("POST /api/v1/skills", mw.AdminOnly(s.DB, s.create))
+	mux.HandleFunc("GET /api/v1/skills/{id}", mw.UserOnly(s.get))
+	mux.HandleFunc("PUT /api/v1/skills/{id}", mw.AdminOnly(s.DB, s.update))
+	mux.HandleFunc("DELETE /api/v1/skills/{id}", mw.AdminOnly(s.DB, s.delete))
+	mux.HandleFunc("POST /api/v1/skills/{id}/toggle", mw.AdminOnly(s.DB, s.toggle))
 }
 
 type skillReq struct {

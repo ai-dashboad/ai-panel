@@ -136,3 +136,24 @@ func RequireAdmin(db *gorm.DB, w http.ResponseWriter, r *http.Request) (int64, b
 	response.WriteFail(w, 200, errors.Forbidden, "Admin only")
 	return 0, false
 }
+
+// AdminOnly wraps a handler so only admins reach it (401 without a valid JWT, 200+Forbidden for non-admins,
+// matching RequireAdmin).
+func AdminOnly(db *gorm.DB, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := RequireAdmin(db, w, r); !ok {
+			return
+		}
+		h(w, r)
+	}
+}
+
+// UserOnly wraps a handler so only authenticated users reach it.
+func UserOnly(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := RequireUser(w, r); !ok {
+			return
+		}
+		h(w, r)
+	}
+}

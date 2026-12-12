@@ -1,3 +1,4 @@
+import BalanceAvailable from '@/components/BalanceAvailable'
 import { useEffect, useState } from 'react'
 import { Alert, Radio, Space, Table } from 'antd'
 import type { RadioChangeEvent } from 'antd'
@@ -141,6 +142,9 @@ export default function DashboardPage() {
           <div className="dc-stat-card__label">{t('dashboard.balance')}</div>
           <div className="dc-stat-card__value">
             ${Number(me?.balance ?? user?.balance ?? 0).toFixed(2)}
+          </div>
+          <div className="dc-stat-card__hint">
+            <BalanceAvailable available={me?.availableBalance} held={me?.held} />
           </div>
         </div>
       </div>

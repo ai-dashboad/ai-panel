@@ -117,7 +117,7 @@ export default function MainLayout() {
     fetchUserInfo().catch(() => undefined)
     billingApi
       .balance()
-      .then((res) => setBalance(res.data.balance))
+      .then((res) => setBalance(res.data.availableBalance ?? res.data.balance))
       .catch(() => setBalance(userInfo?.balance ?? 0))
   }, [fetchUserInfo, userInfo?.balance])
 

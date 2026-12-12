@@ -14,6 +14,7 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/mockupstream"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/ratelimit"
 	"github.com/google/uuid"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -43,7 +44,7 @@ func newEnv(t *testing.T) *env {
 	sqlDB, _ := db.DB()
 	sqlDB.SetMaxOpenConns(1)
 	if err := db.AutoMigrate(&data.APIKey{}, &data.Provider{}, &data.Model{}, &data.ModelGroup{}, &data.ModelGroupMember{},
-		&data.BillingAccount{}, &data.BillingRecord{}, &data.PoolAccount{}, &data.RoutingConfig{}, &data.RequestLog{}, &data.ProviderAPIKey{}); err != nil {
+		&data.BillingAccount{}, &data.BillingRecord{}, &data.PoolAccount{}, &data.RoutingConfig{}, &data.RequestLog{}, &data.ProviderAPIKey{}, &data.BalanceHold{}, &data.QuotaLedger{}, &data.ModelMapping{}, &data.User{}); err != nil {
 		t.Fatal(err)
 	}
 	sum := sha256.Sum256([]byte(panelKey))
@@ -51,6 +52,8 @@ func newEnv(t *testing.T) *env {
 	db.Create(&data.PoolAccount{ID: 1, TotalBudget: 1000, Allocated: 100, Currency: "USD", UpdatedAt: time.Now()})
 	db.Create(&data.BillingAccount{UserID: 1, Balance: 100, BillingRate: 1, Currency: "USD", UpdatedAt: time.Now()})
 	svc := NewChatService(db)
+	// own limiter per test: the process-wide one would share key "key1" counters across the whole suite
+	svc.Limits = &LimitSettings{Limiter: ratelimit.NewMemory(ratelimit.MemoryOptions{})}
 	svc.Timeouts = Timeouts{Header: 2 * time.Second, NonStream: 5 * time.Second, StreamIdle: 5 * time.Second}
 	mux := http.NewServeMux()
 	svc.RegisterRoutes(mux)

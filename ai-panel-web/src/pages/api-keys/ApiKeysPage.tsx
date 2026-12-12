@@ -17,6 +17,7 @@ import {
   CopyOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  EditOutlined,
   PlusOutlined,
   ReloadOutlined,
   ThunderboltOutlined,
@@ -44,8 +45,10 @@ const saveCache = (cache: Record<string, string>) => {
 export default function ApiKeysPage() {
   const { t } = useI18n(['keys', 'common'])
   const navigate = useNavigate()
-  const { keys, loading, fetchKeys, createKey, deleteKey, regenerateKey } = useApiKeyStore()
+  const { keys, loading, fetchKeys, createKey, updateKey, deleteKey, regenerateKey } = useApiKeyStore()
   const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<ApiKey | null>(null)
+  const [saving, setSaving] = useState(false)
   const [keyDialogOpen, setKeyDialogOpen] = useState(false)
   const [onboardOpen, setOnboardOpen] = useState(false)
   const [onboardKey, setOnboardKey] = useState('')
@@ -69,6 +72,11 @@ export default function ApiKeysPage() {
 
   useEffect(() => {
     fetchKeys()
+    // live usage next to the limits: quiet background refresh while the page is open
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void fetchKeys(true)
+    }, 8000)
+    return () => window.clearInterval(timer)
   }, [fetchKeys])
 
   const rememberFullKey = (id: string, full: string) => {
@@ -125,6 +133,8 @@ export default function ApiKeysPage() {
         description: values.description || undefined,
       }
       if (values.rateLimitPerMinute) requestData.rateLimitPerMinute = values.rateLimitPerMinute
+      if (values.tokenLimitPerMinute) requestData.tokenLimitPerMinute = values.tokenLimitPerMinute
+      if (values.maxConcurrency) requestData.maxConcurrency = values.maxConcurrency
       if (values.expiresAt) {
         requestData.expiresAt = dayjs(values.expiresAt).toISOString().slice(0, 19)
       }
@@ -141,6 +151,52 @@ export default function ApiKeysPage() {
     } finally {
       setCreating(false)
     }
+  }
+
+  const openEdit = (row: ApiKey) => {
+    setEditing(row)
+    form.setFieldsValue({
+      name: row.name,
+      description: row.description,
+      rateLimitPerMinute: row.rateLimitPerMinute ?? undefined,
+      tokenLimitPerMinute: row.tokenLimitPerMinute ?? undefined,
+      maxConcurrency: row.maxConcurrency ?? undefined,
+    })
+  }
+
+  const closeForm = () => {
+    setCreateOpen(false)
+    setEditing(null)
+    form.resetFields()
+  }
+
+  // PUT replaces the three limit overrides: empty = null = back to the gateway default.
+  const handleSave = async () => {
+    if (!editing) return
+    try {
+      const values = await form.validateFields()
+      setSaving(true)
+      await updateKey(editing.id, {
+        name: values.name,
+        description: values.description || undefined,
+        rateLimitPerMinute: values.rateLimitPerMinute || null,
+        tokenLimitPerMinute: values.tokenLimitPerMinute || null,
+        maxConcurrency: values.maxConcurrency || null,
+      })
+      message.success(t('keys.updated'))
+      closeForm()
+    } catch (error: any) {
+      if (error?.errorFields) return
+      message.error(error.message || 'Update failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const limitText = (limit: number | undefined, isDefault: boolean | undefined) => {
+    if (limit == null) return '—'
+    const v = limit > 0 ? limit.toLocaleString() : t('keys.limitUnlimited')
+    return isDefault ? `${v} (${t('keys.limitDefault')})` : v
   }
 
   const copyRowKey = async (row: ApiKey) => {
@@ -259,11 +315,20 @@ export default function ApiKeysPage() {
                   </button>
                 </div>
 
-                <div className="meta">
-                  <span>
-                    {t('keys.rateLimit')} {row.rateLimitPerMinute || t('keys.rateDefault')}/min
+                <div className="meta limits" data-testid={`key-limits-${row.id}`} title={t('keys.liveUsageHint')}>
+                  <span data-testid="limit-rpm">
+                    RPM {row.usage?.rpmUsed ?? 0} / {limitText(row.effectiveLimits?.rpm ?? row.rateLimitPerMinute ?? undefined, row.effectiveLimits?.rpmIsDefault)}
                   </span>
                   <span>·</span>
+                  <span data-testid="limit-tpm">
+                    TPM {(row.usage?.tpmUsed ?? 0).toLocaleString()} / {limitText(row.effectiveLimits?.tpm, row.effectiveLimits?.tpmIsDefault)}
+                  </span>
+                  <span>·</span>
+                  <span data-testid="limit-conc">
+                    {t('keys.liveInFlight')} {row.usage?.inFlight ?? 0} / {limitText(row.effectiveLimits?.maxConcurrency, row.effectiveLimits?.concIsDefault)}
+                  </span>
+                </div>
+                <div className="meta">
                   <span>
                     {t('keys.lastUsed')}{' '}
                     {row.lastUsedAt ? dayjs(row.lastUsedAt).format('YYYY-MM-DD HH:mm') : t('keys.never')}
@@ -310,6 +375,17 @@ export default function ApiKeysPage() {
                     <CopyOutlined />
                   </button>
                 </Tooltip>
+                <Tooltip title={t('keys.editTooltip')} placement="top">
+                  <button
+                    type="button"
+                    className="icon-action"
+                    aria-label={t('keys.editTooltip')}
+                    data-testid={`key-edit-${row.id}`}
+                    onClick={() => openEdit(row)}
+                  >
+                    <EditOutlined />
+                  </button>
+                </Tooltip>
                 <Tooltip title={t('keys.regenTooltip')} placement="top">
                   <button
                     type="button"
@@ -349,17 +425,14 @@ export default function ApiKeysPage() {
       </Spin>
 
       <Modal
-        title={t('keys.modalCreate')}
-        open={createOpen}
-        onCancel={() => {
-          setCreateOpen(false)
-          form.resetFields()
-        }}
-        onOk={handleCreate}
-        confirmLoading={creating}
-        okText={t('keys.modalCreateOk')}
+        title={editing ? t('keys.modalEdit') : t('keys.modalCreate')}
+        open={createOpen || !!editing}
+        onCancel={closeForm}
+        onOk={editing ? handleSave : handleCreate}
+        confirmLoading={creating || saving}
+        okText={editing ? t('keys.modalEditOk') : t('keys.modalCreateOk')}
         cancelText={t('keys.cancel')}
-        width={520}
+        width={560}
       >
         <Form form={form} layout="vertical">
           <Form.Item
@@ -375,28 +448,53 @@ export default function ApiKeysPage() {
           <Form.Item name="description" label={t('keys.note')}>
             <Input.TextArea rows={2} placeholder={t('keys.optional')} />
           </Form.Item>
+          <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('keys.limitsTitle')}</div>
+          <p style={{ opacity: 0.65, fontSize: 12, marginTop: 0 }}>{t('keys.limitsHint')}</p>
           <Row gutter={12}>
-            <Col span={12}>
-              <Form.Item name="rateLimitPerMinute" label={t('keys.ratePerMin')}>
+            <Col span={8}>
+              <Form.Item name="rateLimitPerMinute" label={t('keys.rpm')}>
+                <InputNumber
+                  min={1}
+                  max={1000000}
+                  style={{ width: '100%' }}
+                  placeholder={t('keys.rateDefault')}
+                  data-testid="key-rpm-input"
+                />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="tokenLimitPerMinute" label={t('keys.tpm')}>
+                <InputNumber
+                  min={1}
+                  max={100000000}
+                  style={{ width: '100%' }}
+                  placeholder={t('keys.rateDefault')}
+                  data-testid="key-tpm-input"
+                />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="maxConcurrency" label={t('keys.concurrency')}>
                 <InputNumber
                   min={1}
                   max={10000}
                   style={{ width: '100%' }}
                   placeholder={t('keys.rateDefault')}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="expiresAt" label={t('keys.expires')}>
-                <DatePicker
-                  showTime
-                  placeholder={t('keys.neverExpires')}
-                  disabledDate={disabledDate}
-                  style={{ width: '100%' }}
+                  data-testid="key-conc-input"
                 />
               </Form.Item>
             </Col>
           </Row>
+          {!editing && (
+            <Form.Item name="expiresAt" label={t('keys.expires')}>
+              <DatePicker
+                showTime
+                placeholder={t('keys.neverExpires')}
+                disabledDate={disabledDate}
+                style={{ width: '100%' }}
+              />
+            </Form.Item>
+          )}
         </Form>
       </Modal>
 

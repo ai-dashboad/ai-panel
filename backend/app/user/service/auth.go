@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -260,6 +261,16 @@ func normalizeUILanguage(raw string) string {
 }
 
 func (s *UserService) getByID(w http.ResponseWriter, r *http.Request) {
+	// Only the user themself or an admin may read a user record.
+	uid, ok := mw.RequireUser(w, r)
+	if !ok {
+		return
+	}
+	if strconv.FormatInt(uid, 10) != r.PathValue("id") {
+		if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
+			return
+		}
+	}
 	var u data.User
 	if err := s.DB.First(&u, r.PathValue("id")).Error; err != nil {
 		response.WriteFail(w, 200, bizerr.NotFound, "User not found")

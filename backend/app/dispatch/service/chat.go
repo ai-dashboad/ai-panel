@@ -13,6 +13,8 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
 )
@@ -22,6 +24,8 @@ type ChatService struct {
 	HTTP *http.Client
 	// Timeouts bound upstream calls (zero fields use defaults). Streams have no total timeout.
 	Timeouts Timeouts
+	// Limits overrides the rate limiter / limit config (nil = process-wide limiter + env config; see limits.go).
+	Limits *LimitSettings
 }
 
 func NewChatService(db *gorm.DB) *ChatService {
@@ -64,8 +68,9 @@ func (s *ChatService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/chat/completions", s.chat)
 	mux.HandleFunc("POST /api/v1/responses", s.responses)
 	mux.HandleFunc("POST /v1/responses", s.responses)
-	mux.HandleFunc("GET /api/v1/providers/health", s.providerHealth)
+	mux.HandleFunc("GET /api/v1/providers/health", mw.AdminOnly(s.DB, s.providerHealth))
 	s.registerExtraRoutes(mux)
+	s.registerLimitRoutes(mux)
 }
 
 func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) { s.serveLLM(w, r, protoChat) }
@@ -110,6 +115,9 @@ func (s *ChatService) authenticate(r *http.Request) (int64, string, bool) {
 		return 0, "", false
 	}
 	now := time.Now()
+	if k.ExpiresAt != nil && !k.ExpiresAt.After(now) {
+		return 0, "", false // expired key
+	}
 	_ = s.DB.Model(&k).Update("last_used_at", &now).Error
 	return k.UserID, k.KeyID, true
 }
@@ -123,20 +131,21 @@ func (s *ChatService) authAPIKey(w http.ResponseWriter, r *http.Request) (int64,
 	return uid, kid, ok
 }
 
+// resolveUpstreamKey picks a usable (decrypted) upstream credential through the key pool;
+// "" when none is available. The pool falls back to provider.APIKey only when the provider
+// has no pool keys at all. Used by the generic proxy endpoints.
 func resolveUpstreamKey(db *gorm.DB, provider data.Provider) string {
-	if provider.APIKey != "" {
-		return provider.APIKey
-	}
-	var pk data.ProviderAPIKey
-	if err := db.Where("provider_id = ? AND enabled = ?", provider.ID, true).First(&pk).Error; err == nil {
-		return pk.KeyCipher
+	if sel, _ := keypool.For(db).Pick(provider, nil); sel != nil {
+		return sel.Secret
 	}
 	return ""
 }
 
+// anyUpstreamKey reports whether at least one candidate could ever be served (ignores cooldowns).
 func anyUpstreamKey(db *gorm.DB, providers []data.Provider) bool {
+	pool := keypool.For(db)
 	for _, p := range providers {
-		if resolveUpstreamKey(db, p) != "" {
+		if pool.HasUpstreamKey(p) {
 			return true
 		}
 	}
@@ -191,17 +200,10 @@ func truncate(s string, n int) string {
 	return s[:n]
 }
 
-func bumpProviderKeyUsage(db *gorm.DB, providerID, tokens int64) {
-	var pk data.ProviderAPIKey
-	if err := db.Where("provider_id = ? AND enabled = ?", providerID, true).First(&pk).Error; err != nil {
-		return
-	}
-	_ = db.Model(&pk).Updates(map[string]interface{}{
-		"used_quota_today": gorm.Expr("used_quota_today + ?", tokens),
-		"total_requests":   gorm.Expr("total_requests + 1"),
-		"total_tokens":     gorm.Expr("total_tokens + ?", tokens),
-		"last_used_at":     time.Now(),
-	}).Error
+// bumpProviderKeyUsage accounts the request to the pool key that actually served it
+// (no-op for the legacy provider.APIKey fallback, which has no pool row).
+func bumpProviderKeyUsage(db *gorm.DB, sel *keypool.Selection, tokens int64) {
+	keypool.For(db).AddUsage(sel, tokens)
 }
 
 func (s *ChatService) providerHealth(w http.ResponseWriter, r *http.Request) {

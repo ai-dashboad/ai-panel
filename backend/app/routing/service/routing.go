@@ -8,6 +8,7 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
 )
@@ -15,8 +16,8 @@ import (
 type RoutingService struct{ DB *gorm.DB }
 
 func (s *RoutingService) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/routing/mode", s.get)
-	mux.HandleFunc("PUT /api/v1/routing/mode", s.put)
+	mux.HandleFunc("GET /api/v1/routing/mode", mw.UserOnly(s.get))
+	mux.HandleFunc("PUT /api/v1/routing/mode", mw.AdminOnly(s.DB, s.put))
 }
 
 type modeReq struct {

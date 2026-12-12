@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { DatePicker, Pagination, Table } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { billingApi, type BillingMe, type BillingRecord } from '@/api/billing'
+import BalanceAvailable from '@/components/BalanceAvailable'
 import { useI18n } from '@/i18n/useI18n'
 import '@/styles/discord-stats.scss'
 
@@ -82,6 +83,9 @@ export default function UsagePage() {
         <div className="dc-stat-card">
           <div className="dc-stat-card__label">{t('usage.allocatedBalance')}</div>
           <div className="dc-stat-card__value">${Number(me?.balance ?? 0).toFixed(2)}</div>
+          <div className="dc-stat-card__hint">
+            <BalanceAvailable available={me?.availableBalance} held={me?.held} />
+          </div>
         </div>
         <div className="dc-stat-card">
           <div className="dc-stat-card__label">{t('usage.totalGranted')}</div>

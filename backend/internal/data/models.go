@@ -30,6 +30,8 @@ type APIKey struct {
 	Status             int        `gorm:"default:1"`
 	AllowedModelsJSON  string     `gorm:"column:allowed_models;type:text"`
 	RateLimitOverride  *int
+	TPMLimitOverride   *int `gorm:"column:tpm_limit_override"`  // tokens/min; nil or <=0 = gateway default
+	ConcurrencyOverride *int `gorm:"column:concurrency_override"` // max in-flight; nil or <=0 = gateway default
 	ExpiresAt          *time.Time
 	LastUsedAt         *time.Time
 	CreatedAt          time.Time
@@ -50,7 +52,9 @@ type Provider struct {
 	RateLimitPerMinute *int
 	Timeout            *int
 	Enabled            bool      `gorm:"default:true"`
-	HealthStatus       int       `gorm:"default:0"`
+	HealthStatus       int       `gorm:"default:0"` // 0 unknown | 1 up | 2 down (see docs/CHANNELS.md)
+	HealthCheckedAt    *time.Time
+	HealthError        string    `gorm:"size:128"` // error class only, never a secret
 	ConfigJSON         string    `gorm:"type:text"`
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
@@ -222,10 +226,18 @@ type ProviderAPIKey struct {
 	UsedQuotaToday     int64      `gorm:"default:0"`
 	TotalRequests      int64      `gorm:"default:0"`
 	TotalTokens        int64      `gorm:"default:0"`
-	Status             string     `gorm:"size:32;default:active"`
+	Status             string     `gorm:"size:32;default:active"` // active | invalid (auth failures)
 	LastUsedAt         *time.Time
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	// Key-pool state (see backend/pkg/keypool, docs/CHANNELS.md).
+	Priority            int `gorm:"default:0"` // tier: lower value is tried first
+	QuotaDay            string `gorm:"size:10"` // day UsedQuotaToday belongs to (YYYY-MM-DD)
+	CooldownUntil       *time.Time
+	ConsecutiveFailures int `gorm:"default:0"`
+	LastErrorClass      string `gorm:"size:32"` // rate_limited | server_error | timeout | auth | network | ...
+	LastErrorAt         *time.Time
+	LastCheckedAt       *time.Time // last active/manual probe
 }
 
 func (ProviderAPIKey) TableName() string { return "t_provider_api_key" }
@@ -316,6 +328,8 @@ type RequestLog struct {
 	APIKeyID     string    `gorm:"size:32"`
 	ModelID      string    `gorm:"size:128;index"`
 	ProviderCode string    `gorm:"size:64"`
+	ProviderKeyID int64    `gorm:"index"`        // pool key that served the request (id only, never the key)
+	UpstreamModel string   `gorm:"size:128"`     // set only when a model mapping rewrote the model
 	Mode         string    `gorm:"size:32"`
 	StatusCode   int
 	Success      bool      `gorm:"index"`

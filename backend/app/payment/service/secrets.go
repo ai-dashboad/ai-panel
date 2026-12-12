@@ -1,21 +1,13 @@
 package service
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hkdf"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
-	"os"
-	"strings"
 	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/secretbox"
 	"gorm.io/gorm"
 )
 
@@ -24,100 +16,38 @@ import (
 // Secret provider fields (FieldSpec.Secret) are stored as "enc:v1:" + base64(nonce || AES-256-GCM ciphertext)
 // inside the PaymentSetting JSON document. The 32-byte key is derived with HKDF-SHA256 from env
 // AI_PANEL_SECRET_KEY (preferred) or JWT_SECRET. When neither is set values stay plaintext (startup WARN).
+// The primitive lives in pkg/secretbox (shared with the upstream-key encryption); the HKDF info string
+// below is unchanged, so ciphertexts written by earlier releases still decrypt.
 const (
-	secretPrefix  = "enc:v1:"
-	envSecretKey  = "AI_PANEL_SECRET_KEY"
-	envJWTSecret  = "JWT_SECRET"
+	secretPrefix  = secretbox.Prefix
+	envSecretKey  = secretbox.EnvSecretKey
+	envJWTSecret  = secretbox.EnvJWTSecret
 	secretHKDFInf = "ai-panel/payment-settings/aes-256-gcm/v1"
 )
 
-var errSecretKeyMissing = errors.New("payment: encrypted secret found but neither AI_PANEL_SECRET_KEY nor JWT_SECRET is set")
+var paymentBox = secretbox.Box{HKDFInfo: secretHKDFInf, ErrPrefix: "payment"}
+
+var errSecretKeyMissing = paymentBox.ErrKeyMissing()
 
 // secretKeyMaterial returns the raw key material and its env source ("" when none is configured).
-func secretKeyMaterial() (material, source string) {
-	if v := os.Getenv(envSecretKey); strings.TrimSpace(v) != "" {
-		return v, envSecretKey
-	}
-	if v := os.Getenv(envJWTSecret); strings.TrimSpace(v) != "" {
-		return v, envJWTSecret
-	}
-	return "", ""
-}
+func secretKeyMaterial() (material, source string) { return secretbox.KeyMaterial() }
 
-func deriveSecretKey(material string) ([]byte, error) {
-	return hkdf.Key(sha256.New, []byte(material), nil, secretHKDFInf, 32)
-}
-
-func secretAEAD(material string) (cipher.AEAD, error) {
-	key, err := deriveSecretKey(material)
-	if err != nil {
-		return nil, err
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	return cipher.NewGCM(block)
-}
-
-func isEncryptedSecret(v string) bool { return strings.HasPrefix(v, secretPrefix) }
+func isEncryptedSecret(v string) bool { return secretbox.IsEncrypted(v) }
 
 // encryptSecretWith always encrypts plain (even if it looks like ciphertext). Empty stays empty.
 func encryptSecretWith(material, plain string) (string, error) {
-	if plain == "" {
-		return "", nil
-	}
-	aead, err := secretAEAD(material)
-	if err != nil {
-		return "", err
-	}
-	nonce := make([]byte, aead.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return "", err
-	}
-	sealed := aead.Seal(nonce, nonce, []byte(plain), []byte(secretPrefix))
-	return secretPrefix + base64.StdEncoding.EncodeToString(sealed), nil
+	return paymentBox.EncryptWith(material, plain)
 }
 
 // decryptSecretWith decrypts a value written by encryptSecretWith. Values without the prefix are returned as is.
 func decryptSecretWith(material, stored string) (string, error) {
-	if !isEncryptedSecret(stored) {
-		return stored, nil
-	}
-	if material == "" {
-		return "", errSecretKeyMissing
-	}
-	raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(stored, secretPrefix))
-	if err != nil {
-		return "", errors.New("payment: corrupt encrypted secret")
-	}
-	aead, err := secretAEAD(material)
-	if err != nil {
-		return "", err
-	}
-	if len(raw) < aead.NonceSize()+aead.Overhead() {
-		return "", errors.New("payment: corrupt encrypted secret")
-	}
-	plain, err := aead.Open(nil, raw[:aead.NonceSize()], raw[aead.NonceSize():], []byte(secretPrefix))
-	if err != nil {
-		return "", errors.New("payment: cannot decrypt secret (wrong AI_PANEL_SECRET_KEY/JWT_SECRET or corrupt data)")
-	}
-	return string(plain), nil
+	return paymentBox.DecryptWith(material, stored)
 }
 
 // encryptSecret encrypts with the process key; without any key it returns plaintext unchanged.
-func encryptSecret(plain string) (string, error) {
-	material, _ := secretKeyMaterial()
-	if material == "" || plain == "" {
-		return plain, nil
-	}
-	return encryptSecretWith(material, plain)
-}
+func encryptSecret(plain string) (string, error) { return paymentBox.Encrypt(plain) }
 
-func decryptSecret(stored string) (string, error) {
-	material, _ := secretKeyMaterial()
-	return decryptSecretWith(material, stored)
-}
+func decryptSecret(stored string) (string, error) { return paymentBox.Decrypt(stored) }
 
 // secretFieldKeys lists the secret field keys of a provider.
 func secretFieldKeys(code string) map[string]bool {

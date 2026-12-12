@@ -131,7 +131,7 @@ func (r *streamRun) handle(raw sseEvent, evs []sEvent) error {
 		if usageOnly && r.c.client == protoChat && !r.c.wantsUsage {
 			return nil
 		}
-		return r.out.send(raw.Event, []byte(raw.Data))
+		return r.out.send(raw.Event, []byte(r.c.echoStr(raw.Data))) // echoStr: public model name under a mapping
 	}
 	for _, ev := range evs {
 		if err := r.enc.Event(ev); err != nil {

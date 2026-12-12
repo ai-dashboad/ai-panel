@@ -53,5 +53,19 @@
   "downloadConfig": "下载 / コピークライアント設定",
   "clientConfig": "クライアント設定",
   "regenTooltip": "再生成并自动コピー",
-  "deleteTooltip": "削除"
+  "deleteTooltip": "削除",
+  "editTooltip": "名前と制限を編集",
+  "modalEdit": "API キーを編集",
+  "modalEditOk": "保存",
+  "updated": "キーを更新しました",
+  "limitsTitle": "リクエスト制限",
+  "limitsHint": "空欄の場合はゲートウェイの既定値を使用します。このキーのみに適用され、アカウント全体の制限も併せて適用されます。",
+  "rpm": "リクエスト / 分",
+  "tpm": "トークン / 分",
+  "concurrency": "最大同時リクエスト数",
+  "limitDefault": "既定",
+  "limitUnlimited": "無制限",
+  "liveInFlight": "処理中",
+  "liveUsageHint": "このゲートウェイプロセスの直近 60 秒の使用状況。再起動するとリセットされます。",
+  "limitsLabel": "制限"
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
 )
@@ -16,12 +17,12 @@ import (
 type SessionService struct{ DB *gorm.DB }
 
 func (s *SessionService) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/sessions", s.list)
-	mux.HandleFunc("POST /api/v1/sessions", s.create)
-	mux.HandleFunc("POST /api/v1/sessions/import", s.importJSON)
-	mux.HandleFunc("GET /api/v1/sessions/{id}", s.get)
-	mux.HandleFunc("DELETE /api/v1/sessions/{id}", s.delete)
-	mux.HandleFunc("POST /api/v1/sessions/from-logs", s.fromLogs)
+	mux.HandleFunc("GET /api/v1/sessions", mw.AdminOnly(s.DB, s.list))
+	mux.HandleFunc("POST /api/v1/sessions", mw.AdminOnly(s.DB, s.create))
+	mux.HandleFunc("POST /api/v1/sessions/import", mw.AdminOnly(s.DB, s.importJSON))
+	mux.HandleFunc("GET /api/v1/sessions/{id}", mw.AdminOnly(s.DB, s.get))
+	mux.HandleFunc("DELETE /api/v1/sessions/{id}", mw.AdminOnly(s.DB, s.delete))
+	mux.HandleFunc("POST /api/v1/sessions/from-logs", mw.AdminOnly(s.DB, s.fromLogs))
 }
 
 type turnReq struct {

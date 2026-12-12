@@ -19,7 +19,7 @@ type ModelService struct{ DB *gorm.DB }
 func (s *ModelService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/models", s.listModels)
 	mux.HandleFunc("POST /api/v1/models", s.createModel)
-	mux.HandleFunc("GET /api/v1/models/providers", s.listProviders)
+	mux.HandleFunc("GET /api/v1/models/providers", mw.AdminOnly(s.DB, s.listProviders))
 	mux.HandleFunc("PUT /api/v1/models/{modelId}", s.updateModel)
 	mux.HandleFunc("DELETE /api/v1/models/{modelId}", s.deleteModel)
 	mux.HandleFunc("GET /api/v1/models/{modelId}", s.getModel)
@@ -29,10 +29,10 @@ func (s *ModelService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/v1/model-groups/{code}", s.deleteGroup)
 	mux.HandleFunc("GET /api/v1/model-groups/{code}", s.getGroup)
 	mux.HandleFunc("GET /api/v1/stats/models/health", s.health)
-	mux.HandleFunc("POST /api/v1/models/cache/refresh", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/v1/models/cache/refresh", mw.AdminOnly(s.DB, func(w http.ResponseWriter, r *http.Request) {
 		_ = data.EnsureCatalog(s.DB)
 		response.WriteOK(w, "Cache refreshed")
-	})
+	}))
 }
 
 type groupInfo struct {

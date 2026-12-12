@@ -14,6 +14,8 @@ type cErr struct {
 	Code       string // optional machine code (OpenAI "code")
 	Message    string
 	RetryAfter time.Duration
+	Timeout    bool // upstream timeout (header/idle/total): provider-level, no same-provider key retry
+	Transport  bool // connection-level failure (refused/reset/DNS): provider-level
 }
 
 func (e *cErr) Error() string { return e.Message }

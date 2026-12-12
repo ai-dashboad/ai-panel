@@ -23,7 +23,7 @@ func (s *BillingService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/billing/records", s.records)
 	mux.HandleFunc("GET /api/v1/billing/balance", s.balance)
 	// legacy internal hooks
-	mux.HandleFunc("POST /api/v1/billing/usage", s.recordUsage)
+	mux.HandleFunc("POST /api/v1/billing/usage", mw.AdminOnly(s.DB, s.recordUsage))
 	mux.HandleFunc("POST /api/v1/billing/credits", s.creditsLegacy)
 }
 
@@ -54,7 +54,9 @@ func (s *BillingService) me(w http.ResponseWriter, r *http.Request) {
 	if cost > spent {
 		spent = cost
 	}
+	_, held, available := HoldTotals(s.DB, uid)
 	payload := map[string]interface{}{
+		"held": held, "availableBalance": available,
 		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": spent,
 		"currency": acc.Currency, "billingRate": NormalizeBillingRate(acc.BillingRate),
 		"summary": map[string]interface{}{
@@ -125,7 +127,7 @@ func (s *BillingService) records(w http.ResponseWriter, r *http.Request) {
 		list = append(list, map[string]interface{}{
 			"id": row.ID, "userId": row.UserID, "apiKeyId": row.APIKeyID, "modelId": row.ModelID,
 			"providerCode": row.ProviderCode,
-			"inputTokens": row.InputTokens, "outputTokens": row.OutputTokens,
+			"inputTokens":  row.InputTokens, "outputTokens": row.OutputTokens,
 			"cost": row.Cost, "costBasis": row.CostBasis, "billingRate": row.BillingRate,
 			"requestId": row.RequestID, "createdAt": row.CreatedAt,
 		})
@@ -141,7 +143,9 @@ func (s *BillingService) balance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	acc := s.ensureAccount(uid)
+	_, held, available := HoldTotals(s.DB, uid)
 	response.WriteOK(w, map[string]interface{}{
+		"held": held, "availableBalance": available,
 		"balance": acc.Balance, "totalGranted": acc.TotalGranted, "totalSpent": acc.TotalSpent,
 		"currency": acc.Currency, "billingRate": NormalizeBillingRate(acc.BillingRate),
 	})

@@ -230,3 +230,53 @@
     align-items: center;
   }
 }
+
+.providers-page {
+  .muted {
+    color: var(--dc-text-muted);
+    font-size: 12px;
+  }
+
+  .provider-health {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+
+    .ant-tag {
+      margin-inline-end: 0;
+    }
+  }
+
+  .key-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .section-hint {
+    margin: -4px 0 12px;
+    color: var(--dc-text-muted);
+    font-size: 13px;
+  }
+
+  .mappings-section {
+    margin-top: 32px;
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+
+      h2 {
+        margin: 0;
+      }
+    }
+
+    .key-display {
+      font-size: 12px;
+    }
+  }
+}

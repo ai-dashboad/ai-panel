@@ -8,6 +8,7 @@ import {
   Input,
   InputNumber,
   Modal,
+  Progress,
   Row,
   Select,
   Space,
@@ -20,6 +21,7 @@ import {
 import {
   DeleteOutlined,
   EditOutlined,
+  ExperimentOutlined,
   KeyOutlined,
   PlusOutlined,
   ReloadOutlined,
@@ -27,8 +29,15 @@ import {
 } from '@ant-design/icons'
 import { providerApi, type ProviderPreset } from '@/api/provider'
 import { routingApi, type RoutingMode } from '@/api/routing'
-import type { Provider, ProviderApiKey, CreateProviderRequest, CreateProviderApiKeyRequest } from '@/types/provider'
+import type {
+  Provider,
+  ProviderApiKey,
+  CreateProviderRequest,
+  CreateProviderApiKeyRequest,
+  KeyState,
+} from '@/types/provider'
 import { useI18n } from '@/i18n/useI18n'
+import ModelMappings from './ModelMappings'
 import './ProvidersPage.scss'
 
 interface RoutingConfig {
@@ -77,6 +86,7 @@ export default function ProvidersPage() {
   const [reloading, setReloading] = useState(false)
   const [discovering, setDiscovering] = useState('')
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null)
+  const [testingKey, setTestingKey] = useState<number | null>(null)
 
   const [keyModalOpen, setKeyModalOpen] = useState(false)
   const [editingKey, setEditingKey] = useState<ProviderApiKey | null>(null)
@@ -204,6 +214,7 @@ export default function ProvidersPage() {
       timeoutSeconds: provider.timeoutSeconds,
       retryCount: provider.retryCount,
       description: provider.description || '',
+      healthProbe: provider.healthProbe ?? false,
     })
     setProviderModalOpen(true)
   }
@@ -255,6 +266,9 @@ export default function ProvidersPage() {
       providerId: selectedProvider?.id || undefined,
       enabled: true,
       weight: 100,
+      priority: 0,
+      rateLimitPerMinute: 0,
+      dailyQuota: 0,
     })
     setKeyModalOpen(true)
   }
@@ -267,8 +281,9 @@ export default function ProvidersPage() {
       apiKey: '', // Don't show existing key
       enabled: key.enabled,
       weight: key.weight,
-      rateLimitPerMinute: key.rateLimitPerMinute,
-      dailyQuota: key.dailyQuota,
+      priority: key.priority ?? 0,
+      rateLimitPerMinute: key.rateLimitPerMinute ?? 0,
+      dailyQuota: key.dailyQuota ?? 0,
     })
     setKeyModalOpen(true)
   }
@@ -280,11 +295,13 @@ export default function ProvidersPage() {
         providerId: values.providerId,
         keyName: values.keyName,
         enabled: values.enabled,
-        weight: values.weight,
+        weight: values.weight ?? 100,
+        priority: values.priority ?? 0,
+        // 0 = unlimited, so an explicit 0 must be sent (it is how a limit is removed again)
+        rateLimitPerMinute: values.rateLimitPerMinute ?? 0,
+        dailyQuota: values.dailyQuota ?? 0,
       }
       if (values.apiKey) data.apiKey = values.apiKey
-      if (values.rateLimitPerMinute) data.rateLimitPerMinute = values.rateLimitPerMinute
-      if (values.dailyQuota) data.dailyQuota = values.dailyQuota
 
       if (editingKey) {
         await providerApi.updateApiKey(editingKey.id, data)
@@ -298,6 +315,32 @@ export default function ProvidersPage() {
     } catch (err: any) {
       if (err?.errorFields) return // validation error
       message.error(err?.message || t('providers.saveKeyFail'))
+    }
+  }
+
+  const handleTestKey = async (key: ProviderApiKey) => {
+    setTestingKey(key.id)
+    try {
+      const res = await providerApi.testApiKey(key.providerId, key.id)
+      const r = res.data
+      if (r.ok) message.success(t('providers.testOk', { ms: r.latencyMs }))
+      else if (r.inconclusive) message.info(t('providers.testInconclusive', { status: r.httpStatus }))
+      else message.error(t('providers.testFail', { class: errorLabel(r.errorClass), status: r.httpStatus || '-' }))
+      await Promise.all([loadApiKeys(), loadProviders()])
+    } catch (err: any) {
+      message.error(err?.message || t('providers.testError'))
+    } finally {
+      setTestingKey(null)
+    }
+  }
+
+  const handleToggleKey = async (key: ProviderApiKey, enabled: boolean) => {
+    try {
+      await providerApi.updateApiKey(key.id, { enabled })
+      await loadApiKeys()
+    } catch (err: any) {
+      message.error(err?.message || t('providers.saveKeyFail'))
+      await loadApiKeys()
     }
   }
 
@@ -425,24 +468,48 @@ export default function ProvidersPage() {
     return String(num)
   }
 
-  const getStatusType = (status: string) => {
-    const types: Record<string, string> = {
-      active: 'success',
-      rate_limited: 'warning',
-      error: 'error',
-      disabled: 'default',
-    }
-    return types[status] || 'default'
+  const STATE_COLOR: Record<KeyState, string> = {
+    ready: 'success',
+    cooldown: 'warning',
+    invalid: 'error',
+    quota_exhausted: 'orange',
+    rate_limited: 'gold',
+    disabled: 'default',
   }
 
-  const statusLabel = (status: string): string => {
-    const keys: Record<string, string> = {
-      active: 'providers.statusActive',
-      rate_limited: 'providers.statusRateLimited',
-      error: 'providers.statusError',
-      disabled: 'providers.statusDisabled',
-    }
-    return keys[status] ? t(keys[status]) : status
+  const STATE_LABEL: Record<KeyState, string> = {
+    ready: 'providers.stateReady',
+    cooldown: 'providers.stateCooldown',
+    invalid: 'providers.stateInvalid',
+    quota_exhausted: 'providers.stateQuota',
+    rate_limited: 'providers.stateRateLimited',
+    disabled: 'providers.stateDisabled',
+  }
+
+  const ERROR_LABEL: Record<string, string> = {
+    rate_limited: 'providers.errRateLimited',
+    server_error: 'providers.errServer',
+    timeout: 'providers.errTimeout',
+    network: 'providers.errNetwork',
+    auth: 'providers.errAuth',
+    other: 'providers.errOther',
+  }
+
+  const errorLabel = (cls: string): string => (ERROR_LABEL[cls] ? t(ERROR_LABEL[cls]) : cls || '—')
+
+  const timeLeft = (until: string | null | undefined): string => {
+    if (!until) return ''
+    const sec = Math.max(0, Math.round((new Date(until).getTime() - Date.now()) / 1000))
+    if (sec >= 3600) return `${Math.round(sec / 3600)}h`
+    if (sec >= 60) return `${Math.round(sec / 60)}m`
+    return `${sec}s`
+  }
+
+  const HEALTH_COLOR: Record<string, string> = { up: 'success', down: 'error', unknown: 'default' }
+  const HEALTH_LABEL: Record<string, string> = {
+    up: 'providers.healthUp',
+    down: 'providers.healthDown',
+    unknown: 'providers.healthUnknown',
   }
 
   const filteredKeys = selectedProvider
@@ -547,6 +614,25 @@ export default function ProvidersPage() {
                 />
               </div>
 
+              <div className="provider-health" data-testid={`provider-health-${provider.type}`}>
+                <Tooltip
+                  title={
+                    provider.healthCheckedAt
+                      ? t('providers.healthCheckedAt', { time: new Date(provider.healthCheckedAt).toLocaleString() })
+                      : t('providers.healthNeverChecked')
+                  }
+                >
+                  <Tag color={HEALTH_COLOR[provider.healthStatus || 'unknown']}>
+                    {t(HEALTH_LABEL[provider.healthStatus || 'unknown'])}
+                    {provider.healthStatus === 'down' && provider.healthError ? ` · ${errorLabel(provider.healthError)}` : ''}
+                  </Tag>
+                </Tooltip>
+                {provider.circuitOpenUntil && (
+                  <Tag color="volcano">{t('providers.circuitOpen', { time: timeLeft(provider.circuitOpenUntil) })}</Tag>
+                )}
+                {provider.healthProbe && <Tag color="blue">{t('providers.probeOn')}</Tag>}
+              </div>
+
               <div className="provider-stats">
                 <div className="stat">
                   <span className="stat-value">{provider.activeKeyCount}</span>
@@ -611,63 +697,112 @@ export default function ProvidersPage() {
           loading={keysLoading}
           dataSource={filteredKeys}
           pagination={{ pageSize: 10 }}
+          scroll={{ x: 1180 }}
           columns={[
             { title: t('providers.colName'), dataIndex: 'keyName', width: 120 },
             {
               title: t('providers.colProvider'),
-              width: 100,
+              width: 110,
               render: (_, row) => (
                 <span className={`provider-badge ${row.providerType}`}>{row.providerName}</span>
               ),
             },
             {
               title: t('providers.colKey'),
-              width: 140,
+              width: 120,
               render: (_, row) => <code className="key-display">{row.keyPrefix}</code>,
             },
             {
-              title: t('providers.colStatus'),
-              dataIndex: 'status',
-              width: 100,
-              render: (status: string) => <Tag color={getStatusType(status)}>{statusLabel(status)}</Tag>,
-            },
-            { title: t('providers.colWeight'), dataIndex: 'weight', width: 80, align: 'center' },
-            {
-              title: t('providers.colUsage'),
-              width: 120,
+              title: t('providers.colState'),
+              width: 150,
               render: (_, row) => (
-                <div className="usage-info">
-                  <span>{t('providers.reqs', { value: formatNumber(row.totalRequests) })}</span>
-                  <span className="usage-tokens">{t('providers.tokensCount', { value: formatNumber(row.totalTokens) })}</span>
+                <div className="key-state" data-testid={`key-state-${row.id}`}>
+                  <Tag color={STATE_COLOR[row.state] || 'default'}>{t(STATE_LABEL[row.state] || 'providers.stateReady')}</Tag>
+                  {row.state === 'cooldown' && row.cooldownUntil && (
+                    <span className="muted">{t('providers.cooldownLeft', { time: timeLeft(row.cooldownUntil) })}</span>
+                  )}
                 </div>
               ),
             },
             {
-              title: t('providers.colErrors'),
-              dataIndex: 'consecutiveErrors',
+              title: t('providers.colPriority'),
+              dataIndex: 'priority',
               width: 80,
               align: 'center',
-              render: (errors: number) => (
-                <Tag color={errors > 0 ? 'error' : 'default'}>{errors}</Tag>
+              render: (v: number) => <Tooltip title={t('providers.priorityHint')}>{v ?? 0}</Tooltip>,
+            },
+            { title: t('providers.colWeight'), dataIndex: 'weight', width: 80, align: 'center' },
+            {
+              title: t('providers.colUsage'),
+              width: 190,
+              render: (_, row) => (
+                <div className="usage-info">
+                  <span>{t('providers.reqs', { value: formatNumber(row.totalRequests) })}</span>
+                  <span className="usage-tokens">{t('providers.tokensCount', { value: formatNumber(row.totalTokens) })}</span>
+                  {row.dailyQuota ? (
+                    <Tooltip title={t('providers.quotaToday', { used: formatNumber(row.usedQuotaToday), quota: formatNumber(row.dailyQuota) })}>
+                      <Progress
+                        size="small"
+                        percent={Math.min(100, Math.round((row.usedQuotaToday / row.dailyQuota) * 100))}
+                        status={row.usedQuotaToday >= row.dailyQuota ? 'exception' : 'normal'}
+                      />
+                    </Tooltip>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              title: t('providers.colHealth'),
+              width: 180,
+              render: (_, row) => (
+                <div className="usage-info">
+                  <span>
+                    {row.successRate === null || row.successRate === undefined
+                      ? t('providers.noSamples')
+                      : t('providers.successRate', { pct: Math.round(row.successRate * 100), n: row.recentSamples })}
+                  </span>
+                  <span className="usage-tokens">
+                    {row.lastErrorClass
+                      ? t('providers.lastError', { class: errorLabel(row.lastErrorClass) })
+                      : t('providers.noError')}
+                  </span>
+                </div>
               ),
             },
             {
               title: t('providers.colActions'),
-              width: 180,
+              width: 250,
               fixed: 'right',
               render: (_, row) => (
                 <Space size="small">
-                  {row.status !== 'active' && (
+                  <Switch
+                    size="small"
+                    checked={row.enabled}
+                    onChange={(v) => handleToggleKey(row, v)}
+                    aria-label={t('providers.enabled')}
+                    data-testid={`key-enabled-${row.id}`}
+                  />
+                  <Button
+                    size="small"
+                    icon={<ExperimentOutlined />}
+                    loading={testingKey === row.id}
+                    onClick={() => handleTestKey(row)}
+                    data-testid={`key-test-${row.id}`}
+                  >
+                    {t('providers.test')}
+                  </Button>
+                  {(row.state === 'invalid' || row.state === 'cooldown') && (
                     <Button size="small" type="primary" onClick={() => handleResetKey(row)}>
                       {t('providers.reset')}
                     </Button>
                   )}
-                  <Button size="small" icon={<EditOutlined />} onClick={() => handleEditKey(row)} />
+                  <Button size="small" icon={<EditOutlined />} onClick={() => handleEditKey(row)} aria-label={t('providers.edit')} />
                   <Button
                     size="small"
                     danger
                     icon={<DeleteOutlined />}
                     onClick={() => handleDeleteKey(row)}
+                    aria-label={t('providers.delete')}
                   />
                 </Space>
               ),
@@ -675,6 +810,8 @@ export default function ProvidersPage() {
           ]}
         />
       </div>
+
+      <ModelMappings providers={providers} />
 
       {/* Add/Edit Key Modal */}
       <Modal
@@ -717,19 +854,28 @@ export default function ProvidersPage() {
           </Form.Item>
           <Row gutter={20}>
             <Col span={12}>
-              <Form.Item name="weight" label={t('providers.colWeight')} initialValue={100}>
-                <InputNumber min={1} max={1000} style={{ width: '100%' }} />
+              <Form.Item name="priority" label={t('providers.colPriority')} extra={t('providers.priorityHint')}>
+                <InputNumber min={0} max={1000} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="rateLimitPerMinute" label={t('providers.rateLimit')}>
-                <InputNumber min={1} max={10000} style={{ width: '100%' }} placeholder={t('providers.default')} />
+              <Form.Item name="weight" label={t('providers.colWeight')} initialValue={100} extra={t('providers.weightHint')}>
+                <InputNumber min={0} max={10000} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="dailyQuota" label={t('providers.dailyQuota')}>
-            <InputNumber min={0} step={100000} style={{ width: '100%' }} placeholder={t('providers.unlimited')} />
-          </Form.Item>
+          <Row gutter={20}>
+            <Col span={12}>
+              <Form.Item name="rateLimitPerMinute" label={t('providers.rateLimit')} extra={t('providers.rateLimitHint')}>
+                <InputNumber min={0} max={100000} style={{ width: '100%' }} placeholder={t('providers.unlimited')} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="dailyQuota" label={t('providers.dailyQuota')} extra={t('providers.quotaHint')}>
+                <InputNumber min={0} step={100000} style={{ width: '100%' }} placeholder={t('providers.unlimited')} />
+              </Form.Item>
+            </Col>
+          </Row>
           <Form.Item name="enabled" label={t('providers.enabled')} valuePropName="checked" initialValue={true}>
             <Switch />
           </Form.Item>
@@ -777,6 +923,9 @@ export default function ProvidersPage() {
           </Row>
           <Form.Item name="description" label={t('providers.description')}>
             <Input.TextArea rows={2} />
+          </Form.Item>
+          <Form.Item name="healthProbe" label={t('providers.healthProbe')} valuePropName="checked" extra={t('providers.healthProbeHint')}>
+            <Switch data-testid="health-probe-switch" />
           </Form.Item>
         </Form>
       </Modal>

@@ -31,6 +31,8 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | Top-up → Delivery | **Done (manual)** | Fallback when no payment provider is enabled |
 | Online payment (balance top-up + SKU) | **Code done; not live-verified** | Stripe, Epay, Alipay, WeChat Native, USDT-TRC20 — see below and [PAYMENTS.md](PAYMENTS.md) |
 | Gateway protocols | **Code + mock-verified; no real upstream run** | chat / messages / responses with true SSE streaming and cross-protocol conversion — see [Gateway streaming & protocol matrix](#gateway-streaming--protocol-matrix). embeddings / images / WAND are buffered pass-through (unchanged) |
+| Rate limits (RPM / TPM / concurrency) + prepaid balance hold | **Code + mock-verified; single-process, in-memory** | See [Rate limits & prepaid holds](#rate-limits--prepaid-holds) and [LIMITS_AND_BILLING.md](LIMITS_AND_BILLING.md) |
+| Channels: key pool, cooldown / circuit breaker, health check, model mapping, upstream keys encrypted | **Code + mock-verified; single-process, in-memory pool state** | See [Channels](#channels-key-pool-health-model-mapping-key-encryption) and [CHANNELS.md](CHANNELS.md) |
 | Playwright page E2E | **Done** | Console UI smoke |
 | Real upstream LLM call | **Ops-dependent** | Needs Provider keys + balance; **never exercised against a real vendor** (only [MOCK_UPSTREAM.md](MOCK_UPSTREAM.md)) |
 | Marketplace auto-delivery | **Not shipped** | Roadmap |
@@ -76,10 +78,59 @@ Known gaps / not done:
 
 * Responses-API built-in tools (`web_search`, `file_search`, `previous_response_id`, reasoning items), audio, `n>1`, `response_format`, Anthropic `thinking` blocks and prompt-cache `cache_control` are **not converted** across protocols (dropped); same-protocol pass-through is unaffected.
 * Anthropic `message_start.usage.input_tokens` is `0` when the upstream is OpenAI-style (real input tokens are only known at the end and are sent in `message_delta.usage`).
-* Billing: if the balance is lower than the final streamed cost, `ChargeUsage` rejects the charge and the tokens are not billed (logged as `billing_failed`); pre-existing behaviour, now more exposed for long streams.
-* Provider key pools / key rotation (separate task); one key is resolved per provider.
+* Billing of the three LLM endpoints is now prepaid-hold based (see [Rate limits & prepaid holds](#rate-limits--prepaid-holds)); the old "long stream finishes, then `billing_failed`" case is closed for them. embeddings / completions / images / WAND are still post-paid via `ChargeUsage` and can still fail to bill when the balance runs out.
+* Provider key pools / key rotation: shipped, see [Channels](#channels-key-pool-health-model-mapping-key-encryption).
 * `cmd/apiserver` still uses `khttp.Timeout(120s)`, so streams through that entry point are capped at 120 s; `cmd/gateway` (the Docker image) is fixed.
 * CORS allow-list (`pkg/middleware`) does not list `x-api-key` / `anthropic-version` (browser-direct use of the Anthropic format).
+
+## Channels (key pool, health, model mapping, key encryption)
+
+Verified **only** with Go tests (real handlers + sqlite + the in-repo mock upstream, `go test -race`) and a mocked-API Playwright spec. No real vendor, no MySQL, no multi-instance deployment was involved. Design and env vars: [CHANNELS.md](CHANNELS.md).
+
+| Capability | Status | Verified how |
+|---|---|---|
+| Key pool selection: priority tiers + weighted random, skips cooling / invalid / disabled / over-RPM / over-daily-quota keys; no pool keys → falls back to `provider.api_key` | **Mock-verified** | weighted distribution, tier order, RPM window, quota cutoff, fallback |
+| Per-key cooldown + per-provider circuit breaker (429 + `Retry-After`/backoff, 5xx/timeout escalation, 401/403 → `invalid` after 3, success resets) | **Mock-verified** | mock-429 / mock-500 / mock-401 per credential, injectable clock for recovery |
+| Failover: next key of the same provider, then next provider, only before the first byte; 400/404/422 never retried | **Mock-verified** | stream + non-stream |
+| Served key recorded per request (`provider_key_id`, id only); usage/tokens counted on the key actually used (stream + non-stream) | **Mock-verified** | request log + key counters |
+| Active health check loop (`AI_PANEL_HEALTH_INTERVAL`, opt-in per provider, `GET /models`, off in demo/tests) + manual key test endpoint | **Mock-verified** | probe against mock; the background ticker itself only exercised via `CheckAll`, never observed running for minutes |
+| Model mapping (exact + trailing wildcard, provider restriction, group visibility), all 3 protocols, public name echoed incl. stream events, billing on the public model | **Mock-verified** | 3 protocols x stream/non-stream; unmapped unchanged; `/v1/models` filtering |
+| Upstream keys encrypted at rest (`enc:v1:`, shared `pkg/secretbox`, startup migration) | **Unit/Go-tested** | round trip, idempotent migration, masked admin API, no secret in any client error; ⚠️ plaintext + WARN when neither `AI_PANEL_SECRET_KEY` nor `JWT_SECRET` is set; no rotation tool |
+| Console: key state / cooldown / last error / usage / test / enable, provider health badge, model-mappings table | **Mock-API Playwright-verified** | dark theme screenshot only; light theme **not eyeballed**; not run against the real backend |
+
+Known gaps / not done:
+
+* Pool state is in memory per process (Redis store is only an interface seam); not verified with multiple gateway instances.
+* Admin auth was **added** to the previously open provider / key mutation and key-list endpoints (behaviour change).
+* Pool rows with `rate_limit_per_minute = 60` (old seed) are now enforced; new keys default to 0 = unlimited.
+* Group visibility uses the user role (no user-group entity); `connect/meta` model listing is not mapping-aware.
+* Timeouts / connection errors go straight to the next provider; max 3 keys tried per provider.
+* No secret-key rotation tool; losing / changing the key makes stored upstream keys unusable.
+
+## Rate limits & prepaid holds
+
+Verified **only** with Go tests (real handlers + sqlite + the in-repo mock upstream, `go test -race`) and a mocked-API Playwright spec. No real vendor, no MySQL, no multi-instance deployment was involved. Semantics and env vars: [LIMITS_AND_BILLING.md](LIMITS_AND_BILLING.md).
+
+| Capability | Status | Verified how |
+|---|---|---|
+| Per-key RPM / TPM / max-concurrency, per-user aggregate limits, env defaults (`AI_PANEL_DEFAULT_*`, `AI_PANEL_USER_*`), enforced right after API-key auth on `/v1/chat/completions`, `/v1/messages`, `/v1/responses` (and RPM/concurrency on the buffered proxy endpoints) | **Mock-verified** | 429 with `Retry-After` + `x-ratelimit-*`, OpenAI error shape (chat/responses) and Anthropic error shape (messages); upstream never called on 429 |
+| Concurrency slot freed on every exit path | **Mock-verified** | parallel streams at the cap, client disconnect mid-stream, handler panic, upstream failure |
+| TPM: pre-check with `estimated prompt (bytes/4) + max_tokens`, reconciled with actual usage at settlement | **Mock-verified** | refund after a short answer; in-flight reservation blocks a parallel request |
+| Prepaid hold (`t_balance_hold`): worst-case cost reserved before the upstream call, settled to the actual charge in one transaction, 402 `insufficient_quota` when the available balance is short | **Mock-verified** | success (stream + non-stream, 3 protocols), failover (hold survives, settled once), all-fail (released), client abort (consumed tokens settled), overage capped at the balance and ledgered, idempotent settle/release |
+| N parallel requests cannot overdraw a balance | **Mock-verified** (sqlite) | 12 parallel streams vs. a balance for exactly 3 holds; billing-level race tests incl. a multi-connection file DB |
+| Orphaned holds freed by a janitor (default 10 min) | **Unit-tested** | never observed after a real crash/restart |
+| Counters on `GET /api/v1/admin/system/stats` | **Done** | in-memory, reset on restart |
+| Console: per-key limits (create + edit), live usage, "available (held)" balance | **Mock-API Playwright-verified** | dark + light; not run against the real backend |
+
+Known limits (be honest with operators):
+
+* The limiter is **in-memory and per process**: with N gateway replicas each enforces its own counters (effective limit ≈ N× the configured one), and counters reset on restart. A Redis backend fits the `ratelimit.Limiter` interface but **does not exist yet**.
+* Holds live in the database, so they *are* shared across replicas. Concurrency-safety of the hold transaction relies on the account row lock on MySQL (`SELECT … FOR UPDATE`, **not run against MySQL here**) and on a per-user in-process mutex plus busy-retry on SQLite.
+* A hold is sized from a **byte-length token estimate** (bytes/3 prompt) and `max_tokens` (default 4096 when omitted, clamped to the model's max output). A request that really produces more than it held is charged only up to the available balance; the uncollected part is recorded as an `overage` ledger entry — the user's balance never goes negative, but the operator absorbs that loss.
+* Users with a small balance cannot call a model with a large `max_tokens` (the hold would not fit) until they lower `max_tokens` or top up.
+* The janitor spares holds of requests still running in the *same* process; a request that outlives the janitor age on another replica gets its hold expired early and is then settled against whatever balance is left.
+* No ledger / usage-log row is written for rate-limited or 402-rejected requests (by design); they are visible only in structured log lines (`rate_limited`, `billing_hold_rejected`, `billing_overage`, `billing_hold_expired`) and in the in-memory counters.
+* API-key `expiresAt` and `allowedModels` are still **not enforced** by the gateway (pre-existing, outside this change).
 
 ## Online payment status (per provider)
 

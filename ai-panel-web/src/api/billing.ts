@@ -2,6 +2,10 @@ import { get } from './request'
 
 export interface BillingMe {
   balance: number
+  /** Funds reserved by in-flight requests (prepaid holds). */
+  held?: number
+  /** balance - held: what a new request can actually use. */
+  availableBalance?: number
   totalGranted: number
   totalSpent: number
   currency: string
@@ -55,7 +59,8 @@ export const billingApi = {
     get<UsageDaily>('/billing/usage/daily', { params }),
   me: (params?: { startDate?: string; endDate?: string }) =>
     get<BillingMe>('/billing/me', { params }),
-  balance: () => get<{ balance: number; totalGranted: number; totalSpent: number; currency: string }>('/billing/balance'),
+  balance: () =>
+    get<{ balance: number; held?: number; availableBalance?: number; totalGranted: number; totalSpent: number; currency: string }>('/billing/balance'),
   records: (params?: { page?: number; size?: number; userId?: number }) =>
     get<{ pageNum: number; pageSize: number; total: number; list: BillingRecord[] }>('/billing/records', { params }),
   summary: (params?: { startDate?: string; endDate?: string; userId?: number }) =>

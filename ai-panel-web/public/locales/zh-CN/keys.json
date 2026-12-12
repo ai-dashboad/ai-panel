@@ -53,5 +53,19 @@
   "downloadConfig": "下载 / 复制客户端配置",
   "clientConfig": "客户端配置",
   "regenTooltip": "重新生成并自动复制",
-  "deleteTooltip": "删除"
+  "deleteTooltip": "删除",
+  "editTooltip": "编辑名称与限额",
+  "modalEdit": "编辑 API Key",
+  "modalEditOk": "保存",
+  "updated": "Key 已更新",
+  "limitsTitle": "请求限额",
+  "limitsHint": "留空则使用网关默认值。仅作用于此 Key；账号级总限额仍会叠加生效。",
+  "rpm": "每分钟请求数",
+  "tpm": "每分钟 Token 数",
+  "concurrency": "最大并发请求数",
+  "limitDefault": "默认",
+  "limitUnlimited": "不限",
+  "liveInFlight": "进行中",
+  "liveUsageHint": "该网关进程最近 60 秒的实时用量；网关重启后清零。",
+  "limitsLabel": "限额"
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
 )
@@ -16,20 +17,20 @@ import (
 type PromptService struct{ DB *gorm.DB }
 
 func (s *PromptService) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/prompts", s.list)
-	mux.HandleFunc("POST /api/v1/prompts", s.create)
-	mux.HandleFunc("GET /api/v1/prompts/{id}", s.get)
-	mux.HandleFunc("PUT /api/v1/prompts/{id}", s.update)
-	mux.HandleFunc("DELETE /api/v1/prompts/{id}", s.delete)
-	mux.HandleFunc("POST /api/v1/prompts/{id}/toggle", s.toggle)
+	mux.HandleFunc("GET /api/v1/prompts", mw.UserOnly(s.list))
+	mux.HandleFunc("POST /api/v1/prompts", mw.AdminOnly(s.DB, s.create))
+	mux.HandleFunc("GET /api/v1/prompts/{id}", mw.UserOnly(s.get))
+	mux.HandleFunc("PUT /api/v1/prompts/{id}", mw.AdminOnly(s.DB, s.update))
+	mux.HandleFunc("DELETE /api/v1/prompts/{id}", mw.AdminOnly(s.DB, s.delete))
+	mux.HandleFunc("POST /api/v1/prompts/{id}/toggle", mw.AdminOnly(s.DB, s.toggle))
 }
 
 type promptReq struct {
-	Name       string          `json:"name"`
-	Body       string          `json:"body"`
-	Variables  json.RawMessage `json:"variables"`
-	ToolScope  string          `json:"toolScope"`
-	Enabled    *bool           `json:"enabled"`
+	Name      string          `json:"name"`
+	Body      string          `json:"body"`
+	Variables json.RawMessage `json:"variables"`
+	ToolScope string          `json:"toolScope"`
+	Enabled   *bool           `json:"enabled"`
 }
 
 func (s *PromptService) list(w http.ResponseWriter, r *http.Request) {

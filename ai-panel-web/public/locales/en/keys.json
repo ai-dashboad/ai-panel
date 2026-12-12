@@ -53,5 +53,19 @@
   "downloadConfig": "Download / copy client config",
   "clientConfig": "Client config",
   "regenTooltip": "Regenerate and auto-copy",
-  "deleteTooltip": "Delete"
+  "deleteTooltip": "Delete",
+  "editTooltip": "Edit name & limits",
+  "modalEdit": "Edit API Key",
+  "modalEditOk": "Save",
+  "updated": "Key updated",
+  "limitsTitle": "Request limits",
+  "limitsHint": "Leave empty to use the gateway default. These limits apply to this key only; the account-wide limit still applies on top.",
+  "rpm": "Requests / min",
+  "tpm": "Tokens / min",
+  "concurrency": "Max concurrent requests",
+  "limitDefault": "default",
+  "limitUnlimited": "unlimited",
+  "liveInFlight": "in flight",
+  "liveUsageHint": "Live usage over the last 60 s on this gateway process; resets when the gateway restarts.",
+  "limitsLabel": "Limits"
 }

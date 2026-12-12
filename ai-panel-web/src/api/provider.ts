@@ -2,6 +2,7 @@ import { get, post, put, del } from './request'
 import type {
   Provider,
   ProviderApiKey,
+  KeyTestResult,
   CreateProviderRequest,
   CreateProviderApiKeyRequest,
   ProviderStatus
@@ -53,6 +54,10 @@ export const providerApi = {
   deleteApiKey: (id: number) => del(`/providers/keys/${id}`),
 
   resetApiKeyStatus: (id: number) => post(`/providers/keys/${id}/reset`),
+
+  /** Cheap non-billing probe (GET /models) with the stored key; applies the result to the pool state. */
+  testApiKey: (providerId: number, keyId: number) =>
+    post<KeyTestResult>(`/admin/providers/${providerId}/keys/${keyId}/test`),
 
   // Status and operations
   getProvidersStatus: () => get<ProviderStatus>('/providers/status'),

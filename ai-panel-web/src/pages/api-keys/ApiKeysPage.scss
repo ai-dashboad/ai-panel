@@ -171,6 +171,11 @@
     color: var(--dc-text-muted);
   }
 
+  .meta.limits {
+    font-variant-numeric: tabular-nums;
+    color: var(--dc-text-normal, var(--dc-text-muted));
+  }
+
   .key-actions {
     display: flex;
     gap: 6px;
