@@ -30,6 +30,7 @@ import { useUserStore, type UiTheme } from '@/stores/user'
 import { billingApi } from '@/api/billing'
 import { useI18n } from '@/i18n/useI18n'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
+import { useResolvedTheme } from '@/theme/useResolvedTheme'
 import './MainLayout.scss'
 
 const { Content } = Layout
@@ -92,6 +93,7 @@ export default function MainLayout() {
   const logout = useUserStore((s) => s.logout)
   const fetchUserInfo = useUserStore((s) => s.fetchUserInfo)
   const theme = useUserStore((s) => s.theme)
+  const resolvedMode = useResolvedTheme()
   const setTheme = useUserStore((s) => s.setTheme)
   const language = useUserStore((s) => s.language)
   const { t, setLanguage } = useI18n(['layout', 'nav', 'common', 'settings'])
@@ -189,7 +191,7 @@ export default function MainLayout() {
         </div>
         <Menu
           className="dc-menu"
-          theme="dark"
+          theme={resolvedMode}
           mode="inline"
           inlineCollapsed={collapsed}
           selectedKeys={[selectedKey]}
