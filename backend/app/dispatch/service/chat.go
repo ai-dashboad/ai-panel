@@ -1,33 +1,62 @@
 package service
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
+	"net"
 	"net/http"
 	"os"
 	"strings"
 	"time"
 
-	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
-	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type ChatService struct {
 	DB   *gorm.DB
 	HTTP *http.Client
+	// Timeouts bound upstream calls (zero fields use defaults). Streams have no total timeout.
+	Timeouts Timeouts
 }
 
 func NewChatService(db *gorm.DB) *ChatService {
-	return &ChatService{DB: db, HTTP: &http.Client{Timeout: 120 * time.Second}}
+	return &ChatService{DB: db, HTTP: &http.Client{Transport: newUpstreamTransport()}}
+}
+
+// newUpstreamTransport has no overall timeout (streams may run for minutes);
+// dial/TLS are bounded here, header/idle/total limits are enforced per attempt.
+func newUpstreamTransport() *http.Transport {
+	return &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		TLSHandshakeTimeout:   10 * time.Second,
+		MaxIdleConns:          200,
+		MaxIdleConnsPerHost:   32,
+		IdleConnTimeout:       90 * time.Second,
+		ExpectContinueTimeout: time.Second,
+		DisableCompression:    true, // keep SSE un-buffered by gzip
+		ForceAttemptHTTP2:     true,
+	}
+}
+
+func (s *ChatService) timeouts() Timeouts { return s.Timeouts.withDefaults() }
+
+// LongRunning reports whether the request path may legitimately stream for a long time,
+// so a global request deadline must not be applied to it.
+func LongRunning(path string) bool {
+	switch path {
+	case "/v1/chat/completions", "/api/v1/chat/completions",
+		"/v1/messages", "/api/v1/messages",
+		"/v1/responses", "/api/v1/responses",
+		"/v1/completions", "/api/v1/completions":
+		return true
+	}
+	return false
 }
 
 func (s *ChatService) RegisterRoutes(mux *http.ServeMux) {
@@ -39,283 +68,59 @@ func (s *ChatService) RegisterRoutes(mux *http.ServeMux) {
 	s.registerExtraRoutes(mux)
 }
 
-type chatReq struct {
-	Model  string `json:"model"`
-	Stream bool   `json:"stream"`
-}
-
-func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) {
-	body, _ := io.ReadAll(r.Body)
-	var req chatReq
-	if err := json.Unmarshal(body, &req); err != nil || req.Model == "" {
-		response.WriteFail(w, 200, bizerr.ParamError, "model required")
-		return
-	}
-
-	userID, keyID, ok := s.authAPIKey(w, r)
-	if !ok {
-		return
-	}
-	if err := billing.EnsureBalance(s.DB, userID); err != nil {
-		if be, ok := err.(*bizerr.BizError); ok {
-			response.WriteFail(w, 200, be.Code, be.Message)
-		} else {
-			response.WriteFail(w, 200, bizerr.InsufficientQuota, err.Error())
-		}
-		return
-	}
-
-	var model data.Model
-	if err := s.DB.Where("model_id = ? AND deleted = ? AND enabled = ?", req.Model, false, true).First(&model).Error; err != nil {
-		response.WriteFail(w, 200, bizerr.ModelNotFound, "Model not found: "+req.Model)
-		return
-	}
-	candidates, mode := routing.ResolveProviderCandidates(s.DB, model)
-	if len(candidates) == 0 {
-		response.WriteFail(w, 200, bizerr.ModelUnavailable, "Provider unavailable")
-		return
-	}
-
-	requestID := uuid.NewString()
-	started := time.Now()
-	statusCode := 200
-	inTok, outTok := int64(0), int64(0)
-	success := false
-	usedProvider := candidates[0]
-	errMsg := ""
-
-	defer func() {
-		_ = s.DB.Create(&data.RequestLog{
-			RequestID: requestID, UserID: userID, APIKeyID: keyID, ModelID: req.Model,
-			ProviderCode: usedProvider.ProviderCode, Mode: mode, StatusCode: statusCode,
-			Success: success, LatencyMs: time.Since(started).Milliseconds(),
-			InputTokens: inTok, OutputTokens: outTok, ErrorMessage: truncate(errMsg, 500),
-			CreatedAt: time.Now(),
-		}).Error
-	}()
-
-	// Optional local-only demo when AI_PANEL_DEMO_CHAT=1. Production must have upstream keys.
-	if !anyUpstreamKey(s.DB, candidates) {
-		if !demoChatEnabled() {
-			statusCode = 503
-			errMsg = "No upstream key available"
-			response.WriteFail(w, 200, bizerr.ModelUnavailable, "No upstream key available — configure Providers API keys")
-			return
-		}
-		usedProvider = candidates[0]
-		inTok, outTok = 12, 24
-		cost := billing.EstimateCost(model, inTok, outTok)
-		if cost <= 0 {
-			cost = 0.0001
-		}
-		if err := billing.ChargeUsage(s.DB, userID, keyID, req.Model, usedProvider.ProviderCode, inTok, outTok, cost, requestID); err != nil {
-			response.WriteFail(w, 200, bizerr.InsufficientQuota, err.Error())
-			return
-		}
-		success = true
-		resp := map[string]interface{}{
-			"id": "chatcmpl-" + requestID[:8], "object": "chat.completion",
-			"created": time.Now().Unix(), "model": req.Model,
-			"choices": []map[string]interface{}{{
-				"index": 0,
-				"message": map[string]interface{}{
-					"role": "assistant",
-					"content": fmt.Sprintf("[ai-panel] mode=%s routed %s via %s (demo; charged $%.6f).", mode, req.Model, usedProvider.ProviderCode, cost),
-				},
-				"finish_reason": "stop",
-			}},
-			"usage": map[string]interface{}{"prompt_tokens": inTok, "completion_tokens": outTok, "total_tokens": inTok + outTok},
-		}
-		response.WriteOK(w, resp)
-		return
-	}
-
-	var lastErr error
-	for _, provider := range candidates {
-		upstreamKey := resolveUpstreamKey(s.DB, provider)
-		if upstreamKey == "" {
-			continue
-		}
-		usedProvider = provider
-		outBody, code, ct, err := s.forwardChat(r, provider, upstreamKey, body, req.Model)
-		if err != nil {
-			lastErr = err
-			errMsg = err.Error()
-			statusCode = 503
-			continue
-		}
-		statusCode = code
-		if code >= 300 {
-			lastErr = fmt.Errorf("upstream %s status %d: %s", provider.ProviderCode, code, truncate(string(outBody), 200))
-			errMsg = lastErr.Error()
-			continue
-		}
-		inTok, outTok = parseUsage(outBody)
-		cacheR, cacheW := parseCacheUsage(outBody)
-		cost := billing.EstimateCostDetailed(model, inTok, outTok, cacheR, cacheW, time.Now())
-		if cost <= 0 && (inTok+outTok) > 0 {
-			cost = 0.000001
-		}
-		_ = billing.ChargeUsage(s.DB, userID, keyID, req.Model, provider.ProviderCode, inTok, outTok, cost, requestID)
-		bumpProviderKeyUsage(s.DB, provider.ID, inTok+outTok)
-		success = true
-		if ct == "" {
-			ct = "application/json"
-		}
-		w.Header().Set("Content-Type", ct)
-		w.WriteHeader(code)
-		_, _ = w.Write(outBody)
-		return
-	}
-
-	statusCode = 503
-	if lastErr != nil {
-		response.WriteFail(w, 200, bizerr.ServiceUnavailable, lastErr.Error())
-		return
-	}
-	response.WriteFail(w, 200, bizerr.ModelUnavailable, "No upstream key available")
-}
-
+func (s *ChatService) chat(w http.ResponseWriter, r *http.Request) { s.serveLLM(w, r, protoChat) }
 func (s *ChatService) responses(w http.ResponseWriter, r *http.Request) {
-	body, _ := io.ReadAll(r.Body)
-	var raw map[string]interface{}
-	_ = json.Unmarshal(body, &raw)
-	modelID, _ := raw["model"].(string)
-	if modelID == "" {
-		response.WriteFail(w, 200, bizerr.ParamError, "model required")
-		return
-	}
-	userID, keyID, ok := s.authAPIKey(w, r)
-	if !ok {
-		return
-	}
-	var model data.Model
-	if err := s.DB.Where("model_id = ? AND deleted = ? AND enabled = ?", modelID, false, true).First(&model).Error; err != nil {
-		response.WriteFail(w, 200, bizerr.ModelNotFound, "Model not found")
-		return
-	}
-	candidates, mode := routing.ResolveProviderCandidates(s.DB, model)
-	requestID := uuid.NewString()
-	started := time.Now()
-	statusCode := 200
-	success := false
-	used := data.Provider{ProviderCode: model.ProviderCode}
-	defer func() {
-		_ = s.DB.Create(&data.RequestLog{
-			RequestID: requestID, UserID: userID, APIKeyID: keyID, ModelID: modelID,
-			ProviderCode: used.ProviderCode, Mode: mode, StatusCode: statusCode, Success: success,
-			LatencyMs: time.Since(started).Milliseconds(), CreatedAt: time.Now(),
-		}).Error
-	}()
-	for _, p := range candidates {
-		if p.Protocol != "responses" && p.ProviderCode != "openai" && p.ProviderCode != "azure" {
-			continue
-		}
-		key := resolveUpstreamKey(s.DB, p)
-		if key == "" {
-			continue
-		}
-		used = p
-		url := strings.TrimRight(p.BaseURL, "/") + "/responses"
-		ureq, _ := http.NewRequestWithContext(r.Context(), http.MethodPost, url, bytes.NewReader(body))
-		ureq.Header.Set("Content-Type", "application/json")
-		ureq.Header.Set("Authorization", "Bearer "+key)
-		uresp, err := s.HTTP.Do(ureq)
-		if err != nil {
-			statusCode = 503
-			continue
-		}
-		out, _ := io.ReadAll(uresp.Body)
-		uresp.Body.Close()
-		statusCode = uresp.StatusCode
-		if uresp.StatusCode >= 300 {
-			continue
-		}
-		success = true
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(uresp.StatusCode)
-		_, _ = w.Write(out)
-		return
-	}
-	response.WriteFail(w, 200, bizerr.ModelUnavailable, "No responses-capable upstream")
+	s.serveLLM(w, r, protoResponses)
 }
 
-func (s *ChatService) forwardChat(r *http.Request, provider data.Provider, upstreamKey string, body []byte, modelID string) ([]byte, int, string, error) {
-	proto := provider.Protocol
-	if proto == "" {
-		if provider.ProviderCode == "anthropic" {
-			proto = "anthropic"
-		} else {
-			proto = "openai"
-		}
+// writeDemoChat is the opt-in (AI_PANEL_DEMO_CHAT=1) local demo reply; it keeps the legacy panel envelope.
+func writeDemoChat(w http.ResponseWriter, requestID, modelID, mode, providerCode string, cost float64) {
+	resp := map[string]interface{}{
+		"id": "chatcmpl-" + requestID[:8], "object": "chat.completion",
+		"created": time.Now().Unix(), "model": modelID,
+		"choices": []map[string]interface{}{{
+			"index": 0,
+			"message": map[string]interface{}{
+				"role":    "assistant",
+				"content": fmt.Sprintf("[ai-panel] mode=%s routed %s via %s (demo; charged $%.6f).", mode, modelID, providerCode, cost),
+			},
+			"finish_reason": "stop",
+		}},
+		"usage": map[string]interface{}{"prompt_tokens": 12, "completion_tokens": 24, "total_tokens": 36},
 	}
-
-	base := strings.TrimRight(provider.BaseURL, "/")
-	var upstreamURL string
-	var payload []byte
-	var err error
-
-	switch proto {
-	case "anthropic":
-		// Official Anthropic host uses /v1/messages (base may be api.anthropic.com or .../v1).
-		if strings.HasSuffix(base, "/v1") {
-			upstreamURL = base + "/messages"
-		} else {
-			upstreamURL = base + "/v1/messages"
-		}
-		payload, err = OpenAIChatToAnthropic(body)
-		if err != nil {
-			return nil, 0, "", err
-		}
-	case "responses":
-		upstreamURL = base + "/responses"
-		payload = body
-	default:
-		upstreamURL = base + "/chat/completions"
-		payload = body
-	}
-
-	ureq, _ := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamURL, bytes.NewReader(payload))
-	ureq.Header.Set("Content-Type", "application/json")
-	if proto == "anthropic" {
-		ureq.Header.Set("x-api-key", upstreamKey)
-		ureq.Header.Set("anthropic-version", "2023-06-01")
-	} else {
-		ureq.Header.Set("Authorization", "Bearer "+upstreamKey)
-	}
-	uresp, err := s.HTTP.Do(ureq)
-	if err != nil {
-		return nil, 0, "", err
-	}
-	defer uresp.Body.Close()
-	out, _ := io.ReadAll(uresp.Body)
-	ct := uresp.Header.Get("Content-Type")
-	if proto == "anthropic" && uresp.StatusCode < 300 {
-		mapped, err := AnthropicToOpenAIChat(out, modelID)
-		if err != nil {
-			return out, uresp.StatusCode, ct, err
-		}
-		return mapped, uresp.StatusCode, "application/json", nil
-	}
-	return out, uresp.StatusCode, ct, nil
+	response.WriteOK(w, resp)
 }
 
-func (s *ChatService) authAPIKey(w http.ResponseWriter, r *http.Request) (int64, string, bool) {
-	apiKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+// authenticate resolves the Panel API key from "Authorization: Bearer" or "x-api-key" (Anthropic SDKs).
+func (s *ChatService) authenticate(r *http.Request) (int64, string, bool) {
+	apiKey := ""
+	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
+		apiKey = strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))
+	}
 	if apiKey == "" {
-		response.WriteFail(w, 401, bizerr.APIKeyInvalid, "valid API key required")
+		apiKey = strings.TrimSpace(r.Header.Get("x-api-key"))
+	}
+	if apiKey == "" {
 		return 0, "", false
 	}
 	sum := sha256.Sum256([]byte(apiKey))
 	hash := hex.EncodeToString(sum[:])
 	var k data.APIKey
 	if err := s.DB.Where("key_hash = ? AND deleted = ? AND status = 1", hash, false).First(&k).Error; err != nil {
-		response.WriteFail(w, 401, bizerr.APIKeyInvalid, "valid API key required")
 		return 0, "", false
 	}
 	now := time.Now()
 	_ = s.DB.Model(&k).Update("last_used_at", &now).Error
 	return k.UserID, k.KeyID, true
+}
+
+// authAPIKey is the panel-envelope variant used by the generic proxy endpoints.
+func (s *ChatService) authAPIKey(w http.ResponseWriter, r *http.Request) (int64, string, bool) {
+	uid, kid, ok := s.authenticate(r)
+	if !ok {
+		response.WriteFail(w, 401, bizerr.APIKeyInvalid, "valid API key required")
+	}
+	return uid, kid, ok
 }
 
 func resolveUpstreamKey(db *gorm.DB, provider data.Provider) string {

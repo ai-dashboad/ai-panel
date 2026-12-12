@@ -1,0 +1,165 @@
+{
+  "eyebrow": "ワンクリック設定",
+  "title": "接続 Connect",
+  "lede": "CLI や IDE クライアントをワンクリックで設定します。API キーを貼り付けてモデルを選び、生成された設定をコピーするだけです。設定はすべてブラウザ内で生成されます。",
+  "manageKeys": "API キー",
+  "demo": {
+    "notice": "読み取り専用のデモです。サンプルにはプレースホルダーのキーを使用しています。実際の設定は自分のパネルにサインインして生成してください。"
+  },
+  "key": {
+    "title": "あなたの API キー",
+    "fromCreate": "作成したばかりのキーを使用中です。このページのメモリ内にのみ存在し、ページを離れると破棄されます。",
+    "placeholder": "キーを貼り付け（sk-…）",
+    "pasteLabel": "API キー",
+    "clear": "クリア",
+    "invalid": "AI Panel のキーの形式ではありません（sk- の後に英数字または . _ - が続く形式）。",
+    "hint": "キーはハッシュで保存されるため、完全なキーは作成時にしか表示されません。「API キー」ページで新規作成するか、既存のキーを貼り付けてください。",
+    "scope": "キーでモデルを制限",
+    "scopePlaceholder": "任意：キーの許可モデルに合わせる",
+    "security": "キーはブラウザの外に出ません。パネルへ送信されず、ストレージにも保存されず、ログにも残りません。唯一の例外は「接続テスト」ボタンで、クリックしたときだけ自分のゲートウェイのエンドポイントへ送信されます。",
+    "placeholderTag": "プレースホルダーのキーです。上にキーを貼り付けてください"
+  },
+  "meta": {
+    "error": "接続情報を読み込めませんでした",
+    "retry": "再試行"
+  },
+  "endpoints": {
+    "title": "エンドポイント",
+    "openai": "OpenAI 互換 Base URL",
+    "anthropic": "Anthropic Base URL（Claude Code が /v1/messages を自動で付加）",
+    "source": {
+      "env": "Base URL は環境変数 AI_PANEL_PUBLIC_URL から取得しています。",
+      "forwarded": "Base URL はプロキシヘッダー（X-Forwarded-*）から推定しています。",
+      "request": "Base URL はこのリクエストのホストから推定しています。"
+    },
+    "sourceTip": "正しくない場合は、サーバーで AI_PANEL_PUBLIC_URL を設定してください。"
+  },
+  "models": {
+    "title": "モデル",
+    "restricted": "このキーは特定のモデルに制限されています。該当するモデルのみ表示しています。",
+    "claude": "Claude / Anthropic プロトコル",
+    "openai": "OpenAI",
+    "gemini": "Gemini",
+    "other": "その他",
+    "none": "利用可能なモデルがありません",
+    "recommended": "おすすめ"
+  },
+  "os": {
+    "unix": "macOS / Linux",
+    "windows": "Windows PowerShell"
+  },
+  "preview": {
+    "hide": "プレビューでキーを隠す",
+    "show": "プレビューでキーを表示"
+  },
+  "tabs": {
+    "gui": "GUI クライアント"
+  },
+  "copy": {
+    "action": "コピー",
+    "done": "コピーしました",
+    "failed": "コピーに失敗しました。テキストを選択して手動でコピーしてください"
+  },
+  "ccswitch": {
+    "button": "CC Switch にインポート",
+    "hint": "このコンピューターで CC Switch を起動し、確認を求めます（CC Switch v4.0.10 以降）。リンクにはキーが含まれ、ローカルのアプリにのみ渡されます。"
+  },
+  "claude": {
+    "desc": "Claude Code は Anthropic 互換エンドポイントに接続します。Base URL と認証トークンを設定して claude を起動してください。",
+    "noModel": "このキーで使える Anthropic プロトコルのモデルがないため、モデル関連の変数は生成しません。",
+    "withModels": "モデルを固定",
+    "minimal": "Base URL とトークンのみ",
+    "envTitle": "環境変数（現在のターミナル）",
+    "settingsTitle": "settings.json の env ブロック（既存ファイルにマージ）",
+    "persistTitle": "恒久的に設定",
+    "authNote": "ANTHROPIC_AUTH_TOKEN は Authorization: Bearer として送信され、すべてのパネルビルドが受け付けます。ANTHROPIC_API_KEY（x-api-key）より優先して使ってください。古いビルドは後者を拒否します。"
+  },
+  "codex": {
+    "desc": "Codex は config.toml のカスタムプロバイダー（{{id}}）と、環境変数のキーを読み込みます。",
+    "tomlTitle": "config.toml",
+    "envTitle": "キーをエクスポート（{{env}}）",
+    "persistTitle": "恒久的に設定",
+    "note": "既存のファイルがある場合は上書きせずマージしてください。現行の Codex では wire_api = \"responses\" のみ指定できます。"
+  },
+  "gemini": {
+    "desc": "Gemini CLI は次の変数を読み込みます（変数名は公式の Gemini CLI 設定ドキュメントで確認済み）。",
+    "unsupportedTitle": "このゲートウェイでは未対応です",
+    "unsupported": "Gemini CLI は Gemini ネイティブ API（/v1beta/…）を使いますが、このゲートウェイは提供していません。ネイティブ Gemini ルートが追加されるまで、これらの変数は機能しません。現時点で Gemini モデルを使うには、OpenAI 互換クライアントで gemini-* モデルを選んでください。",
+    "envTitle": "環境変数",
+    "httpsNote": "Gemini CLI は Base URL に HTTPS を要求します（localhost を除く）。",
+    "ccDisabled": "CC Switch の Gemini プロバイダーは Gemini ネイティブ API のみ対応で、このゲートウェイにはありません。"
+  },
+  "opencode": {
+    "desc": "OpenCode に AI Panel を OpenAI 互換プロバイダーとして登録します。",
+    "current": "現行スキーマ",
+    "legacy": "旧バージョン",
+    "envTitle": "キーをエクスポート（{{env}}）",
+    "note": "キーは環境変数から読み込むため、JSON ファイルには書き込まれません。"
+  },
+  "gui": {
+    "desc": "GUI クライアントでは、この 3 つの値を OpenAI 互換プロバイダーの設定に貼り付けます。",
+    "note": "メニュー名はクライアントのバージョンによって異なります。クライアントが /v1 を自動付加して 404 になる場合は、Base URL から /v1 を外してください。",
+    "cursor": {
+      "name": "Cursor",
+      "steps": "Settings → Models → OpenAI API Key で Base URL の上書きを有効にし、モデル名を手動で追加します。"
+    },
+    "cline": {
+      "name": "Cline",
+      "steps": "API Provider に OpenAI Compatible を選び、Base URL・API Key・Model ID を入力します。"
+    },
+    "roo": {
+      "name": "Roo Code",
+      "steps": "API Provider に OpenAI Compatible を選び、Base URL・API Key・Model を入力します。"
+    },
+    "cherry": {
+      "name": "Cherry Studio",
+      "steps": "設定 → モデルサービス → 追加（タイプは OpenAI）で API アドレスとキーを入力し、モデル ID を追加します。"
+    },
+    "chatbox": {
+      "name": "Chatbox",
+      "steps": "設定 → モデルプロバイダー → OpenAI API（またはカスタムの OpenAI 互換プロバイダー）で API ホストとキーを入力します。"
+    },
+    "openwebui": {
+      "name": "Open WebUI",
+      "steps": "管理者設定 → 接続 → OpenAI API → 接続を追加し、URL とキーを入力します。"
+    }
+  },
+  "fields": {
+    "baseUrl": "Base URL",
+    "apiKey": "API キー",
+    "model": "モデル",
+    "provider": "プロバイダー"
+  },
+  "sdk": {
+    "openai": "OpenAI 互換",
+    "anthropic": "Anthropic Messages",
+    "anthropicNote": "SDK は auth token で設定するため Authorization: Bearer を送信します。これはすべてのパネルビルドが受け付けます（x-api-key は新しいビルドのみ対応）。"
+  },
+  "test": {
+    "title": "接続テスト",
+    "desc": "このブラウザからあなたのキーで、自分のエンドポイントへ極小の非ストリーミングリクエスト（最大 8 トークン）を 1 回送信します。少量のクォータを消費する場合があります。",
+    "demo": "読み取り専用のデモでは無効です。",
+    "run": "テスト実行",
+    "target": "送信先：{{url}}",
+    "needKey": "テストを有効にするには、上に有効なキーを貼り付けてください。",
+    "ok": "接続成功 — {{ms}} ms（HTTP {{status}}）",
+    "reply": "モデルの返答：{{reply}}",
+    "fail": "{{kind}}（{{ms}} ms 経過）",
+    "kind": {
+      "network": "ネットワーク / CORS エラー",
+      "http": "HTTP エラー",
+      "business": "ゲートウェイエラー",
+      "timeout": "タイムアウト",
+      "parse": "想定外のレスポンス"
+    },
+    "hint": {
+      "network": "ブラウザから {{url}} に到達できませんでした。考えられる原因：サーバーが停止している、公開 URL が誤っている（AI_PANEL_PUBLIC_URL を設定）、混在コンテンツ（HTTPS ページから HTTP へ）、または別オリジンの CORS。ターミナルのクライアントは CORS の影響を受けないため、curl のスニペットで確認してください。",
+      "timeout": "時間内に応答がありませんでした。上流モデルが遅いか、到達できない可能性があります。",
+      "unauthorized": "キーが拒否されました。完全にコピーされているか、削除・無効化されていないか確認してください。",
+      "quota": "キーは有効でゲートウェイに到達しましたが、利用可能なクォータがありません。チャージして再試行してください。",
+      "business": "ゲートウェイは応答しましたがリクエストを拒否しました（残高不足、未知のモデルなど）。",
+      "parse": "レスポンスが JSON ではありません。パネルの前段のプロキシが書き換えている可能性があります。",
+      "http": "ゲートウェイがエラーステータスを返しました。上の詳細を確認してください。"
+    }
+  }
+}

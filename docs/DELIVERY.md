@@ -30,9 +30,9 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | Quota allocate / pool | **Done** | Users & Quota + Model Pool |
 | Top-up → Delivery | **Done (manual)** | Fallback when no payment provider is enabled |
 | Online payment (balance top-up + SKU) | **Code done; not live-verified** | Stripe, Epay, Alipay, WeChat Native, USDT-TRC20 — see below and [PAYMENTS.md](PAYMENTS.md) |
-| Gateway protocols | **Done (code)** | chat / messages / embeddings / images / WAND |
+| Gateway protocols | **Code + mock-verified; no real upstream run** | chat / messages / responses with true SSE streaming and cross-protocol conversion — see [Gateway streaming & protocol matrix](#gateway-streaming--protocol-matrix). embeddings / images / WAND are buffered pass-through (unchanged) |
 | Playwright page E2E | **Done** | Console UI smoke |
-| Real upstream LLM call | **Ops-dependent** | Needs Provider keys + balance |
+| Real upstream LLM call | **Ops-dependent** | Needs Provider keys + balance; **never exercised against a real vendor** (only [MOCK_UPSTREAM.md](MOCK_UPSTREAM.md)) |
 | Marketplace auto-delivery | **Not shipped** | Roadmap |
 | Subscription plan engine | **Partial** | Request workflow only |
 | VPS one-click install (`deploy/install.sh`) | **Generated + locally smoke-tested; not run on a real VPS** | See [Deployment & upgrade status](#deployment--upgrade-status) |
@@ -53,6 +53,33 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | Console update badge / modal / progress (dark theme) | ✅ browser-checked up to the progress steps | ❌ light theme not eyeballed; real restart + reload not observed |
 | First-run admin password (`AI_PANEL_ADMIN_PASSWORD`), `gateway admin-reset-password` | ✅ Go tests (seed, hardened install skips public `employee`, reset) | — |
 | `release.yml` / `ci.yml` | ⚠️ YAML parses | ❌ never run on GitHub; GHCR package visibility and first tag are manual steps |
+
+## Gateway streaming & protocol matrix
+
+Everything in this table was verified **only against the in-repo mock upstream** ([MOCK_UPSTREAM.md](MOCK_UPSTREAM.md)) through the real gateway handlers
+(`backend/app/dispatch/service/e2e_*_test.go`, sqlite, `go test -race`). **No real OpenAI / Anthropic / other vendor has been called.**
+Wire formats were written from the public API shapes and not diffed against vendor schemas; expect small real-world differences.
+
+| Capability | Status | Verified how |
+|---|---|---|
+| True SSE streaming on `/v1/chat/completions`, `/v1/messages`, `/v1/responses` (flush per event, `text/event-stream`, `no-cache`, `X-Accel-Buffering: no`) | **Mock-verified** | first chunk arrives before upstream finishes (all 9 client×upstream pairs); also through the production middleware stack (otel/recover/CORS/kratos) |
+| Client disconnect cancels the upstream request | **Mock-verified** | mock observes the hang-up |
+| No hard total timeout on streams (kratos `Timeout(120s)` removed for LLM paths; upstream client has no `Timeout`; header / idle / non-stream limits instead) | **Mock-verified** (limits) / **not verified** at real-world durations (>2 min streams, reverse-proxy idle timeouts) | `e2e_failover_test.go` `TestTimeouts` |
+| Protocol matrix chat / Anthropic / Responses client × chat / Anthropic / Responses upstream, stream + non-stream | **Mock-verified** | text, stop reason, usage, system prompt, 18 combos |
+| Tools / tool_choice / tool results / multi-turn | **Mock-verified** | 18 combos, 2 turns each; images are covered by request-conversion unit tests only |
+| Usage billing for stream and non-stream (incl. cache tokens), settled once | **Mock-verified** | billing record + balance + request log match upstream-reported usage; idempotent settle |
+| Mid-stream cut / client disconnect: consumed tokens still billed, flagged `usage_estimated` / `billed_consumed_tokens` in the request log | **Mock-verified** | estimate is chars/4, not a real tokenizer |
+| Failover only before the first byte; on network error, timeout, 408, 429 (skips candidate, never sleeps on `Retry-After`), 5xx, upstream 401/403 (bad upstream key → next candidate) | **Mock-verified** | no retry on 400/404/422; none after first byte |
+| Protocol-native error bodies + real HTTP status on the three LLM endpoints (upstream secrets never surfaced) | **Mock-verified** | **behaviour change:** these endpoints no longer answer HTTP 200 with the panel `{code,message}` envelope |
+
+Known gaps / not done:
+
+* Responses-API built-in tools (`web_search`, `file_search`, `previous_response_id`, reasoning items), audio, `n>1`, `response_format`, Anthropic `thinking` blocks and prompt-cache `cache_control` are **not converted** across protocols (dropped); same-protocol pass-through is unaffected.
+* Anthropic `message_start.usage.input_tokens` is `0` when the upstream is OpenAI-style (real input tokens are only known at the end and are sent in `message_delta.usage`).
+* Billing: if the balance is lower than the final streamed cost, `ChargeUsage` rejects the charge and the tokens are not billed (logged as `billing_failed`); pre-existing behaviour, now more exposed for long streams.
+* Provider key pools / key rotation (separate task); one key is resolved per provider.
+* `cmd/apiserver` still uses `khttp.Timeout(120s)`, so streams through that entry point are capped at 120 s; `cmd/gateway` (the Docker image) is fixed.
+* CORS allow-list (`pkg/middleware`) does not list `x-api-key` / `anthropic-version` (browser-direct use of the Anthropic format).
 
 ## Online payment status (per provider)
 

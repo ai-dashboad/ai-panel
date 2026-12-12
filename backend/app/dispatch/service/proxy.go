@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -60,87 +61,7 @@ func (s *ChatService) proxyAnthropicPath(suffix string) http.HandlerFunc {
 }
 
 func (s *ChatService) anthropicMessages(w http.ResponseWriter, r *http.Request) {
-	body, _ := io.ReadAll(r.Body)
-	var raw map[string]interface{}
-	_ = json.Unmarshal(body, &raw)
-	modelID, _ := raw["model"].(string)
-	if modelID == "" {
-		response.WriteFail(w, 200, bizerr.ParamError, "model required")
-		return
-	}
-	userID, keyID, ok := s.authAPIKey(w, r)
-	if !ok {
-		return
-	}
-	if err := billing.EnsureBalance(s.DB, userID); err != nil {
-		response.WriteFail(w, 200, bizerr.InsufficientQuota, err.Error())
-		return
-	}
-	var model data.Model
-	if err := s.DB.Where("model_id = ? AND deleted = ? AND enabled = ?", modelID, false, true).First(&model).Error; err != nil {
-		response.WriteFail(w, 200, bizerr.ModelNotFound, "Model not found")
-		return
-	}
-	candidates, mode := routing.ResolveProviderCandidates(s.DB, model)
-	requestID := uuid.NewString()
-	started := time.Now()
-	statusCode := 200
-	success := false
-	used := data.Provider{ProviderCode: model.ProviderCode}
-	inTok, outTok := int64(0), int64(0)
-	defer func() {
-		_ = s.DB.Create(&data.RequestLog{
-			RequestID: requestID, UserID: userID, APIKeyID: keyID, ModelID: modelID,
-			ProviderCode: used.ProviderCode, Mode: mode, StatusCode: statusCode, Success: success,
-			LatencyMs: time.Since(started).Milliseconds(), InputTokens: inTok, OutputTokens: outTok,
-			CreatedAt: time.Now(),
-		}).Error
-	}()
-	for _, p := range candidates {
-		key := resolveUpstreamKey(s.DB, p)
-		if key == "" {
-			continue
-		}
-		used = p
-		base := strings.TrimRight(p.BaseURL, "/")
-		url := base + "/v1/messages"
-		if strings.Contains(base, "/v1") {
-			url = strings.TrimSuffix(base, "/") + "/messages"
-			if !strings.HasSuffix(strings.TrimRight(base, "/"), "v1") && !strings.Contains(base, "/v1/") {
-				url = base + "/v1/messages"
-			}
-		}
-		if p.Protocol == "openai" {
-			// OpenAI-compat provider that accepts Anthropic-shaped traffic via messages path if configured.
-			url = strings.TrimRight(p.BaseURL, "/") + "/messages"
-		}
-		ureq, _ := http.NewRequestWithContext(r.Context(), http.MethodPost, url, bytes.NewReader(body))
-		ureq.Header.Set("Content-Type", "application/json")
-		ureq.Header.Set("x-api-key", key)
-		ureq.Header.Set("anthropic-version", "2023-06-01")
-		ureq.Header.Set("Authorization", "Bearer "+key)
-		uresp, err := s.HTTP.Do(ureq)
-		if err != nil {
-			statusCode = 503
-			continue
-		}
-		out, _ := io.ReadAll(uresp.Body)
-		uresp.Body.Close()
-		statusCode = uresp.StatusCode
-		if uresp.StatusCode >= 300 {
-			continue
-		}
-		inTok, outTok = parseAnthropicUsage(out)
-		cacheR, cacheW := parseCacheUsage(out)
-		cost := billing.EstimateCostDetailed(model, inTok, outTok, cacheR, cacheW, time.Now())
-		_ = billing.ChargeUsage(s.DB, userID, keyID, modelID, p.ProviderCode, inTok, outTok, cost, requestID)
-		success = true
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(uresp.StatusCode)
-		_, _ = w.Write(out)
-		return
-	}
-	response.WriteFail(w, 200, bizerr.ModelUnavailable, "No upstream key for Anthropic messages")
+	s.serveLLM(w, r, protoAnthropic)
 }
 
 func (s *ChatService) wandProxy(w http.ResponseWriter, r *http.Request) {
@@ -213,7 +134,10 @@ func (s *ChatService) proxyGeneric(w http.ResponseWriter, r *http.Request, kind,
 			url = strings.TrimSuffix(base, "/v1") + suffix
 		}
 	}
-	ureq, _ := http.NewRequestWithContext(r.Context(), http.MethodPost, url, bytes.NewReader(body))
+	// generic proxy endpoints are buffered: bound them with the non-stream timeout
+	ctx, cancelUp := context.WithTimeout(r.Context(), s.timeouts().NonStream)
+	defer cancelUp()
+	ureq, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	ureq.Header.Set("Content-Type", "application/json")
 	ureq.Header.Set("Authorization", "Bearer "+upstreamKey)
 	if kind == "anthropic" {

@@ -11,6 +11,33 @@ Releases are cut with `make release VERSION=x.y.z` (see [docs/UPGRADE.md](docs/U
 ### Added
 - _Nothing yet._
 
+## [0.3.0] - 2026-12-12
+
+Gateway forwarding core and one-click client setup. **Verified against the bundled mock upstream only;
+not yet exercised against real OpenAI / Anthropic endpoints** (see docs/DELIVERY.md).
+
+### Added
+- **True SSE streaming** on `/v1/chat/completions`, `/v1/messages` and `/v1/responses` (previously the whole
+  upstream response was buffered and long replies hit a 120 s timeout). Usage is extracted from the stream and
+  billed once at the end, including when the client disconnects or the upstream cuts the stream.
+- **Cross-protocol conversion** between OpenAI chat, Anthropic messages and OpenAI responses (all 9 client x upstream
+  combinations, streaming and non-streaming, tools, images, stop reasons, usage, errors).
+- **Failover classification**: only network errors, timeouts, 408, 429 (honours `Retry-After`), 5xx and upstream
+  401/403 move to the next provider, and only before the first byte is sent. 400/404/422 are returned as-is.
+  LLM endpoints now return protocol-native error JSON with real HTTP status codes.
+- **Mock upstream** (`make mock-upstream`, `docs/MOCK_UPSTREAM.md`) emulating the three protocols with failure injection.
+- **Connect page** (`/connect`): copy-ready configuration for Claude Code, Codex CLI, Gemini CLI, OpenCode, Cursor,
+  Cline, Cherry Studio and SDKs, a connection test, and a CC Switch import link. Configs are generated in the browser;
+  the key is never sent to the panel. `GET /api/v1/connect/meta`.
+
+### Changed
+- API Keys page keeps freshly created plaintext keys in memory only (no longer in `sessionStorage`).
+- CORS allows `x-api-key`, `anthropic-version`, `anthropic-beta`; `cmd/apiserver` no longer applies a total request timeout.
+
+### Known limitations
+- Cross-protocol conversion drops Responses built-in tools, `previous_response_id`, reasoning, Anthropic `thinking`
+  and `cache_control`. Gemini-native (`/v1beta`) clients are not supported yet. Each provider still uses a single key.
+
 ## [0.2.2] - 2026-12-12
 
 ### Security

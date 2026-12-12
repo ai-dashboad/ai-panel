@@ -1,0 +1,165 @@
+{
+  "eyebrow": "一键接入",
+  "title": "接入 Connect",
+  "lede": "一键配置你的命令行与 IDE 客户端：粘贴 API Key、选择模型，复制生成的配置即可。所有配置都在浏览器本地生成。",
+  "manageKeys": "API Keys",
+  "demo": {
+    "notice": "只读演示：下方示例使用占位 Key。请登录你自己的面板以生成真实配置。"
+  },
+  "key": {
+    "title": "你的 API Key",
+    "fromCreate": "正在使用你刚创建的 Key。它只存在于本页内存中，离开页面即丢弃。",
+    "placeholder": "粘贴你的 Key（sk-…）",
+    "pasteLabel": "API Key",
+    "clear": "清除",
+    "invalid": "这看起来不是 AI Panel 的 Key（应为 sk- 开头，后接字母、数字或 . _ -）。",
+    "hint": "Key 以哈希形式保存，完整 Key 仅在创建时可见。请到「API Keys」页新建一个，或粘贴已有的 Key。",
+    "scope": "按 Key 限制模型",
+    "scopePlaceholder": "可选：遵循某个 Key 的可用模型范围",
+    "security": "Key 不会离开你的浏览器：不会发送给面板、不写入任何存储、也不会被记录。唯一例外是「测试连接」按钮——点击时才会把它发送到你自己的网关地址。",
+    "placeholderTag": "当前为占位 Key，请先在上方粘贴你的 Key"
+  },
+  "meta": {
+    "error": "无法加载接入信息",
+    "retry": "重试"
+  },
+  "endpoints": {
+    "title": "接入地址",
+    "openai": "OpenAI 兼容 Base URL",
+    "anthropic": "Anthropic Base URL（Claude Code 会自动追加 /v1/messages）",
+    "source": {
+      "env": "Base URL 来自环境变量 AI_PANEL_PUBLIC_URL。",
+      "forwarded": "Base URL 由代理头（X-Forwarded-*）推断。",
+      "request": "Base URL 由本次请求的 Host 推断。"
+    },
+    "sourceTip": "如果不正确，请在服务端设置 AI_PANEL_PUBLIC_URL。"
+  },
+  "models": {
+    "title": "模型",
+    "restricted": "该 Key 仅允许使用特定模型，下方只列出这些模型。",
+    "claude": "Claude / Anthropic 协议",
+    "openai": "OpenAI",
+    "gemini": "Gemini",
+    "other": "其他",
+    "none": "暂无可用模型",
+    "recommended": "推荐"
+  },
+  "os": {
+    "unix": "macOS / Linux",
+    "windows": "Windows PowerShell"
+  },
+  "preview": {
+    "hide": "预览中隐藏 Key",
+    "show": "预览中显示 Key"
+  },
+  "tabs": {
+    "gui": "图形客户端"
+  },
+  "copy": {
+    "action": "复制",
+    "done": "已复制",
+    "failed": "复制失败，请手动选中文本复制"
+  },
+  "ccswitch": {
+    "button": "导入到 CC Switch",
+    "hint": "将在本机唤起 CC Switch 并请你确认（需 CC Switch v4.0.10+）。链接包含你的 Key，只会交给本机应用。"
+  },
+  "claude": {
+    "desc": "Claude Code 通过 Anthropic 兼容端点访问。设置 Base URL 与认证令牌后启动 claude 即可。",
+    "noModel": "该 Key 没有可用的 Anthropic 协议模型，因此不生成模型相关变量。",
+    "withModels": "固定模型",
+    "minimal": "仅 Base URL 与令牌",
+    "envTitle": "环境变量（当前终端）",
+    "settingsTitle": "settings.json 的 env 块（请合并进已有文件）",
+    "persistTitle": "永久生效",
+    "authNote": "ANTHROPIC_AUTH_TOKEN 以 Authorization: Bearer 发送，所有版本的面板都支持。请优先使用它，而不是 ANTHROPIC_API_KEY（x-api-key），旧版面板会拒绝后者。"
+  },
+  "codex": {
+    "desc": "Codex 从 config.toml 读取自定义 provider（{{id}}），并从环境变量读取 Key。",
+    "tomlTitle": "config.toml",
+    "envTitle": "导出 Key（{{env}}）",
+    "persistTitle": "永久生效",
+    "note": "如果已有该文件，请合并而不是覆盖。当前 Codex 版本只接受 wire_api = \"responses\"。"
+  },
+  "gemini": {
+    "desc": "Gemini CLI 读取以下变量（变量名已对照官方 Gemini CLI 配置文档核实）。",
+    "unsupportedTitle": "本网关暂不支持",
+    "unsupported": "Gemini CLI 使用 Gemini 原生 API（/v1beta/…），而本网关没有提供该协议。在网关支持原生 Gemini 路由之前，这些变量无法工作。现阶段要使用 Gemini 模型，请选择 OpenAI 兼容客户端并选用 gemini-* 模型。",
+    "envTitle": "环境变量",
+    "httpsNote": "Gemini CLI 要求 Base URL 使用 HTTPS（localhost 除外）。",
+    "ccDisabled": "CC Switch 的 Gemini 供应商只支持 Gemini 原生 API，而本网关没有提供。"
+  },
+  "opencode": {
+    "desc": "在 OpenCode 中把 AI Panel 注册为 OpenAI 兼容供应商。",
+    "current": "当前配置格式",
+    "legacy": "旧版本格式",
+    "envTitle": "导出 Key（{{env}}）",
+    "note": "Key 从环境变量读取，因此不会写入 JSON 文件。"
+  },
+  "gui": {
+    "desc": "图形客户端只需把这三个值填入「OpenAI 兼容」供应商设置。",
+    "note": "各客户端版本的菜单名称可能不同。如果客户端会自动追加 /v1 导致 404，请去掉 Base URL 末尾的 /v1。",
+    "cursor": {
+      "name": "Cursor",
+      "steps": "设置 → Models → OpenAI API Key，开启 Base URL 覆盖，再手动添加模型名。"
+    },
+    "cline": {
+      "name": "Cline",
+      "steps": "API Provider 选 OpenAI Compatible，填入 Base URL、API Key 与 Model ID。"
+    },
+    "roo": {
+      "name": "Roo Code",
+      "steps": "API Provider 选 OpenAI Compatible，填入 Base URL、API Key 与 Model。"
+    },
+    "cherry": {
+      "name": "Cherry Studio",
+      "steps": "设置 → 模型服务 → 添加（类型 OpenAI），填入 API 地址与密钥，再添加模型 ID。"
+    },
+    "chatbox": {
+      "name": "Chatbox",
+      "steps": "设置 → 模型提供方 → OpenAI API（或自定义 OpenAI 兼容提供方），填入 API Host 与密钥。"
+    },
+    "openwebui": {
+      "name": "Open WebUI",
+      "steps": "管理员设置 → 外部连接 → OpenAI API → 新增连接，填入 URL 与密钥。"
+    }
+  },
+  "fields": {
+    "baseUrl": "Base URL",
+    "apiKey": "API Key",
+    "model": "模型",
+    "provider": "供应商"
+  },
+  "sdk": {
+    "openai": "OpenAI 兼容",
+    "anthropic": "Anthropic Messages",
+    "anthropicNote": "SDK 配置为 auth token，因此会发送 Authorization: Bearer，所有版本的面板都支持（x-api-key 仅较新版本支持）。"
+  },
+  "test": {
+    "title": "测试连接",
+    "desc": "用你的 Key 从本浏览器向你自己的端点发送一个极小的非流式请求（最多 8 个 token），可能消耗少量额度。",
+    "demo": "只读演示中已禁用。",
+    "run": "开始测试",
+    "target": "目标：{{url}}",
+    "needKey": "请先在上方粘贴有效的 Key 以启用测试。",
+    "ok": "连接成功 — {{ms}} 毫秒（HTTP {{status}}）",
+    "reply": "模型回复：{{reply}}",
+    "fail": "{{kind}}，耗时 {{ms}} 毫秒",
+    "kind": {
+      "network": "网络 / CORS 错误",
+      "http": "HTTP 错误",
+      "business": "网关错误",
+      "timeout": "超时",
+      "parse": "响应异常"
+    },
+    "hint": {
+      "network": "浏览器无法访问 {{url}}。可能原因：服务未运行、公开地址不正确（请设置 AI_PANEL_PUBLIC_URL）、混合内容（HTTPS 页面访问 HTTP）、或跨域 CORS。终端客户端不受 CORS 影响，可改用 curl 片段验证。",
+      "timeout": "未在限定时间内响应，上游模型可能较慢或不可达。",
+      "unauthorized": "Key 被拒绝。请确认复制完整，且未被删除或禁用。",
+      "quota": "Key 有效且已到达网关，但账户没有可用额度。请充值后重试。",
+      "business": "网关已响应但拒绝了请求，例如余额不足或模型不存在。",
+      "parse": "响应不是 JSON，面板前面的代理可能改写了响应。",
+      "http": "网关返回了错误状态码，详见上方信息。"
+    }
+  }
+}

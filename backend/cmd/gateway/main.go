@@ -18,6 +18,7 @@ import (
 	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
+	connect "github.com/ai-dashboad/ai-panel/backend/app/connect/service"
 	delivery "github.com/ai-dashboad/ai-panel/backend/app/delivery/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
 	payment "github.com/ai-dashboad/ai-panel/backend/app/payment/service"
@@ -90,6 +91,7 @@ func main() {
 
 	(&user.UserService{DB: db, JWT: jwtMgr}).RegisterRoutes(mux)
 	(&key.KeyService{DB: db}).RegisterRoutes(mux)
+	(&connect.ConnectService{DB: db}).RegisterRoutes(mux)
 	(&model.ModelService{DB: db}).RegisterRoutes(mux)
 	(&billing.BillingService{DB: db}).RegisterRoutes(mux)
 	(&channel.ProviderService{DB: db}).RegisterRoutes(mux)
@@ -136,8 +138,16 @@ func main() {
 	handler = mw.CORS(handler)
 
 	addr := env("HTTP_ADDR", ":8080")
-	httpSrv := khttp.NewServer(khttp.Address(addr), khttp.Timeout(120*time.Second))
+	// Kratos' Timeout() puts a deadline on every request context, which would kill SSE
+	// streams after 120s. Disable it and apply the same 120s deadline ourselves to
+	// everything except the LLM endpoints, which bound upstream calls themselves
+	// (header timeout, idle timeout, non-stream total timeout; see dispatch.Timeouts).
+	handler = withDefaultDeadline(handler, 120*time.Second)
+	httpSrv := khttp.NewServer(khttp.Address(addr), khttp.Timeout(0))
 	httpSrv.HandlePrefix("/", handler)
+	// No ReadTimeout/WriteTimeout on purpose: both would cut long-lived streams.
+	httpSrv.Server.ReadHeaderTimeout = 15 * time.Second
+	httpSrv.Server.IdleTimeout = 120 * time.Second
 
 	app := kratos.New(
 		kratos.Name("ai-panel-gateway"),
@@ -154,6 +164,19 @@ func main() {
 	}
 	<-ctx.Done()
 	fmt.Println("shutting down")
+}
+
+// withDefaultDeadline bounds ordinary requests; streaming LLM endpoints are exempt.
+func withDefaultDeadline(next http.Handler, d time.Duration) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if dispatch.LongRunning(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), d)
+		defer cancel()
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 func spaHandler(webRoot string) http.Handler {

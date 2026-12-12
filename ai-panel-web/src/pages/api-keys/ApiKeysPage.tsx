@@ -19,37 +19,38 @@ import {
   DownloadOutlined,
   PlusOutlined,
   ReloadOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { useNavigate } from 'react-router-dom'
 import ClientOnboardPanel from '@/components/ClientOnboardPanel'
 import { useApiKeyStore } from '@/stores/apiKeys'
 import type { ApiKey, CreateApiKeyResponse } from '@/types/apiKey'
 import { useI18n } from '@/i18n/useI18n'
 import './ApiKeysPage.scss'
 
-const CACHE_KEY = 'ai-panel.api-key-fulls'
 const baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/v1` : '/v1'
 
-const loadCache = (): Record<string, string> => {
-  try {
-    return JSON.parse(sessionStorage.getItem(CACHE_KEY) || '{}')
-  } catch {
-    return {}
-  }
-}
+// Plaintext keys are only known right after creation. Keep them in module memory (lost on reload)
+// instead of sessionStorage so they are not readable by injected scripts or leftover browser state.
+let memoryCache: Record<string, string> = {}
+
+const loadCache = (): Record<string, string> => ({ ...memoryCache })
 
 const saveCache = (cache: Record<string, string>) => {
-  sessionStorage.setItem(CACHE_KEY, JSON.stringify(cache))
+  memoryCache = { ...cache }
 }
 
 export default function ApiKeysPage() {
   const { t } = useI18n(['keys', 'common'])
+  const navigate = useNavigate()
   const { keys, loading, fetchKeys, createKey, deleteKey, regenerateKey } = useApiKeyStore()
   const [createOpen, setCreateOpen] = useState(false)
   const [keyDialogOpen, setKeyDialogOpen] = useState(false)
   const [onboardOpen, setOnboardOpen] = useState(false)
   const [onboardKey, setOnboardKey] = useState('')
   const [newApiKey, setNewApiKey] = useState('')
+  const [newKeyId, setNewKeyId] = useState('')
   const [keyDialogTitle, setKeyDialogTitle] = useState('')
   const [autoCopied, setAutoCopied] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -101,8 +102,14 @@ export default function ApiKeysPage() {
     }
   }
 
-  const revealKey = async (full: string, title: string) => {
+  // Hand the plaintext key to /connect via in-memory router state only (never storage / server).
+  const goConnect = (full?: string, id?: string) => {
+    navigate('/connect', { state: full ? { apiKey: full, keyId: id } : undefined })
+  }
+
+  const revealKey = async (full: string, title: string, id = '') => {
     setNewApiKey(full)
+    setNewKeyId(id)
     setKeyDialogTitle(title)
     const copied = await copyText(full, t('keys.copiedFull'))
     setAutoCopied(copied)
@@ -127,7 +134,7 @@ export default function ApiKeysPage() {
       rememberFullKey(result.id, full)
       setCreateOpen(false)
       form.resetFields()
-      await revealKey(full, t('keys.createdTitle'))
+      await revealKey(full, t('keys.createdTitle'), result.id)
     } catch (error: any) {
       if (error?.errorFields) return
       message.error(error.message || 'Create failed')
@@ -162,7 +169,7 @@ export default function ApiKeysPage() {
           setFullKeyCache(newCache)
           saveCache(newCache)
           await fetchKeys()
-          await revealKey(full, t('keys.regeneratedTitle'))
+          await revealKey(full, t('keys.regeneratedTitle'), res.id)
         } catch (error: any) {
           message.error(error.message || 'Regenerate failed')
         } finally {
@@ -212,9 +219,14 @@ export default function ApiKeysPage() {
             </button>
           </p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
-          {t('keys.create')}
-        </Button>
+        <Space>
+          <Button icon={<ThunderboltOutlined />} onClick={() => goConnect()}>
+            {t('keys.oneClickConnect')}
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+            {t('keys.create')}
+          </Button>
+        </Space>
       </header>
 
       <Spin spinning={loading}>
@@ -264,6 +276,18 @@ export default function ApiKeysPage() {
               </div>
 
               <div className="key-actions">
+                {canCopyFull(row) && (
+                  <Tooltip title={t('keys.oneClickConnect')} placement="top">
+                    <button
+                      type="button"
+                      className="icon-action"
+                      aria-label={t('keys.oneClickConnect')}
+                      onClick={() => goConnect(fullKeyCache[row.id], row.id)}
+                    >
+                      <ThunderboltOutlined />
+                    </button>
+                  </Tooltip>
+                )}
                 {canCopyFull(row) && (
                   <Tooltip title={t('keys.downloadConfig')} placement="top">
                     <button
@@ -382,6 +406,15 @@ export default function ApiKeysPage() {
         onCancel={() => setKeyDialogOpen(false)}
         footer={
           <Space>
+            <Button
+              type="primary"
+              ghost
+              icon={<ThunderboltOutlined />}
+              disabled={!newApiKey}
+              onClick={() => goConnect(newApiKey, newKeyId)}
+            >
+              {t('keys.oneClickConnect')}
+            </Button>
             <Button
               icon={<DownloadOutlined />}
               onClick={() => {

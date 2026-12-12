@@ -25,6 +25,7 @@ import {
   BulbOutlined,
   GlobalOutlined,
   CheckOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useUserStore, type UiTheme } from '@/stores/user'
@@ -57,6 +58,7 @@ const sections: Section[] = [
     labelKey: 'nav.apps',
     items: [
       { path: '/dashboard', titleKey: 'nav.dashboard', icon: <DashboardOutlined /> },
+      { path: '/connect', titleKey: 'nav.connect', icon: <ThunderboltOutlined /> },
       { path: '/providers', titleKey: 'nav.providers', icon: <ApiOutlined />, admin: true },
     ],
   },

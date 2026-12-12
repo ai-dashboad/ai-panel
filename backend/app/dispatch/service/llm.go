@@ -1,0 +1,495 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
+	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
+	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	"github.com/google/uuid"
+)
+
+const maxRequestBody = 32 << 20
+const maxUpstreamBody = 64 << 20
+
+// Timeouts bound upstream calls. There is deliberately no total timeout for streams.
+type Timeouts struct {
+	Header     time.Duration // stream: time to first response headers
+	NonStream  time.Duration // non-stream: whole request incl. body
+	StreamIdle time.Duration // stream: max silence between upstream bytes
+}
+
+func (t Timeouts) withDefaults() Timeouts {
+	if t.Header <= 0 {
+		t.Header = 60 * time.Second
+	}
+	if t.NonStream <= 0 {
+		t.NonStream = 120 * time.Second
+	}
+	if t.StreamIdle <= 0 {
+		t.StreamIdle = 120 * time.Second
+	}
+	return t
+}
+
+// outcome of one provider attempt.
+type outcome int
+
+const (
+	outRetry outcome = iota // try the next candidate
+	outDone                 // response fully handled (success or terminal error)
+)
+
+// llmCall carries the state of one client request across provider attempts.
+type llmCall struct {
+	s      *ChatService
+	w      http.ResponseWriter
+	r      *http.Request
+	client pproto
+
+	body       []byte
+	modelID    string
+	stream     bool
+	wantsUsage bool // chat client asked for stream_options.include_usage
+	creq       *cReq
+
+	userID    int64
+	keyID     string
+	model     data.Model
+	requestID string
+	started   time.Time
+	mode      string
+
+	provider data.Provider
+	status   int
+	success  bool
+	errMsg   string
+	notes    []string
+	usage    cUsage
+	outBytes int
+	settled  bool
+}
+
+func (c *llmCall) fail(e *cErr) {
+	c.status = e.Status
+	c.errMsg = e.Message
+	writeNativeError(c.w, c.client, e)
+}
+
+func (c *llmCall) note(s string) { c.notes = append(c.notes, s) }
+
+func (c *llmCall) logLine() string {
+	parts := make([]string, 0, len(c.notes)+1)
+	if c.errMsg != "" {
+		parts = append(parts, c.errMsg)
+	}
+	parts = append(parts, c.notes...)
+	return truncate(strings.Join(parts, "; "), 500)
+}
+
+func (c *llmCall) writeLog() {
+	_ = c.s.DB.Create(&data.RequestLog{
+		RequestID: c.requestID, UserID: c.userID, APIKeyID: c.keyID, ModelID: c.modelID,
+		ProviderCode: c.provider.ProviderCode, Mode: c.mode, StatusCode: c.status,
+		Success: c.success, LatencyMs: time.Since(c.started).Milliseconds(),
+		InputTokens: c.usage.Prompt(), OutputTokens: c.usage.Out, ErrorMessage: c.logLine(),
+		CreatedAt: time.Now(),
+	}).Error
+}
+
+// serveLLM is the shared entry for POST /v1/chat/completions, /v1/messages, /v1/responses.
+func (s *ChatService) serveLLM(w http.ResponseWriter, r *http.Request, client pproto) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBody))
+	if err != nil {
+		writeNativeError(w, client, newErr(http.StatusRequestEntityTooLarge, "request body too large or unreadable"))
+		return
+	}
+	raw, err := jsonMap(body)
+	if err != nil {
+		writeNativeError(w, client, newErr(http.StatusBadRequest, "request body must be valid JSON"))
+		return
+	}
+	modelID := str(raw["model"])
+	if modelID == "" {
+		writeNativeError(w, client, newErr(http.StatusBadRequest, "model required"))
+		return
+	}
+	userID, keyID, ok := s.authenticate(r)
+	if !ok {
+		writeNativeError(w, client, newErr(http.StatusUnauthorized, "valid API key required"))
+		return
+	}
+	if err := billing.EnsureBalance(s.DB, userID); err != nil {
+		e := newErr(http.StatusPaymentRequired, err.Error())
+		if be, ok := err.(*bizerr.BizError); ok && be.Code == bizerr.APIKeyInvalid {
+			e = newErr(http.StatusUnauthorized, be.Message)
+		}
+		writeNativeError(w, client, e)
+		return
+	}
+	var model data.Model
+	if err := s.DB.Where("model_id = ? AND deleted = ? AND enabled = ?", modelID, false, true).First(&model).Error; err != nil {
+		e := newErr(http.StatusNotFound, "Model not found: "+modelID)
+		e.Code = "model_not_found"
+		writeNativeError(w, client, e)
+		return
+	}
+	candidates, mode := routing.ResolveProviderCandidates(s.DB, model)
+	if len(candidates) == 0 {
+		writeNativeError(w, client, newErr(http.StatusServiceUnavailable, "Provider unavailable"))
+		return
+	}
+
+	c := &llmCall{
+		s: s, w: w, r: r, client: client, body: body, modelID: modelID,
+		userID: userID, keyID: keyID, model: model, requestID: uuid.NewString(),
+		started: time.Now(), mode: mode, provider: candidates[0], status: http.StatusOK,
+	}
+	c.stream, _ = raw["stream"].(bool)
+	c.wantsUsage, _ = obj(raw["stream_options"])["include_usage"].(bool)
+	defer c.writeLog()
+
+	if !anyUpstreamKey(s.DB, candidates) {
+		if client == protoChat && demoChatEnabled() {
+			c.demoChat()
+			return
+		}
+		c.fail(newErr(http.StatusServiceUnavailable, "No upstream key available — configure Providers API keys"))
+		return
+	}
+	c.run(candidates)
+}
+
+// run walks the candidates. Failover is only possible while nothing has been
+// written to the client (guaranteed by the attempt functions).
+func (c *llmCall) run(candidates []data.Provider) {
+	var last *cErr
+	for _, p := range candidates {
+		key := resolveUpstreamKey(c.s.DB, p)
+		if key == "" {
+			continue
+		}
+		if c.r.Context().Err() != nil {
+			c.status = 499
+			c.note("client disconnected before upstream answered")
+			return
+		}
+		c.provider = p
+		out, e := c.attempt(p, key)
+		if out == outDone {
+			return
+		}
+		last = e
+		c.noteFailure(p, e)
+	}
+	e := exhaustedError(last)
+	c.status = e.Status
+	if c.errMsg == "" {
+		c.errMsg = e.Message
+	}
+	writeNativeError(c.w, c.client, e)
+}
+
+func (c *llmCall) noteFailure(p data.Provider, e *cErr) {
+	if e == nil {
+		return
+	}
+	c.errMsg = fmt.Sprintf("%s: upstream status=%d %s", p.ProviderCode, e.Status, truncate(e.Message, 120))
+}
+
+// exhaustedError maps the last retryable failure to what the client may see.
+// Upstream credentials errors never leak details.
+func exhaustedError(last *cErr) *cErr {
+	if last == nil {
+		return newErr(http.StatusServiceUnavailable, "No upstream key available")
+	}
+	switch {
+	case last.Status == 429:
+		e := newErr(429, "upstream rate limit exceeded; retry later")
+		e.RetryAfter = last.RetryAfter
+		return e
+	case last.Status == 401 || last.Status == 403:
+		return newErr(http.StatusBadGateway, "upstream authentication failed")
+	case last.Status == http.StatusGatewayTimeout || last.Status == http.StatusRequestTimeout:
+		return newErr(http.StatusGatewayTimeout, "upstream timed out")
+	case last.Status >= 500 && last.Status != 502 && last.Status != 504:
+		return newErr(http.StatusBadGateway, fmt.Sprintf("upstream error (HTTP %d)", last.Status))
+	default:
+		return newErr(http.StatusBadGateway, "upstream unavailable")
+	}
+}
+
+// classify decides whether an upstream HTTP status may be retried on another candidate.
+func classify(status int) (retry bool) {
+	switch {
+	case status == 408, status == 429, status >= 500:
+		return true
+	case status == 401, status == 403: // this upstream key is bad; another candidate may work
+		return true
+	}
+	return false // 400/404/422/... are the caller's problem: surface, do not retry
+}
+
+func (c *llmCall) ensureCReq() (*cReq, *cErr) {
+	if c.creq != nil {
+		return c.creq, nil
+	}
+	cr, err := parseClientReq(c.client, c.body)
+	if err != nil {
+		return nil, newErr(http.StatusBadRequest, "invalid request: "+err.Error())
+	}
+	c.creq = cr
+	return cr, nil
+}
+
+// payloadFor builds the upstream request body.
+func (c *llmCall) payloadFor(up pproto) ([]byte, *cErr) {
+	if up == c.client {
+		if up == protoChat && c.stream {
+			out, _, err := injectIncludeUsage(c.body)
+			if err != nil {
+				return nil, newErr(http.StatusBadRequest, "invalid request: "+err.Error())
+			}
+			return out, nil
+		}
+		return c.body, nil
+	}
+	cr, e := c.ensureCReq()
+	if e != nil {
+		return nil, e
+	}
+	return encodeUpstreamReq(up, cr, c.stream), nil
+}
+
+func (c *llmCall) upstreamHeaders(req *http.Request, up pproto, key string) {
+	req.Header.Set("Content-Type", "application/json")
+	if c.stream {
+		req.Header.Set("Accept", "text/event-stream")
+	}
+	if up == protoAnthropic {
+		req.Header.Set("x-api-key", key)
+		ver := "2023-06-01"
+		if c.client == protoAnthropic {
+			if v := c.r.Header.Get("anthropic-version"); v != "" {
+				ver = v
+			}
+			if b := c.r.Header.Get("anthropic-beta"); b != "" {
+				req.Header.Set("anthropic-beta", b)
+			}
+		}
+		req.Header.Set("anthropic-version", ver)
+		return
+	}
+	req.Header.Set("Authorization", "Bearer "+key)
+}
+
+// send performs the upstream call. The returned cancel must be called by the caller.
+func (c *llmCall) send(p data.Provider, key string, up pproto, payload []byte) (*http.Response, context.CancelFunc, *cErr) {
+	t := c.s.timeouts()
+	var (
+		ctx    context.Context
+		cancel context.CancelFunc
+	)
+	var hdrFired atomic.Bool
+	var hdrTimer *time.Timer
+	if c.stream {
+		ctx, cancel = context.WithCancel(c.r.Context())
+		hdrTimer = time.AfterFunc(t.Header, func() { hdrFired.Store(true); cancel() })
+	} else {
+		ctx, cancel = context.WithTimeout(c.r.Context(), t.NonStream)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, upstreamURL(p, up), bytes.NewReader(payload))
+	if err != nil {
+		cancel()
+		return nil, nil, newErr(http.StatusBadGateway, "invalid upstream url")
+	}
+	c.upstreamHeaders(req, up, key)
+	resp, err := c.s.HTTP.Do(req)
+	if hdrTimer != nil {
+		hdrTimer.Stop()
+	}
+	if err != nil {
+		cancel()
+		return nil, nil, netErr(err, hdrFired.Load(), key)
+	}
+	return resp, cancel, nil
+}
+
+func netErr(err error, hdrFired bool, key string) *cErr {
+	msg := strings.ReplaceAll(err.Error(), key, "***")
+	var ne net.Error
+	if hdrFired || errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()) {
+		return &cErr{Status: http.StatusGatewayTimeout, Kind: "api_error", Message: "upstream timeout: " + msg}
+	}
+	return &cErr{Status: http.StatusBadGateway, Kind: "api_error", Message: "upstream network error: " + msg}
+}
+
+// attempt tries one provider.
+func (c *llmCall) attempt(p data.Provider, key string) (outcome, *cErr) {
+	up := upstreamFor(p, c.client)
+	payload, e := c.payloadFor(up)
+	if e != nil {
+		c.fail(e)
+		return outDone, nil
+	}
+	resp, cancel, e := c.send(p, key, up, payload)
+	if e != nil {
+		if c.r.Context().Err() != nil {
+			c.status = 499
+			c.note("client disconnected")
+			return outDone, nil
+		}
+		return outRetry, e
+	}
+	defer cancel()
+	if resp.StatusCode >= 300 {
+		return c.upstreamStatusError(resp, key)
+	}
+	if c.stream {
+		return c.doStream(resp, cancel, p, up, key)
+	}
+	return c.doNonStream(resp, p, up, key)
+}
+
+// upstreamStatusError handles a non-2xx upstream answer.
+func (c *llmCall) upstreamStatusError(resp *http.Response, key string) (outcome, *cErr) {
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	e := parseUpstreamError(resp.StatusCode, b, key)
+	e.RetryAfter = parseRetryAfter(resp.Header.Get("Retry-After"))
+	if classify(resp.StatusCode) {
+		return outRetry, e
+	}
+	// terminal: surface the upstream error in the CLIENT's protocol
+	c.fail(e)
+	return outDone, nil
+}
+
+// ---------- non-stream ----------
+
+func (c *llmCall) doNonStream(resp *http.Response, p data.Provider, up pproto, key string) (outcome, *cErr) {
+	defer resp.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxUpstreamBody))
+	if err != nil {
+		if c.r.Context().Err() != nil {
+			c.status = 499
+			c.note("client disconnected")
+			return outDone, nil
+		}
+		return outRetry, netErr(err, false, key)
+	}
+	cr, perr := decodeUpstreamResp(up, b)
+	if perr != nil {
+		return outRetry, newErr(http.StatusBadGateway, perr.Error())
+	}
+	u := c.finalUsage(cr.Usage, len(cr.Text)+toolBytes(cr.Tools), true)
+	c.settle(p, u)
+	c.success, c.status = true, http.StatusOK
+	if up == c.client {
+		ct := resp.Header.Get("Content-Type")
+		if ct == "" {
+			ct = "application/json"
+		}
+		c.w.Header().Set("Content-Type", ct)
+		c.w.WriteHeader(http.StatusOK)
+		_, _ = c.w.Write(b)
+		return outDone, nil
+	}
+	c.w.Header().Set("Content-Type", "application/json")
+	c.w.WriteHeader(http.StatusOK)
+	_, _ = c.w.Write(encodeClientResp(c.client, cr, c.modelID, shortID(c.requestID)))
+	return outDone, nil
+}
+
+func toolBytes(ts []cToolCall) int {
+	n := 0
+	for _, t := range ts {
+		n += len(t.Args) + len(t.Name)
+	}
+	return n
+}
+
+func shortID(requestID string) string { return strings.ReplaceAll(requestID, "-", "") }
+
+// ---------- usage + billing ----------
+
+// finalUsage fills gaps with a chars/4 estimate and flags it in the log.
+//
+// complete=false means the stream died early: Anthropic's message_start carries a
+// placeholder output_tokens (1), so the reported figure is raised to the estimate
+// of what was actually streamed.
+func (c *llmCall) finalUsage(u cUsage, outChars int, complete bool) cUsage {
+	est := false
+	if !complete {
+		if e := estimateTokens(outChars); e > u.Out {
+			u.Out, est = e, true
+		}
+	}
+	if u.Prompt() == 0 {
+		u.In = estimateTokens(len(c.body))
+		est = u.In > 0
+	}
+	if u.Out == 0 && outChars > 0 {
+		u.Out = estimateTokens(outChars)
+		est = true
+	}
+	if est {
+		c.note("usage_estimated")
+	}
+	return u
+}
+
+// settle charges exactly once per client request.
+func (c *llmCall) settle(p data.Provider, u cUsage) {
+	if c.settled {
+		return
+	}
+	c.settled = true
+	c.usage = u
+	if u.Prompt()+u.Out == 0 {
+		return
+	}
+	in, cr, cw := u.In, u.CacheRead, u.CacheWrite
+	// Cache tokens with no cache price are billed as ordinary input rather than free.
+	if c.model.CacheReadPrice <= 0 {
+		in, cr = in+cr, 0
+	}
+	if c.model.CacheWritePrice <= 0 {
+		in, cw = in+cw, 0
+	}
+	cost := billing.EstimateCostDetailed(c.model, in, u.Out, cr, cw, time.Now())
+	if cost <= 0 {
+		cost = 0.000001
+	}
+	if err := billing.ChargeUsage(c.s.DB, c.userID, c.keyID, c.modelID, p.ProviderCode, u.Prompt(), u.Out, cost, c.requestID); err != nil {
+		c.note("billing_failed: " + truncate(err.Error(), 100))
+	}
+	bumpProviderKeyUsage(c.s.DB, p.ID, u.Prompt()+u.Out)
+}
+
+// ---------- demo ----------
+
+func (c *llmCall) demoChat() {
+	inTok, outTok := int64(12), int64(24)
+	cost := billing.EstimateCost(c.model, inTok, outTok)
+	if cost <= 0 {
+		cost = 0.0001
+	}
+	if err := billing.ChargeUsage(c.s.DB, c.userID, c.keyID, c.modelID, c.provider.ProviderCode, inTok, outTok, cost, c.requestID); err != nil {
+		c.fail(newErr(http.StatusPaymentRequired, err.Error()))
+		return
+	}
+	c.usage = cUsage{In: inTok, Out: outTok}
+	c.success = true
+	writeDemoChat(c.w, c.requestID, c.modelID, c.mode, c.provider.ProviderCode, cost)
+}

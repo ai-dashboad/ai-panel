@@ -45,6 +45,7 @@
   "saveNow": "Copy and save now; client config is still available this session.",
   "copyAgain": "Copy again",
   "configureClient": "Configure client",
+  "oneClickConnect": "One-click connect",
   "done": "Done",
   "onboardTitle": "Client setup",
   "close": "Close",

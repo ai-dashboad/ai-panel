@@ -1,4 +1,4 @@
-.PHONY: all build build-backend build-frontend clean run-backend stop test lint help release test-install
+.PHONY: all build build-backend build-frontend clean run-backend stop test lint help release test-install mock-upstream
 
 all: help
 
@@ -18,6 +18,10 @@ clean:
 
 run-backend:
 	$(MAKE) -C backend run
+
+# Fake LLM vendor on :9090 for developing/testing the gateway without real keys (docs/MOCK_UPSTREAM.md)
+mock-upstream:
+	$(MAKE) -C backend mock-upstream
 
 dev-ui:
 	cd ai-panel-web && npm run dev

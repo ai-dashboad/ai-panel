@@ -12,6 +12,7 @@ import (
 	admin "github.com/ai-dashboad/ai-panel/backend/app/admin/service"
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
+	connect "github.com/ai-dashboad/ai-panel/backend/app/connect/service"
 	delivery "github.com/ai-dashboad/ai-panel/backend/app/delivery/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
 	key "github.com/ai-dashboad/ai-panel/backend/app/key/service"
@@ -59,6 +60,7 @@ func main() {
 
 	(&user.UserService{DB: db, JWT: jwtMgr}).RegisterRoutes(mux)
 	(&key.KeyService{DB: db}).RegisterRoutes(mux)
+	(&connect.ConnectService{DB: db}).RegisterRoutes(mux)
 	(&model.ModelService{DB: db}).RegisterRoutes(mux)
 	(&billing.BillingService{DB: db}).RegisterRoutes(mux)
 	(&channel.ProviderService{DB: db}).RegisterRoutes(mux)
@@ -80,7 +82,9 @@ func main() {
 	handler = mw.CORS(handler)
 
 	addr := env("HTTP_ADDR", ":8080")
-	httpSrv := khttp.NewServer(khttp.Address(addr), khttp.Timeout(120*time.Second))
+	// Timeout(0): a total request deadline would cut SSE streams. The LLM endpoints bound upstream
+	// calls themselves (see dispatch.Timeouts); cmd/gateway additionally applies a default deadline.
+	httpSrv := khttp.NewServer(khttp.Address(addr), khttp.Timeout(0))
 	httpSrv.HandlePrefix("/", handler)
 
 	app := kratos.New(

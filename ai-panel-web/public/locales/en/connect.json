@@ -1,0 +1,165 @@
+{
+  "eyebrow": "One-click setup",
+  "title": "Connect",
+  "lede": "Configure your CLI and IDE clients in one click. Paste your API key, pick a model, and copy the generated config. Everything is generated in your browser.",
+  "manageKeys": "API Keys",
+  "demo": {
+    "notice": "Read-only demo: snippets use a placeholder key. Sign in to your own panel to generate real configs."
+  },
+  "key": {
+    "title": "Your API key",
+    "fromCreate": "Using the key you just created. It exists only in this page's memory and is dropped when you leave.",
+    "placeholder": "Paste your key (sk-…)",
+    "pasteLabel": "API key",
+    "clear": "Clear",
+    "invalid": "This does not look like an AI Panel key (expected sk- followed by letters, digits, . _ -).",
+    "hint": "Keys are stored hashed, so the full key is only visible when you create it. Create a new key on the API Keys page, or paste an existing one.",
+    "scope": "Limit models to key",
+    "scopePlaceholder": "Optional: respect a key's allowed models",
+    "security": "The key never leaves your browser: it is not sent to the panel, not saved to storage, and not logged. The only exception is the Test button, which sends it to your own gateway endpoint when you click it.",
+    "placeholderTag": "Placeholder key — paste yours above"
+  },
+  "meta": {
+    "error": "Could not load connection info",
+    "retry": "Retry"
+  },
+  "endpoints": {
+    "title": "Endpoints",
+    "openai": "OpenAI-compatible base URL",
+    "anthropic": "Anthropic base URL (Claude Code adds /v1/messages)",
+    "source": {
+      "env": "Base URL comes from AI_PANEL_PUBLIC_URL.",
+      "forwarded": "Base URL derived from proxy headers (X-Forwarded-*).",
+      "request": "Base URL derived from this request's host."
+    },
+    "sourceTip": "If it is wrong, set AI_PANEL_PUBLIC_URL on the server."
+  },
+  "models": {
+    "title": "Models",
+    "restricted": "This key is restricted to specific models; only those are listed.",
+    "claude": "Claude / Anthropic protocol",
+    "openai": "OpenAI",
+    "gemini": "Gemini",
+    "other": "Other",
+    "none": "No models available",
+    "recommended": "recommended"
+  },
+  "os": {
+    "unix": "macOS / Linux",
+    "windows": "Windows PowerShell"
+  },
+  "preview": {
+    "hide": "Hide key in preview",
+    "show": "Show key in preview"
+  },
+  "tabs": {
+    "gui": "GUI clients"
+  },
+  "copy": {
+    "action": "Copy",
+    "done": "Copied",
+    "failed": "Copy failed — select the text and copy manually"
+  },
+  "ccswitch": {
+    "button": "Import to CC Switch",
+    "hint": "Opens CC Switch on this computer and asks you to confirm (CC Switch v4.0.10+). The link contains your key and is only handed to the local app."
+  },
+  "claude": {
+    "desc": "Claude Code talks to the Anthropic-compatible endpoint. Set the base URL and an auth token, then start claude.",
+    "noModel": "No Anthropic-protocol model is available to this key, so no model variables are generated.",
+    "withModels": "Pin models",
+    "minimal": "Base URL + token only",
+    "envTitle": "Environment variables (current terminal)",
+    "settingsTitle": "settings.json env block (merge into your existing file)",
+    "persistTitle": "Make it permanent",
+    "authNote": "ANTHROPIC_AUTH_TOKEN is sent as Authorization: Bearer, which every panel build accepts. Prefer it over ANTHROPIC_API_KEY (x-api-key), which older panel builds reject."
+  },
+  "codex": {
+    "desc": "Codex reads a custom provider ({{id}}) from config.toml and the key from an environment variable.",
+    "tomlTitle": "config.toml",
+    "envTitle": "Export the key ({{env}})",
+    "persistTitle": "Make it permanent",
+    "note": "Merge into your existing file if you already have one. wire_api = \"responses\" is the only value current Codex releases accept."
+  },
+  "gemini": {
+    "desc": "Gemini CLI reads these variables (names verified from the official Gemini CLI configuration docs).",
+    "unsupportedTitle": "Not supported by this gateway yet",
+    "unsupported": "Gemini CLI speaks the Gemini-native API (/v1beta/…), which this gateway does not expose. These variables will not work until native Gemini routes exist. To use Gemini models today, pick an OpenAI-compatible client and a gemini-* model.",
+    "envTitle": "Environment variables",
+    "httpsNote": "Gemini CLI requires an HTTPS base URL unless it points to localhost.",
+    "ccDisabled": "CC Switch's Gemini provider only supports the native Gemini API, which this gateway lacks."
+  },
+  "opencode": {
+    "desc": "Register AI Panel as an OpenAI-compatible provider in OpenCode.",
+    "current": "Current schema",
+    "legacy": "Older releases",
+    "envTitle": "Export the key ({{env}})",
+    "note": "The key is read from the environment variable, so it is not written into the JSON file."
+  },
+  "gui": {
+    "desc": "For GUI clients, paste these three values into the OpenAI-compatible provider settings.",
+    "note": "Menu names vary by client version. If a client adds /v1 itself and you get a 404, remove /v1 from the base URL.",
+    "cursor": {
+      "name": "Cursor",
+      "steps": "Settings → Models → OpenAI API Key, enable the base URL override, then add the model name manually."
+    },
+    "cline": {
+      "name": "Cline",
+      "steps": "API Provider: OpenAI Compatible, then fill in Base URL, API Key, and Model ID."
+    },
+    "roo": {
+      "name": "Roo Code",
+      "steps": "API Provider: OpenAI Compatible, then fill in Base URL, API Key, and Model."
+    },
+    "cherry": {
+      "name": "Cherry Studio",
+      "steps": "Settings → Model Provider → Add (type OpenAI), set the API address and key, then add the model ID."
+    },
+    "chatbox": {
+      "name": "Chatbox",
+      "steps": "Settings → Model Provider → OpenAI API (or a custom OpenAI-compatible provider), set the API host and key."
+    },
+    "openwebui": {
+      "name": "Open WebUI",
+      "steps": "Admin Settings → Connections → OpenAI API → add a connection with the URL and key."
+    }
+  },
+  "fields": {
+    "baseUrl": "Base URL",
+    "apiKey": "API Key",
+    "model": "Model",
+    "provider": "Provider"
+  },
+  "sdk": {
+    "openai": "OpenAI-compatible",
+    "anthropic": "Anthropic Messages",
+    "anthropicNote": "The SDKs are configured with an auth token so they send Authorization: Bearer, which every panel build accepts (x-api-key is only accepted by newer builds)."
+  },
+  "test": {
+    "title": "Test connection",
+    "desc": "Sends one tiny non-streaming request (max 8 tokens) with your key from this browser to your own endpoint. It may use a few tokens of your quota.",
+    "demo": "Disabled in the read-only demo.",
+    "run": "Run test",
+    "target": "Target: {{url}}",
+    "needKey": "Paste a valid key above to enable the test.",
+    "ok": "Connected — {{ms}} ms (HTTP {{status}})",
+    "reply": "Model replied: {{reply}}",
+    "fail": "{{kind}} after {{ms}} ms",
+    "kind": {
+      "network": "Network / CORS error",
+      "http": "HTTP error",
+      "business": "Gateway error",
+      "timeout": "Timeout",
+      "parse": "Unexpected response"
+    },
+    "hint": {
+      "network": "The browser could not reach {{url}}. Causes: the server is down, the public URL is wrong (set AI_PANEL_PUBLIC_URL), mixed content (HTTPS page calling HTTP), or CORS on a different origin. Your terminal clients are not affected by CORS; try the curl snippet.",
+      "timeout": "No response in time. The upstream model may be slow or unreachable.",
+      "unauthorized": "The key was rejected. Check it was copied completely and has not been deleted or disabled.",
+      "quota": "The key is valid and reached the gateway, but the account has no usable quota. Top up and try again.",
+      "business": "The gateway answered but refused the request, for example insufficient balance or an unknown model.",
+      "parse": "The response was not JSON. A proxy in front of the panel may be rewriting it.",
+      "http": "The gateway returned an error status. See the details above."
+    }
+  }
+}

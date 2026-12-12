@@ -12,6 +12,7 @@ import SkillsPage from '@/pages/skills/SkillsPage'
 import PromptsPage from '@/pages/prompts/PromptsPage'
 import SessionsPage from '@/pages/sessions/SessionsPage'
 import ApiKeysPage from '@/pages/api-keys/ApiKeysPage'
+import ConnectPage from '@/pages/connect/ConnectPage'
 import ModelsPage from '@/pages/models/ModelsPage'
 import UsagePage from '@/pages/usage/UsagePage'
 import AdminUsersPage from '@/pages/admin/UsersPage'
@@ -99,6 +100,7 @@ export const router = createBrowserRouter([
           { path: '/usage', element: <UsagePage /> },
           { path: '/recharge', element: <RechargePage /> },
           { path: '/api-keys', element: <ApiKeysPage /> },
+          { path: '/connect', element: <ConnectPage /> },
           { path: '/settings', element: <SettingsPage /> },
           {
             element: <RequireAuth admin />,

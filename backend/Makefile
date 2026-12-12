@@ -1,4 +1,4 @@
-.PHONY: build run gateway test tidy docker
+.PHONY: build run gateway test tidy docker mock-upstream
 
 build: gateway
 
@@ -11,6 +11,11 @@ run: gateway
 
 test:
 	go test ./...
+
+# Fake LLM vendor on :9090 (OpenAI chat/responses + Anthropic). See ../docs/MOCK_UPSTREAM.md
+# MOCK_UPSTREAM_ADDR / MOCK_UPSTREAM_KEYS / MOCK_UPSTREAM_DELAY override the defaults.
+mock-upstream:
+	go run ./cmd/mockupstream
 
 tidy:
 	go mod tidy
