@@ -10,7 +10,7 @@ package data
 // at startup on existing databases, which is the point: schema changes must ship as a migration
 // (see migrations.go and docs/DATABASE.md).
 func AllModels() []interface{} {
-	return []interface{}{
+	ms := []interface{}{
 		&User{},
 		&APIKey{},
 		&Provider{},
@@ -42,4 +42,8 @@ func AllModels() []interface{} {
 		&PaymentOrder{},
 		&PaymentSetting{},
 	}
+	// auth feature groups own their model lists (and migrations v2 / v3) in separate files
+	ms = append(ms, authCoreModels()...)
+	ms = append(ms, authAltModels()...)
+	return ms
 }

@@ -25,6 +25,7 @@ const (
 	defaultGitHubAPI    = "https://api.github.com"
 	latestCacheTTL      = 6 * time.Hour
 	latestFailureTTL    = 15 * time.Minute
+	behindProbeEvery    = 10 * time.Minute // re-check GitHub at most this often while the cached latest is older than the running build
 	latestFetchTimeout  = 4 * time.Second
 	firstRequestWait    = 2 * time.Second
 	releaseNotesMaxRune = 4000
@@ -91,10 +92,11 @@ type VersionService struct {
 
 	updCache updaterCache
 
-	mu         sync.Mutex
-	cache      *latestRelease
-	refreshing bool
-	refreshed  chan struct{}
+	mu            sync.Mutex
+	cache         *latestRelease
+	behindProbeAt time.Time // last forced refresh because the cached latest was older than the running build
+	refreshing    bool
+	refreshed     chan struct{}
 
 	upgradeMu    sync.Mutex
 	upgradeBusy  bool
@@ -251,7 +253,19 @@ func (s *VersionService) latest(ctx context.Context) *latestRelease {
 		if !c.OK {
 			ttl = latestFailureTTL
 		}
-		if time.Since(c.CheckedAt) > ttl {
+		age := time.Since(c.CheckedAt)
+		// A cached "latest" that is older than the running build is provably stale (we upgraded after
+		// it was fetched): refresh sooner than the normal TTL, but not more than once every behindProbeEvery.
+		behindRunning := c.OK && !isDevVersion(s.Build.Version) && CompareSemver(c.Version, s.Build.Version) < 0
+		if !(age > ttl) && behindRunning {
+			s.mu.Lock()
+			if time.Since(s.behindProbeAt) > behindProbeEvery && age > behindProbeEvery {
+				s.behindProbeAt = time.Now()
+				age = ttl + 1 // fall through to the refresh below
+			}
+			s.mu.Unlock()
+		}
+		if age > ttl {
 			go s.refresh()
 		}
 		return c

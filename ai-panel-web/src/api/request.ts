@@ -11,6 +11,18 @@ export interface ApiResponse<T = unknown> {
   data: T
 }
 
+/** Business error carrying the envelope `code` and `data` (e.g. 429 retryAfter, 4301 captchaRequired). */
+export class ApiError extends Error {
+  code: number
+  data: unknown
+  constructor(message: string, code: number, data?: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.data = data
+  }
+}
+
 const request: AxiosInstance = axios.create({
   baseURL: '/api/v1',
   timeout: 30000,
@@ -29,6 +41,11 @@ declare module 'axios' {
   export interface AxiosRequestConfig {
     /** When true, HTTP/business errors do not show a global toast. */
     skipErrorToast?: boolean
+    /**
+     * When true, a 401 is handed to the caller instead of logging out and redirecting
+     * (login / MFA / password-confirmation calls where 401 means "wrong credentials").
+     */
+    skipAuthRedirect?: boolean
   }
 }
 
@@ -39,6 +56,9 @@ request.interceptors.response.use(
       return response.data
     }
     const silent = Boolean(response.config?.skipErrorToast)
+    if (code === 401 && response.config?.skipAuthRedirect) {
+      return Promise.reject(new ApiError(msg || 'Unauthorized', code, (response.data as ApiResponse).data))
+    }
     if (code === 401) {
       useUserStore.getState().logout()
       window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`
@@ -48,7 +68,7 @@ request.interceptors.response.use(
       else if (code === 429) message.error('Rate limit exceeded, please try again later')
       else message.error(msg || 'Request failed')
     }
-    const err = new Error(msg || 'Request failed')
+    const err = new ApiError(msg || 'Request failed', code, (response.data as ApiResponse).data)
     if (code >= 500 || code === 404) {
       captureApiError(err, {
         url: response.config?.url,
@@ -62,7 +82,7 @@ request.interceptors.response.use(
     const silent = Boolean(error.config?.skipErrorToast)
     if (error.response) {
       const { status, data } = error.response
-      if (status === 401) {
+      if (status === 401 && !error.config?.skipAuthRedirect) {
         useUserStore.getState().logout()
         window.location.href = '/login'
       }

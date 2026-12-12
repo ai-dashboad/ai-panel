@@ -227,3 +227,33 @@ func TestEnvHelpers(t *testing.T) {
 		t.Fatal("0 disables reset")
 	}
 }
+
+// auth-core: every new mutating endpoint must be blocked on the read-only demo instance, and the
+// harmless read-only ones must stay reachable.
+func TestReadOnlyBlocksAuthCoreWrites(t *testing.T) {
+	h, hits := newGuard(t, Options{DocsURL: "https://docs.example.test"})
+	for _, c := range []struct{ method, path string }{
+		{"POST", "/api/v1/auth/mfa/verify"},
+		{"POST", "/api/v1/auth/password/forgot"},
+		{"POST", "/api/v1/auth/password/reset"},
+		{"POST", "/api/v1/users/me/2fa/totp/setup"},
+		{"POST", "/api/v1/users/me/2fa/totp/enable"},
+		{"POST", "/api/v1/users/me/2fa/totp/disable"},
+		{"POST", "/api/v1/users/me/2fa/recovery-codes/regenerate"},
+	} {
+		if rec := do(h, c.method, c.path, `{}`); rec.Code != http.StatusForbidden {
+			t.Errorf("%s %s: status %d, want 403", c.method, c.path, rec.Code)
+		}
+	}
+	if *hits != 0 {
+		t.Fatalf("%d blocked requests reached the handler", *hits)
+	}
+	for _, p := range []string{"/api/v1/auth/config", "/api/v1/users/me/security", "/api/v1/users/me/security/events"} {
+		if rec := do(h, "GET", p, ""); rec.Code != http.StatusOK {
+			t.Errorf("GET %s: status %d, want 200", p, rec.Code)
+		}
+	}
+	if *hits != 3 {
+		t.Fatalf("GET handlers reached: %d", *hits)
+	}
+}

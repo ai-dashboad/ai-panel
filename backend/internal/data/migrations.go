@@ -13,6 +13,8 @@ import "gorm.io/gorm"
 func builtinMigrations() []Migration {
 	return []Migration{
 		{Version: 1, Name: "baseline: all application tables", Up: migrateV1Baseline},
+		{Version: 2, Name: "auth core: login events, account recovery tokens, TOTP, backup codes", Up: migrateV2AuthCore},
+		{Version: 3, Name: "auth alt: passkeys, QR login, OAuth identities", Up: migrateV3AuthAlt},
 	}
 }
 

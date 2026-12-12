@@ -16,6 +16,7 @@ export const I18N_NAMESPACES = [
   'layout',
   'settings',
   'auth',
+  'security',
   'dashboard',
   'users',
   'keys',

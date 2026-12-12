@@ -51,6 +51,19 @@ var publicRoutes = map[string]string{
 	"POST /api/v1/auth/login":    "login",
 	"POST /api/v1/auth/register": "signup",
 	"POST /api/v1/auth/logout":   "stateless logout",
+	// auth-core: capability discovery, second factor, password reset (all rate limited / token gated)
+	"GET /api/v1/auth/config":           "auth-core: login page capability discovery (no secrets)",
+	"POST /api/v1/auth/mfa/verify":      "auth-core: needs a signed 5-minute mfaToken, throttled like passwords",
+	"POST /api/v1/auth/password/forgot": "auth-core: always {ok:true}, rate limited per IP + e-mail, optional captcha",
+	"POST /api/v1/auth/password/reset":  "auth-core: needs the single-use e-mail reset token (SHA-256 stored)",
+	// auth-alt: alternative sign-in entry points. Each is gated by a server-side secret
+	// (WebAuthn challenge + signature, QR pollToken, OAuth signed state cookie) and rate limited.
+	"POST /api/v1/auth/passkey/login/begin":      "passkey login: issues a challenge, rate limited, decoy for unknown users",
+	"POST /api/v1/auth/passkey/login/finish":     "passkey login: single-use challenge + authenticator signature",
+	"POST /api/v1/auth/qr/create":                "QR login: requester creates a code (rate limited per IP)",
+	"GET /api/v1/auth/qr/status":                 "QR login: poll with code + secret pollToken",
+	"GET /api/v1/auth/oauth/{provider}/start":    "OAuth: browser redirect to the provider",
+	"GET /api/v1/auth/oauth/{provider}/callback": "OAuth: provider redirect back, state cookie + single-use state row",
 	// public catalog / pricing page
 	"GET /api/v1/models":              "public model catalog",
 	"GET /api/v1/models/{modelId}":    "public model detail",

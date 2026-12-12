@@ -31,17 +31,17 @@ func versions(t *testing.T, db *gorm.DB) []int {
 func TestMigrateFreshDatabase(t *testing.T) {
 	testpg.EachDB(t, func(t *testing.T, db *gorm.DB, driver, dsn string) {
 		st, err := GetMigrationState(db)
-		if err != nil || st.HasMigrationTable || st.LegacySchema || len(st.Pending) != 1 {
+		if err != nil || st.HasMigrationTable || st.LegacySchema || len(st.Pending) != len(builtinMigrations()) {
 			t.Fatalf("fresh state: %+v err=%v", st, err)
 		}
 		if err := CheckSchema(db); !errors.Is(err, ErrSchemaOutOfDate) {
 			t.Fatalf("CheckSchema on fresh db: %v", err)
 		}
 		res, err := MigrateUp(ctx(), db, MigrateOptions{})
-		if err != nil || len(res.Applied) != 1 || res.Applied[0] != 1 || res.Adopted {
+		if err != nil || len(res.Applied) != len(builtinMigrations()) || res.Applied[0] != 1 || res.Adopted {
 			t.Fatalf("MigrateUp: %+v %v", res, err)
 		}
-		if got := versions(t, db); len(got) != 1 || got[0] != 1 {
+		if got := versions(t, db); len(got) != len(builtinMigrations()) || got[0] != 1 {
 			t.Fatalf("versions %v", got)
 		}
 		if err := CheckSchema(db); err != nil {
@@ -52,7 +52,7 @@ func TestMigrateFreshDatabase(t *testing.T) {
 		if err != nil || len(res.Applied) != 0 {
 			t.Fatalf("second MigrateUp: %+v %v", res, err)
 		}
-		if got := versions(t, db); len(got) != 1 {
+		if got := versions(t, db); len(got) != len(builtinMigrations()) {
 			t.Fatalf("versions after repeat %v", got)
 		}
 		var sm SchemaMigration
@@ -100,10 +100,10 @@ func TestMigrateAdoptsLegacyDatabase(t *testing.T) {
 		}
 
 		res, err := MigrateUp(ctx(), db, MigrateOptions{})
-		if err != nil || !res.Adopted || len(res.Applied) != 1 {
+		if err != nil || !res.Adopted || len(res.Applied) != len(builtinMigrations()) {
 			t.Fatalf("adopt: %+v %v", res, err)
 		}
-		if got := versions(t, db); len(got) != 1 || got[0] != 1 {
+		if got := versions(t, db); len(got) != len(builtinMigrations()) || got[0] != 1 {
 			t.Fatalf("versions %v", got)
 		}
 		if err := VerifySchema(db); err != nil {
@@ -265,10 +265,10 @@ func TestConcurrentInstancesMigrateAndSeedOnce(t *testing.T) {
 		for _, a := range applied {
 			runs += len(a)
 		}
-		if runs != 1 {
-			t.Fatalf("migration v1 executed %d times across instances (%v), want exactly 1", runs, applied)
+		if runs != len(builtinMigrations()) {
+			t.Fatalf("each migration must execute exactly once; executed %d migration runs across instances (%v), want %d", runs, applied, len(builtinMigrations()))
 		}
-		if got := versions(t, db); len(got) != 1 || got[0] != 1 {
+		if got := versions(t, db); len(got) != len(builtinMigrations()) || got[0] != 1 {
 			t.Fatalf("versions %v", got)
 		}
 		count := func(model interface{}) int64 {

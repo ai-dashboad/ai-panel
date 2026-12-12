@@ -22,5 +22,6 @@
   "delivery": "Delivery",
   "skus": "Product SKUs",
   "orders": "External Orders",
-  "settings": "Settings"
+  "settings": "Settings",
+  "security": "Security"
 }

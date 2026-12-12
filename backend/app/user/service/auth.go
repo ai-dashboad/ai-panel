@@ -5,12 +5,16 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/captcha"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/mailer"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/ratelimit"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -19,6 +23,16 @@ import (
 type UserService struct {
 	DB  *gorm.DB
 	JWT *auth.Manager
+
+	// Optional overrides (nil = resolved from the environment on first use; see core_state.go).
+	Mailer  mailer.Sender     // SMTP from AI_PANEL_SMTP_*; nil and unconfigured = mail features off
+	Captcha captcha.Verifier  // Turnstile from AI_PANEL_TURNSTILE_*; nil and unconfigured = no captcha
+	Limiter ratelimit.Limiter // attempt-rate limiter; nil = ratelimit.Active() (Redis when configured)
+	Now     func() time.Time  // clock (tests)
+
+	async  func(func()) // runs background work (tests run it inline)
+	rtOnce sync.Once
+	rtv    coreRT
 }
 
 func (s *UserService) RegisterRoutes(mux *http.ServeMux) {
@@ -30,6 +44,8 @@ func (s *UserService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/users/me/password", s.changePassword)
 	mux.HandleFunc("GET /api/v1/users/me/plan", s.myPlan)
 	mux.HandleFunc("GET /api/v1/users/{id}", s.getByID)
+	s.registerCoreRoutes(mux)
+	s.registerAltRoutes(mux)
 }
 
 type registerReq struct {
@@ -42,6 +58,7 @@ type registerReq struct {
 type loginReq struct {
 	UsernameOrEmail string `json:"usernameOrEmail"`
 	Password        string `json:"password"`
+	CaptchaToken    string `json:"captchaToken"`
 }
 
 func (s *UserService) register(w http.ResponseWriter, r *http.Request) {
@@ -79,35 +96,58 @@ func (s *UserService) register(w http.ResponseWriter, r *http.Request) {
 	response.WriteOK(w, userDTO(u))
 }
 
+// login: password sign-in with throttling, optional captcha and TOTP second factor.
+// Contract: docs/AUTH_API.md ("Password login, throttling, captcha, MFA").
 func (s *UserService) login(w http.ResponseWriter, r *http.Request) {
 	var req loginReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.WriteFail(w, 200, bizerr.ParamError, "Invalid body")
+	if !readJSON(w, r, &req) {
 		return
 	}
-	var u data.User
-	q := s.DB.Where("username = ? OR email = ?", req.UsernameOrEmail, req.UsernameOrEmail).First(&u)
-	if q.Error != nil {
-		response.WriteFail(w, 200, bizerr.Unauthorized, "Invalid credentials")
+	ident := strings.TrimSpace(req.UsernameOrEmail)
+	if ident == "" || req.Password == "" || len(ident) > 254 {
+		response.WriteFail(w, 200, bizerr.ParamError, "usernameOrEmail and password required")
 		return
 	}
-	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)) != nil {
-		response.WriteFail(w, 200, bizerr.Unauthorized, "Invalid credentials")
+	ak := acctKey(ident)
+	g, ok := s.loginGate(w, r, "login", true, req.CaptchaToken, ak)
+	if !ok {
 		return
 	}
-	if u.Role == "" {
-		u.Role = "employee"
+
+	u, found := s.findUserByIdent(ident)
+	// Always run exactly one bcrypt comparison, also for unknown accounts, so response time does
+	// not reveal whether the account exists.
+	hash := dummyBcryptHash()
+	if found {
+		hash = u.PasswordHash
 	}
-	token, exp, err := s.JWT.Issue(u.ID, u.Username, u.Role)
-	if err != nil {
-		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+	pwOK := bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.Password)) == nil
+	if !found || !pwOK {
+		if found {
+			s.recordLogin(r, u, "password", false)
+		}
+		s.loginFailed(w, r, g, ak)
 		return
 	}
-	response.WriteOK(w, map[string]interface{}{
-		"token":     token,
-		"expiresAt": exp.UTC().Format(time.RFC3339),
-		"user":      userDTO(u),
-	})
+	if u.Status != 1 {
+		response.WriteFail(w, 200, bizerr.Forbidden, "Account is disabled")
+		return
+	}
+	if s.totpEnabled(u.ID) {
+		// Second factor still pending: no session yet, counters are NOT cleared (otherwise a
+		// password holder could reset the code-guessing counter by logging in again).
+		tok, _, err := s.JWT.IssueScoped(u.ID, u.Username, mfaPurpose, mfaTokenTTL)
+		if err != nil {
+			response.WriteFail(w, 200, bizerr.InternalError, "Token error")
+			return
+		}
+		response.WriteOK(w, map[string]interface{}{
+			"mfaRequired": true, "mfaToken": tok, "methods": []string{"totp", "recovery"},
+		})
+		return
+	}
+	s.throttleClear(r.Context(), ak, acctKey(u.Username), acctKey(u.Email))
+	s.finishLogin(w, r, u, "password")
 }
 
 func (s *UserService) logout(w http.ResponseWriter, r *http.Request) {

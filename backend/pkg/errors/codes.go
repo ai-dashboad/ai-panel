@@ -8,6 +8,7 @@ const (
 	Forbidden          = 403
 	NotFound           = 404
 	Conflict           = 409
+	TooManyRequests    = 429 // login/MFA locked or rate limited; data.retryAfter = seconds
 	InternalError      = 500
 	ServiceUnavailable = 503
 
@@ -16,6 +17,7 @@ const (
 	APIKeyLimitReached = 4101
 	APIKeyInvalid      = 4102
 	InsufficientQuota  = 4201
+	CaptchaRequired    = 4301 // login/forgot-password needs a captchaToken; data.captchaRequired = true
 )
 
 type BizError struct {

@@ -26,6 +26,7 @@ import {
   GlobalOutlined,
   CheckOutlined,
   ThunderboltOutlined,
+  SafetyCertificateOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useUserStore, type UiTheme } from '@/stores/user'
@@ -73,6 +74,7 @@ const sections: Section[] = [
       { path: '/recharge', titleKey: 'nav.recharge', icon: <WalletOutlined /> },
       { path: '/api-keys', titleKey: 'nav.apiKeys', icon: <KeyOutlined /> },
       { path: '/settings', titleKey: 'nav.account', icon: <UserOutlined /> },
+      { path: '/settings/security', titleKey: 'nav.security', icon: <SafetyCertificateOutlined /> },
     ],
   },
   {
@@ -155,7 +157,7 @@ export default function MainLayout() {
       (m) =>
         location.pathname === m.path ||
         (m.path !== '/settings' && location.pathname.startsWith(m.path + '/')),
-    )?.path || location.pathname
+    )?.path || (location.pathname.startsWith('/settings') ? '/settings' : location.pathname)
 
   const initials = (userInfo?.username || 'U').charAt(0).toUpperCase()
 

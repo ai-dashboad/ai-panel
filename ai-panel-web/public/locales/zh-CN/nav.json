@@ -22,5 +22,6 @@
   "delivery": "履约发货",
   "skus": "商品 SKU",
   "orders": "外部订单",
-  "settings": "设置"
+  "settings": "设置",
+  "security": "账户安全"
 }

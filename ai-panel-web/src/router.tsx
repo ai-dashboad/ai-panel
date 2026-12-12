@@ -4,6 +4,10 @@ import MainLayout from '@/layouts/MainLayout'
 import PublicLayout from '@/layouts/PublicLayout'
 import LoginPage from '@/pages/auth/LoginPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
+import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage'
+import ResetPasswordPage from '@/pages/auth/ResetPasswordPage'
+import OAuthCallbackPage from '@/pages/auth/OAuthCallbackPage'
+import QrApprovePage from '@/pages/auth/QrApprovePage'
 import SetupPage from '@/pages/setup/SetupPage'
 import DashboardPage from '@/pages/dashboard/DashboardPage'
 import ProvidersPage from '@/pages/providers/ProvidersPage'
@@ -29,16 +33,17 @@ import NotFoundPage from '@/pages/error/NotFoundPage'
 import PricingPage from '@/pages/public/PricingPage'
 import DocsPage from '@/pages/public/DocsPage'
 
-function RequireAuth({ admin }: { admin?: boolean }) {
+function RequireAuth({ admin, skipSetup }: { admin?: boolean; skipSetup?: boolean }) {
   const location = useLocation()
   const token = useUserStore((s) => s.token)
   const role = useUserStore((s) => s.userInfo?.role)
   const setupComplete = localStorage.getItem('setupComplete')
 
   if (!token) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    // Keep the query string (e.g. /qr-login?code=…) so the user lands back on the same request.
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
   }
-  if (!setupComplete && location.pathname !== '/setup') {
+  if (!skipSetup && !setupComplete && location.pathname !== '/setup') {
     return <Navigate to="/setup" replace />
   }
   if (admin && role !== 'admin') {
@@ -80,6 +85,15 @@ export const router = createBrowserRouter([
       { path: '/register', element: <RegisterPage /> },
     ],
   },
+  // Reachable with or without a session: reset links come from e-mail, the OAuth callback sets the session.
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
+  { path: '/login/callback', element: <OAuthCallbackPage /> },
+  {
+    path: '/qr-login',
+    element: <RequireAuth skipSetup />,
+    children: [{ index: true, element: <QrApprovePage /> }],
+  },
   {
     path: '/setup',
     element: <RequireAuth />,
@@ -102,6 +116,7 @@ export const router = createBrowserRouter([
           { path: '/api-keys', element: <ApiKeysPage /> },
           { path: '/connect', element: <ConnectPage /> },
           { path: '/settings', element: <SettingsPage /> },
+          { path: '/settings/:tab', element: <SettingsPage /> },
           {
             element: <RequireAuth admin />,
             children: [

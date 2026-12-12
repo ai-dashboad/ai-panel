@@ -274,3 +274,34 @@ func TestAdminForceRefresh(t *testing.T) {
 		t.Fatalf("admin refresh did not re-fetch: %d", hits)
 	}
 }
+
+// After the gateway itself is upgraded, a cached "latest" that is older than the running build must be
+// refreshed well before the 6 h TTL, otherwise the console keeps advertising an outdated latest version.
+func TestStaleLatestOlderThanRunningBuildRefreshes(t *testing.T) {
+	var hits int32
+	gh := fakeGitHub(t, "v0.5.1", &hits)
+	s := newSvc("0.5.1", gh.URL)
+	s.cache = &latestRelease{Version: "0.5.0", OK: true, CheckedAt: time.Now().Add(-time.Hour)}
+
+	_ = s.Info(context.Background()) // serves the stale value, kicks off a background refresh
+	deadline := time.Now().Add(3 * time.Second)
+	for atomic.LoadInt32(&hits) == 0 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if atomic.LoadInt32(&hits) == 0 {
+		t.Fatal("expected a refresh because cached latest (0.5.0) is older than the running build (0.5.1)")
+	}
+	for i := 0; i < 50 && s.Info(context.Background()).LatestVersion != "0.5.1"; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if got := s.Info(context.Background()).LatestVersion; got != "0.5.1" {
+		t.Fatalf("latest after refresh = %q", got)
+	}
+	n := atomic.LoadInt32(&hits)
+	for i := 0; i < 5; i++ {
+		s.Info(context.Background())
+	}
+	if atomic.LoadInt32(&hits) != n {
+		t.Fatal("refresh must not repeat once the cache is current")
+	}
+}

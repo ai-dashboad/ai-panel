@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Form, Input, Select, Tabs, message } from 'antd'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useUserStore, type UiTheme } from '@/stores/user'
 import { userApi } from '@/api/user'
 import { useI18n } from '@/i18n/useI18n'
 import VersionCard from '@/components/VersionCard'
+import SecurityPanel from './security/SecurityPanel'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import type { Rule } from 'antd/es/form'
 
+const TAB_KEYS = ['profile', 'security', 'preferences', 'about']
+
 export default function SettingsPage() {
+  const navigate = useNavigate()
+  const { tab } = useParams<{ tab?: string }>()
+  const activeTab = tab && TAB_KEYS.includes(tab) ? tab : 'profile'
   const userInfo = useUserStore((s) => s.userInfo)
   const fetchUserInfo = useUserStore((s) => s.fetchUserInfo)
   const language = useUserStore((s) => s.language)
@@ -58,6 +65,8 @@ export default function SettingsPage() {
   return (
     <Card title={t('settings.title')}>
       <Tabs
+        activeKey={activeTab}
+        onChange={(key) => navigate(key === 'profile' ? '/settings' : `/settings/${key}`)}
         items={[
           {
             key: 'profile',
@@ -98,6 +107,7 @@ export default function SettingsPage() {
             key: 'security',
             label: t('settings.security'),
             children: (
+              <div>
               <div style={{ maxWidth: 500 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>
                   {t('settings.changePassword')}
@@ -141,6 +151,8 @@ export default function SettingsPage() {
                     </Button>
                   </Form.Item>
                 </Form>
+              </div>
+                <SecurityPanel />
               </div>
             ),
           },
