@@ -22,7 +22,7 @@ import { useAuthConfig } from './useAuthConfig'
 import MfaStep from './components/MfaStep'
 import QrLoginPanel from './components/QrLoginPanel'
 import TurnstileWidget from './components/TurnstileWidget'
-import BrandMark from '@/components/BrandMark'
+import AuthChrome from './components/AuthChrome'
 import './auth.scss'
 
 interface Creds {
@@ -269,6 +269,7 @@ export default function LoginPage() {
     <>
       <DemoBanner />
       <main className="auth-page">
+        <AuthChrome />
         <div className={`auth-shell ${showQr ? 'has-qr' : ''}`} data-testid="auth-shell">
           <div className="auth-main">
             {mfa ? (
@@ -288,10 +289,6 @@ export default function LoginPage() {
               />
             ) : (
               <>
-                <div className="auth-brand">
-                  <BrandMark size={44} className="auth-brand__mark" />
-                  <span className="auth-brand__name">{t('auth.brand')}</span>
-                </div>
                 <h1 className="auth-title">{t('auth.welcomeBack')}</h1>
                 <p className="auth-subtitle">{t('auth.signInHint')}</p>
 
@@ -425,11 +422,6 @@ export default function LoginPage() {
                       <span>{t('auth.noAccount')}</span> <Link to="/register">{t('auth.createOne')}</Link>
                     </>
                   )}
-                  <div className="auth-footer__links">
-                    <Link to="/pricing">{t('auth.pricing')}</Link>
-                    <span aria-hidden> · </span>
-                    <Link to="/docs">{t('auth.docs')}</Link>
-                  </div>
                 </div>
               </>
             )}

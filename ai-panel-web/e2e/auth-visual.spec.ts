@@ -35,7 +35,7 @@ test.describe('login page visuals', () => {
     const form = await page.locator('.auth-main').boundingBox()
     const qr = await page.getByTestId('qr-panel').boundingBox()
     expect(form && qr && qr.x >= form.x + form.width - 1).toBeTruthy() // QR is to the right of the form
-    expect(await rgb(page, '.auth-shell')).toBe('rgb(49, 51, 56)') // --dc-bg-primary (dark)
+    expect(await rgb(page, '.auth-shell')).toBe('rgba(43, 45, 49, 0.78)') // translucent dark glass card
     await page.screenshot({ path: `${SHOT_DIR}/ai-panel-login-dark-desktop.png` })
   })
 
@@ -46,7 +46,7 @@ test.describe('login page visuals', () => {
     await page.goto('/login')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expect(page.getByTestId('qr-svg')).toBeVisible()
-    expect(await rgb(page, '.auth-shell')).toBe('rgb(255, 255, 255)')
+    expect(await rgb(page, '.auth-shell')).toBe('rgba(255, 255, 255, 0.82)')
     expect(await rgb(page, '.auth-title', 'color')).toBe('rgb(6, 6, 7)')
     // the page background is light too (no dark gradient behind a white card)
     const bg = await page.locator('.auth-page').first().evaluate((el) => getComputedStyle(el).backgroundImage)
@@ -88,7 +88,7 @@ test.describe('login page visuals', () => {
     await mockLoginApi(page, { passwordReset: true })
     await page.goto('/forgot-password')
     await expect(page.getByTestId('forgot-page')).toBeVisible()
-    expect(await rgb(page, '.auth-shell')).toBe('rgb(255, 255, 255)')
+    expect(await rgb(page, '.auth-shell')).toBe('rgba(255, 255, 255, 0.82)')
   })
 })
 

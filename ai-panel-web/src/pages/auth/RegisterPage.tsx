@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Button, Card, Form, Input, Typography, message } from 'antd'
+import { Button, Form, Input, message } from 'antd'
 import { Link, useNavigate } from 'react-router-dom'
 import { useUserStore } from '@/stores/user'
 import { useI18n } from '@/i18n/useI18n'
+import AuthChrome from './components/AuthChrome'
 import './auth.scss'
 
 export default function RegisterPage() {
@@ -25,12 +26,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="auth-page">
-      <Card className="auth-card">
-        <div className="auth-header">
-          <Typography.Title level={2}>{t('auth.createAccount')}</Typography.Title>
-          <Typography.Paragraph type="secondary">{t('auth.registerHint')}</Typography.Paragraph>
-        </div>
+    <main className="auth-page">
+      <AuthChrome />
+      <div className="auth-shell auth-shell--single">
+        <div className="auth-main">
+        <h1 className="auth-title">{t('auth.createAccount')}</h1>
+        <p className="auth-subtitle">{t('auth.registerHint')}</p>
         <Form layout="vertical" onFinish={onFinish} size="large">
           <Form.Item name="username" label={t('auth.username')} rules={[{ required: true }]}>
             <Input />
@@ -51,13 +52,9 @@ export default function RegisterPage() {
         </Form>
         <div className="auth-footer">
           <span>{t('auth.haveAccount')}</span> <Link to="/login">{t('auth.signInLink')}</Link>
-          <div style={{ marginTop: 12 }}>
-            <Link to="/pricing">{t('auth.pricing')}</Link>
-            <span style={{ margin: '0 8px', color: 'var(--dc-text-muted)' }}>·</span>
-            <Link to="/docs">{t('auth.docs')}</Link>
-          </div>
         </div>
-      </Card>
-    </div>
+        </div>
+      </div>
+    </main>
   )
 }
