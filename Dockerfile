@@ -13,11 +13,20 @@ RUN apk add --no-cache git build-base
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
-ARG VERSION=dev
-ARG COMMIT=none
+# Version is read from the repo's VERSION file automatically — no build args needed on Coolify,
+# docker compose build, or locally. CI may override with --build-arg VERSION=...; the commit comes from
+# COMMIT, or from SOURCE_COMMIT (which Coolify injects when declared).
+COPY VERSION /VERSION
+ARG VERSION=
+ARG COMMIT=
+ARG SOURCE_COMMIT=
 ARG BUILD_DATE=
-RUN CGO_ENABLED=1 go build \
-    -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.buildDate=${BUILD_DATE}" \
+RUN V="${VERSION:-$(tr -d '[:space:]' < /VERSION)}"; \
+    C="${COMMIT:-${SOURCE_COMMIT:-none}}"; C="$(printf '%.7s' "$C")"; \
+    D="${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"; \
+    echo "building AI Panel $V ($C, $D)"; \
+    CGO_ENABLED=1 go build \
+    -ldflags "-s -w -X main.version=$V -X main.commit=$C -X main.buildDate=$D" \
     -o /out/gateway ./cmd/gateway
 
 FROM alpine:3.21

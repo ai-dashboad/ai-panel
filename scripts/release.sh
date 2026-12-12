@@ -30,6 +30,9 @@ git fetch --quiet "$REMOTE" "$BRANCH" --tags
 [ "$(git rev-parse HEAD)" = "$(git rev-parse "$REMOTE/$BRANCH")" ] \
   || die "local $BRANCH differs from $REMOTE/$BRANCH — push or pull first"
 
+[ "$(tr -d '[:space:]' < VERSION 2>/dev/null)" = "$VERSION" ] \
+  || die "VERSION file is '$(tr -d '[:space:]' < VERSION 2>/dev/null)' but releasing $VERSION — run: echo $VERSION > VERSION && git commit -am 'chore: release $VERSION' && git push"
+
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
 
 grep -Eq "^## \[$VERSION\]" CHANGELOG.md \

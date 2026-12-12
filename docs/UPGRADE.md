@@ -95,3 +95,13 @@ for a hard rollback.
    (tags above), and creates the GitHub Release (CHANGELOG section + auto notes, `install.sh` attached).
 4. One-time: set the GHCR package visibility to **public** (GitHub → Packages → ai-panel → Package settings), and publish
    `deploy/install.sh` at `https://docs.ai.dtok.io/install.sh` (or tell users the Release-asset URL).
+
+## Where the version number comes from
+
+The running version is **not** something you pass in by hand. The repo's root `VERSION` file is the single
+source of truth: the Dockerfile reads it at build time (Coolify, `docker compose build` and CI all work with
+zero build args), and Coolify's `SOURCE_COMMIT` is picked up automatically as the commit id.
+To cut a release: `echo X.Y.Z > VERSION`, add a `## [X.Y.Z]` section to `CHANGELOG.md`, commit and push,
+then `make release VERSION=X.Y.Z`. `scripts/release.sh` and the release workflow both refuse to run if the
+tag and `VERSION` disagree. The in-console "update available" badge compares this version with the latest
+GitHub release.
