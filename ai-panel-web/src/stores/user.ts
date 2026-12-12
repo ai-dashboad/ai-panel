@@ -70,7 +70,12 @@ export const useUserStore = create<UserState>()(
       setLanguage: (lang, explicit = true) => {
         const next = normalizeLanguage(lang)
         void changeAppLanguage(next)
-        set({ language: next, languageExplicit: explicit })
+        set((s) => ({
+          language: next,
+          languageExplicit: explicit,
+          // Keep profile in sync so AppShell does not revert to a stale server value.
+          userInfo: explicit && s.userInfo ? { ...s.userInfo, language: next } : s.userInfo,
+        }))
       },
       setTheme: (theme) => set({ theme }),
     }),
