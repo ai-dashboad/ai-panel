@@ -1,0 +1,300 @@
+package data
+
+import (
+	"math"
+	"strings"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+func demoTestDB(t *testing.T) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open("file:"+t.Name()+"?mode=memory&cache=shared"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&User{}, &APIKey{}, &Provider{}, &Model{}, &ModelGroup{}, &ModelGroupMember{}, &ModelLabel{},
+		&BillingAccount{}, &BillingRecord{}, &PoolAccount{}, &QuotaLedger{}, &AlertConfig{}, &AlertEvent{},
+		&ProviderAPIKey{}, &MCPServer{}, &Skill{}, &Prompt{}, &Session{}, &SessionTurn{}, &RoutingConfig{},
+		&RequestLog{}, &PlatformConfig{}, &ProductSKU{}, &ExternalOrder{}, &DeliveryLog{}, &SubscriptionRequest{},
+		&PaymentOrder{}, &PaymentSetting{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := SeedIfEmpty(db); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
+func TestSeedIfEmptyProductionSeedsNoDemoData(t *testing.T) {
+	db := demoTestDB(t)
+	var users, keys, logs, orders, mcp int64
+	db.Model(&User{}).Count(&users)
+	db.Model(&APIKey{}).Count(&keys)
+	db.Model(&RequestLog{}).Count(&logs)
+	db.Model(&ExternalOrder{}).Count(&orders)
+	db.Model(&MCPServer{}).Count(&mcp)
+	if users != 1 {
+		t.Fatalf("production bootstrap must create only the admin user, got %d users", users)
+	}
+	if keys+logs+orders+mcp != 0 {
+		t.Fatalf("production must not seed demo rows: keys=%d logs=%d orders=%d mcp=%d", keys, logs, orders, mcp)
+	}
+}
+
+func TestResetDemoDataset(t *testing.T) {
+	db := demoTestDB(t)
+	now := time.Now().UTC()
+	stats, err := ResetDemo(db, now, 42)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Logf("stats: %+v", *stats)
+	// --- volumes ---
+	if stats.Users < 9 || stats.Keys < 15 {
+		t.Fatalf("too few users/keys: %+v", stats)
+	}
+	if stats.Requests < 8000 || stats.Requests > 20000 {
+		t.Fatalf("request count out of range: %d", stats.Requests)
+	}
+	errRate := float64(stats.Errors) / float64(stats.Requests)
+	if errRate < 0.01 || errRate > 0.06 {
+		t.Fatalf("error rate %.3f outside 1-6%%", errRate)
+	}
+	if stats.Orders < 12 || stats.Orders > 20 {
+		t.Fatalf("orders %d not in 12-20", stats.Orders)
+	}
+
+	// --- timestamps: within last 30 days (+ slack), none in the future ---
+	var logs []RequestLog
+	db.Find(&logs)
+	if len(logs) != stats.Requests {
+		t.Fatalf("db has %d logs, stats say %d", len(logs), stats.Requests)
+	}
+	seen := map[string]bool{}
+	providers := map[string]bool{}
+	models := map[string]bool{}
+	days := map[string]bool{}
+	for _, l := range logs {
+		if l.CreatedAt.After(now.Add(time.Second)) {
+			t.Fatalf("future log %v", l.CreatedAt)
+		}
+		if l.CreatedAt.Before(now.Add(-31 * 24 * time.Hour)) {
+			t.Fatalf("log older than 30 days: %v", l.CreatedAt)
+		}
+		if seen[l.RequestID] {
+			t.Fatalf("duplicate request id %s", l.RequestID)
+		}
+		seen[l.RequestID] = true
+		providers[l.ProviderCode] = true
+		models[l.ModelID] = true
+		days[l.CreatedAt.UTC().Format("2006-01-02")] = true
+		if l.LatencyMs <= 0 || l.InputTokens <= 0 {
+			t.Fatalf("bad log %+v", l)
+		}
+		if l.Success && (l.StatusCode != 200 || l.OutputTokens <= 0) {
+			t.Fatalf("bad success log %+v", l)
+		}
+		if !l.Success && (l.StatusCode < 400 || l.ErrorMessage == "") {
+			t.Fatalf("bad error log %+v", l)
+		}
+	}
+	if len(providers) < 6 || len(models) < 6 {
+		t.Fatalf("need >=6 providers/models, got %d/%d", len(providers), len(models))
+	}
+	if len(days) < 29 {
+		t.Fatalf("chart needs ~30 distinct days, got %d", len(days))
+	}
+	if time.Since(stats.Newest) > 2*time.Hour {
+		t.Fatalf("newest request is stale: %v", stats.Newest)
+	}
+
+	// --- billing consistency / no NaN ---
+	var recs []BillingRecord
+	db.Find(&recs)
+	var sumCost, sumBasis float64
+	perUser := map[int64]float64{}
+	for _, r := range recs {
+		if !finite(r.Cost) || !finite(r.CostBasis) || r.Cost <= 0 || r.CostBasis <= 0 || r.BillingRate <= 0 {
+			t.Fatalf("bad billing record %+v", r)
+		}
+		if !seen[r.RequestID] {
+			t.Fatalf("billing record without request log: %s", r.RequestID)
+		}
+		sumCost += r.Cost
+		sumBasis += r.CostBasis
+		perUser[r.UserID] += r.Cost
+	}
+	if len(recs) != stats.BillingRecords || len(recs)+stats.Errors != stats.Requests {
+		t.Fatalf("records %d + errors %d != requests %d", len(recs), stats.Errors, stats.Requests)
+	}
+	if sumCost < 150 || sumCost > 5000 {
+		t.Fatalf("total spend $%.2f looks unrealistic", sumCost)
+	}
+
+	var accts []BillingAccount
+	db.Find(&accts)
+	var granted, balances float64
+	for _, a := range accts {
+		for _, v := range []float64{a.Balance, a.TotalGranted, a.TotalSpent, a.BillingRate} {
+			if !finite(v) {
+				t.Fatalf("NaN in account %+v", a)
+			}
+		}
+		if a.Balance < -1e-6 {
+			t.Fatalf("negative balance %+v", a)
+		}
+		if math.Abs(a.TotalSpent-perUser[a.UserID]) > 1e-3 {
+			t.Fatalf("user %d spent %.4f != records %.4f", a.UserID, a.TotalSpent, perUser[a.UserID])
+		}
+		granted += a.TotalGranted
+		balances += a.Balance
+	}
+
+	// --- pool consistency ---
+	var pool PoolAccount
+	if err := db.First(&pool, 1).Error; err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(pool.Consumed-sumBasis) > 0.01 {
+		t.Fatalf("pool consumed %.2f != sum basis %.2f", pool.Consumed, sumBasis)
+	}
+	if pool.TotalBudget-pool.Allocated < 500 {
+		t.Fatalf("pool remaining too low: %+v", pool)
+	}
+	var led []QuotaLedger
+	db.Order("created_at asc").Find(&led)
+	var topups, net float64
+	for _, e := range led {
+		if !finite(e.Amount) || !finite(e.BalanceAfter) {
+			t.Fatalf("NaN ledger %+v", e)
+		}
+		if e.CreatedAt.After(now) || e.CreatedAt.Before(now.Add(-40*24*time.Hour)) {
+			t.Fatalf("ledger timestamp out of window: %+v", e)
+		}
+		if e.Kind == "pool_topup" {
+			topups += e.Amount
+		} else {
+			net += e.Amount
+		}
+	}
+	if math.Abs(topups-pool.TotalBudget) > 0.01 || math.Abs(net-pool.Allocated) > 0.01 {
+		t.Fatalf("ledger (topups %.2f net %.2f) disagrees with pool %+v", topups, net, pool)
+	}
+
+	// --- demo login, fake keys, no leftovers ---
+	var demoUser User
+	if err := db.Where("username = ?", "demo").First(&demoUser).Error; err != nil {
+		t.Fatal(err)
+	}
+	if demoUser.Role != "admin" || bcrypt.CompareHashAndPassword([]byte(demoUser.PasswordHash), []byte("demo123")) != nil {
+		t.Fatal("demo user must be an admin with password demo123")
+	}
+	var admin User
+	db.Where("username = ?", "admin").First(&admin)
+	if bcrypt.CompareHashAndPassword([]byte(admin.PasswordHash), []byte("password123")) == nil {
+		t.Fatal("demo admin must not keep the public default password")
+	}
+	var keys []APIKey
+	db.Find(&keys)
+	for _, k := range keys {
+		low := strings.ToLower(k.Name + k.Description + k.KeyID + k.KeyPrefix)
+		for _, bad := range []string{"e2e", "not for production", "seed key"} {
+			if strings.Contains(low, bad) {
+				t.Fatalf("leftover artifact %q in key %+v", bad, k)
+			}
+		}
+		if !strings.HasPrefix(k.KeyID, "demo") {
+			t.Fatalf("demo key id should be obviously fake: %s", k.KeyID)
+		}
+	}
+	var pk []ProviderAPIKey
+	db.Find(&pk)
+	if len(pk) < 6 {
+		t.Fatalf("expected provider channels, got %d", len(pk))
+	}
+	for _, k := range pk {
+		if k.KeyCipher != "" || !strings.Contains(k.KeyPrefix, "*") {
+			t.Fatalf("provider key must be masked/empty: %+v", k)
+		}
+		if k.DailyQuota < k.UsedQuotaToday {
+			t.Fatalf("used > quota: %+v", k)
+		}
+	}
+
+	// --- other pages have data ---
+	for name, q := range map[string]interface{}{
+		"mcp": &[]MCPServer{}, "skills": &[]Skill{}, "prompts": &[]Prompt{}, "sessions": &[]Session{},
+		"subs": &[]SubscriptionRequest{}, "alerts": &[]AlertEvent{}, "orders": &[]ExternalOrder{}, "logs": &[]DeliveryLog{},
+	} {
+		if err := db.Find(q).Error; err != nil {
+			t.Fatal(err)
+		}
+		_ = name
+	}
+	var nOrders, nAlerts, nSubs, nMCP, nSess, nTurns int64
+	db.Model(&ExternalOrder{}).Count(&nOrders)
+	db.Model(&AlertEvent{}).Count(&nAlerts)
+	db.Model(&SubscriptionRequest{}).Count(&nSubs)
+	db.Model(&MCPServer{}).Count(&nMCP)
+	db.Model(&Session{}).Count(&nSess)
+	db.Model(&SessionTurn{}).Count(&nTurns)
+	if nAlerts < 3 || nSubs < 5 || nMCP < 4 || nSess < 4 || nTurns < 8 {
+		t.Fatalf("thin content: alerts=%d subs=%d mcp=%d sessions=%d turns=%d", nAlerts, nSubs, nMCP, nSess, nTurns)
+	}
+	var orders []ExternalOrder
+	db.Find(&orders)
+	statuses := map[string]int{}
+	for _, o := range orders {
+		statuses[o.Status]++
+		if !finite(o.Amount) || o.Amount <= 0 || o.CreatedAt.After(now.Add(time.Second)) || o.CreatedAt.Before(now.Add(-31*24*time.Hour)) {
+			t.Fatalf("bad order %+v", o)
+		}
+	}
+	if len(statuses) < 4 {
+		t.Fatalf("orders need varied statuses, got %v", statuses)
+	}
+}
+
+func TestResetDemoIsRepeatable(t *testing.T) {
+	db := demoTestDB(t)
+	now := time.Now().UTC()
+	first, err := ResetDemo(db, now, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Simulate drift + later reseed: shifted clock, different seed.
+	second, err := ResetDemo(db, now.Add(3*time.Hour), 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var n int64
+	db.Model(&RequestLog{}).Count(&n)
+	if int(n) != second.Requests {
+		t.Fatalf("old rows were not wiped: db=%d stats=%d", n, second.Requests)
+	}
+	var users int64
+	db.Model(&User{}).Count(&users)
+	if int(users) != first.Users {
+		t.Fatalf("users %d != %d", users, first.Users)
+	}
+	var newest RequestLog
+	db.Order("created_at desc").First(&newest)
+	if newest.CreatedAt.Before(now.Add(2 * time.Hour)) {
+		t.Fatalf("reseed did not shift timestamps forward: newest %v", newest.CreatedAt)
+	}
+	// User IDs are stable so existing JWTs keep working across resets.
+	var demoUser User
+	db.Where("username = ?", "demo").First(&demoUser)
+	if demoUser.ID != 2 {
+		t.Fatalf("demo user id must be stable, got %d", demoUser.ID)
+	}
+}

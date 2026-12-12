@@ -1,4 +1,4 @@
-.PHONY: all build build-backend build-frontend clean run-backend stop test lint help
+.PHONY: all build build-backend build-frontend clean run-backend stop test lint help release test-install
 
 all: help
 
@@ -29,6 +29,15 @@ test:
 lint:
 	cd ai-panel-web && npm run lint
 
+# Cut a release: make release VERSION=0.2.0  (validates clean tree + CHANGELOG, tags vX.Y.Z, pushes -> CI publishes image)
+release:
+	@test -n "$(VERSION)" || (echo "usage: make release VERSION=x.y.z" && exit 2)
+	scripts/release.sh $(VERSION)
+
+# Installer smoke test (no Docker daemon needed)
+test-install:
+	bash deploy/test-install.sh
+
 docker-up:
 	docker compose -f docker-compose.dev.yml up -d --build
 
@@ -43,3 +52,5 @@ help:
 	@echo "  make dev-ui         - Vite dev server :5173"
 	@echo "  make docker-up      - Compose (apiserver + optional mysql/redis)"
 	@echo "  make test           - Run Go + UI smoke e2e"
+	@echo "  make release VERSION=x.y.z - tag + push a release (CI builds the image)"
+	@echo "  make test-install   - smoke-test deploy/install.sh"

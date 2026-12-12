@@ -1,6 +1,5 @@
-# Production: single Go gateway (+ optional MySQL). Prefer Coolify + Dockerfile for SPA+API.
-version: '3.8'
-
+# Build-from-source production stack: single Go gateway (+ optional MySQL).
+# For a turnkey VPS install (HTTPS + auto-upgrade) use deploy/install.sh instead — see docs/DEPLOY.md.
 services:
   mysql:
     image: mysql:8.0
@@ -23,6 +22,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        VERSION: ${AI_PANEL_BUILD_VERSION:-dev}
+        COMMIT: ${AI_PANEL_BUILD_COMMIT:-none}
+    image: ${AI_PANEL_IMAGE:-ghcr.io/ai-dashboad/ai-panel}:${AI_PANEL_VERSION:-latest}
+    restart: unless-stopped
     container_name: ai-panel-gateway
     ports:
       - "8080:8080"
@@ -32,6 +36,10 @@ services:
       DATABASE_DRIVER: ${DATABASE_DRIVER:-sqlite}
       DATABASE_DSN: ${DATABASE_DSN:-file:/data/ai_panel.db?cache=shared&_fk=1}
       WEB_ROOT: /app/web
+      # First-boot admin password (empty => legacy public default + loud warning; always set it!)
+      AI_PANEL_ADMIN_PASSWORD: ${AI_PANEL_ADMIN_PASSWORD:-}
+      AI_PANEL_DEMO_SEED: ${AI_PANEL_DEMO_SEED:-0}
+      AI_PANEL_DEMO_CHAT: ${AI_PANEL_DEMO_CHAT:-0}
     volumes:
       - gateway_data:/data
     healthcheck:

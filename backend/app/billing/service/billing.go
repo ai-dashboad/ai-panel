@@ -19,6 +19,7 @@ type BillingService struct{ DB *gorm.DB }
 func (s *BillingService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/billing/me", s.me)
 	mux.HandleFunc("GET /api/v1/billing/usage/summary", s.summary)
+	mux.HandleFunc("GET /api/v1/billing/usage/daily", s.daily)
 	mux.HandleFunc("GET /api/v1/billing/records", s.records)
 	mux.HandleFunc("GET /api/v1/billing/balance", s.balance)
 	// legacy internal hooks

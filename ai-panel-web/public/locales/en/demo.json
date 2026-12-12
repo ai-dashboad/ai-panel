@@ -1,0 +1,21 @@
+{
+  "banner": {
+    "text": "You're viewing a read-only live demo",
+    "cta": "Deploy your own",
+    "hint": "Data resets every few hours"
+  },
+  "login": {
+    "title": "Try the live demo",
+    "desc": "Explore a fully populated console. It is read-only — nothing you click can break it.",
+    "enter": "Enter demo",
+    "entering": "Signing in…",
+    "creds": "Demo account",
+    "username": "Username",
+    "password": "Password",
+    "fail": "Could not sign in to the demo",
+    "or": "or sign in with your own account"
+  },
+  "readOnly": {
+    "toast": "Demo is read-only. Deploy your own in 1 minute"
+  }
+}

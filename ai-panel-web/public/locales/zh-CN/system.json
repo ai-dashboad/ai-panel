@@ -1,0 +1,63 @@
+{
+  "about": {
+    "title": "关于 / 版本",
+    "version": "版本",
+    "commit": "提交",
+    "buildDate": "构建时间",
+    "goVersion": "Go 运行时",
+    "latest": "最新发布版本",
+    "lastChecked": "上次检查",
+    "checkNow": "检查更新",
+    "checking": "检查中…",
+    "upToDate": "当前已是最新版本。",
+    "updateAvailable": "有可用更新：{{version}}",
+    "devBuild": "开发构建 —— 更新检查仅供参考。",
+    "checkDisabled": "此服务器已禁用更新检查（AI_PANEL_UPDATE_CHECK=0）。",
+    "checkUnavailable": "无法连接发布服务器，请稍后重试。",
+    "viewUpdate": "查看更新",
+    "unknown": "未知"
+  },
+  "update": {
+    "badge": "有可用更新 {{version}}",
+    "title": "更新 AI Panel",
+    "current": "当前版本",
+    "latest": "最新版本",
+    "releaseNotes": "发布说明",
+    "noNotes": "此版本未提供发布说明。",
+    "viewRelease": "在 GitHub 查看",
+    "upgradeNow": "立即升级",
+    "later": "稍后",
+    "close": "关闭",
+    "restartNotice": "网关将重启数秒，进行中的请求可能中断，数据会保留。",
+    "backupHint": "提示：如需还原点，升级前可在服务器上运行 ai-panel backup。",
+    "manualTitle": "此安装方式不支持一键升级",
+    "manualBody": "请在服务器上执行：",
+    "manualCoolify": "Coolify 部署：打开应用并点击 Redeploy（拉取最新提交或镜像）。",
+    "manualCopy": "复制命令",
+    "copied": "已复制",
+    "demoDisabled": "演示模式下已禁用升级。",
+    "steps": {
+      "requested": "已发送请求",
+      "pulling": "拉取新镜像",
+      "restarting": "重启中",
+      "verified": "校验完成"
+    },
+    "progress": {
+      "requesting": "正在请求更新器启动…",
+      "pulling": "正在下载新镜像，可能需要一分钟…",
+      "restarting": "服务正在重启，连接会短暂中断…",
+      "verifying": "服务已恢复，正在校验新版本…"
+    },
+    "done": "已升级到 {{version}}，正在重新加载控制台…",
+    "reloadNow": "立即刷新",
+    "failedTitle": "升级未完成",
+    "timeout": "10 分钟内服务未报告新版本，请在服务器上查看 ai-panel logs。",
+    "unchanged": "服务已重启但仍为 {{version}}。可能锁定了镜像标签，或尚未发布更新的镜像。",
+    "inProgress": "已有升级正在进行，正在等待完成…",
+    "errorGeneric": "无法启动升级。",
+    "retry": "重试"
+  },
+  "sidebar": {
+    "tooltip": "AI Panel {{version}} · {{commit}}"
+  }
+}

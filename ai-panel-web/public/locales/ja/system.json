@@ -1,0 +1,63 @@
+{
+  "about": {
+    "title": "バージョン情報",
+    "version": "バージョン",
+    "commit": "コミット",
+    "buildDate": "ビルド日時",
+    "goVersion": "Go ランタイム",
+    "latest": "最新リリース",
+    "lastChecked": "最終確認",
+    "checkNow": "アップデートを確認",
+    "checking": "確認中…",
+    "upToDate": "最新バージョンです。",
+    "updateAvailable": "アップデートがあります：{{version}}",
+    "devBuild": "開発ビルドです。アップデート確認は参考情報です。",
+    "checkDisabled": "このサーバーではアップデート確認が無効です（AI_PANEL_UPDATE_CHECK=0）。",
+    "checkUnavailable": "リリースサーバーに接続できません。後でもう一度お試しください。",
+    "viewUpdate": "アップデートを表示",
+    "unknown": "不明"
+  },
+  "update": {
+    "badge": "アップデートあり {{version}}",
+    "title": "AI Panel を更新",
+    "current": "現在のバージョン",
+    "latest": "最新バージョン",
+    "releaseNotes": "リリースノート",
+    "noNotes": "このバージョンのリリースノートはありません。",
+    "viewRelease": "GitHub で見る",
+    "upgradeNow": "今すぐアップグレード",
+    "later": "後で",
+    "close": "閉じる",
+    "restartNotice": "ゲートウェイが数秒間再起動します。処理中のリクエストは中断される場合があります。データは保持されます。",
+    "backupHint": "ヒント：復元ポイントが必要な場合は、アップグレード前にサーバーで ai-panel backup を実行してください。",
+    "manualTitle": "この環境ではワンクリックアップグレードを利用できません",
+    "manualBody": "サーバー上で次を実行してください：",
+    "manualCoolify": "Coolify の場合：アプリを開いて Redeploy をクリックします（最新のコミットまたはイメージを取得）。",
+    "manualCopy": "コマンドをコピー",
+    "copied": "コピーしました",
+    "demoDisabled": "デモモードではアップグレードは無効です。",
+    "steps": {
+      "requested": "リクエスト送信",
+      "pulling": "新イメージを取得中",
+      "restarting": "再起動中",
+      "verified": "確認完了"
+    },
+    "progress": {
+      "requesting": "アップデーターに開始を依頼しています…",
+      "pulling": "新しいイメージをダウンロードしています。1 分ほどかかる場合があります…",
+      "restarting": "サービスを再起動中です。接続が一時的に切断されます…",
+      "verifying": "サービスが復帰しました。新しいバージョンを確認しています…"
+    },
+    "done": "{{version}} にアップグレードしました。コンソールを再読み込みします…",
+    "reloadNow": "今すぐ再読み込み",
+    "failedTitle": "アップグレードが完了しませんでした",
+    "timeout": "10 分以内に新しいバージョンが確認できませんでした。サーバーで ai-panel logs を確認してください。",
+    "unchanged": "サービスは再起動しましたが、まだ {{version}} のままです。イメージタグが固定されているか、新しいイメージが未公開の可能性があります。",
+    "inProgress": "アップグレードが既に進行中です。完了を待っています…",
+    "errorGeneric": "アップグレードを開始できませんでした。",
+    "retry": "再試行"
+  },
+  "sidebar": {
+    "tooltip": "AI Panel {{version}} · {{commit}}"
+  }
+}

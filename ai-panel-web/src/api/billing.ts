@@ -36,7 +36,23 @@ export interface BillingRecord {
   createdAt: string
 }
 
+export interface UsageDaily {
+  days: number
+  scope: 'all' | 'me'
+  /** One label per rolling 24h window (YYYY-MM-DD of the window end). */
+  labels: string[]
+  requests: number[]
+  errors: number[]
+  tokens: number[]
+  cost: number[]
+  modelDistribution: Array<{ name: string; value: number }>
+  totals: { requests: number; errors: number; tokens: number; cost: number; successRate: number }
+}
+
 export const billingApi = {
+  /** Dashboard series. Admins may pass scope='all' for the whole organisation. */
+  daily: (params?: { days?: number; scope?: 'all' | 'me' }) =>
+    get<UsageDaily>('/billing/usage/daily', { params }),
   me: (params?: { startDate?: string; endDate?: string }) =>
     get<BillingMe>('/billing/me', { params }),
   balance: () => get<{ balance: number; totalGranted: number; totalSpent: number; currency: string }>('/billing/balance'),

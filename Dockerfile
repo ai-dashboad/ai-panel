@@ -1,6 +1,6 @@
 # Multi-stage: React console + Go gateway (SPA served from /app/web)
 
-FROM node:22-alpine AS ui
+FROM --platform=$BUILDPLATFORM node:22-alpine AS ui
 WORKDIR /ui
 COPY ai-panel-web/package.json ai-panel-web/package-lock.json* ./
 RUN npm ci
@@ -13,23 +13,47 @@ RUN apk add --no-cache git build-base
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
-RUN CGO_ENABLED=1 go build -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+ARG VERSION=dev
+ARG COMMIT=none
+ARG BUILD_DATE=
+RUN CGO_ENABLED=1 go build \
+    -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.buildDate=${BUILD_DATE}" \
+    -o /out/gateway ./cmd/gateway
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates sqlite-libs wget
+ARG VERSION=dev
+ARG COMMIT=none
+ARG BUILD_DATE=
+LABEL org.opencontainers.image.title="AI Panel" \
+      org.opencontainers.image.description="Self-hosted AI API gateway + console (OpenAI/Anthropic-compatible)" \
+      org.opencontainers.image.source="https://github.com/ai-dashboad/ai-panel" \
+      org.opencontainers.image.url="https://github.com/ai-dashboad/ai-panel" \
+      org.opencontainers.image.documentation="https://github.com/ai-dashboad/ai-panel/blob/main/docs/DEPLOY.md" \
+      org.opencontainers.image.licenses="NOASSERTION" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${COMMIT}" \
+      org.opencontainers.image.created="${BUILD_DATE}"
+RUN apk add --no-cache ca-certificates sqlite-libs wget su-exec \
+    && addgroup -S -g 10001 app && adduser -S -u 10001 -G app -h /app app \
+    && mkdir -p /data && chown app:app /data
 WORKDIR /app
 COPY --from=build /out/gateway /app/gateway
 COPY --from=ui /ui/dist /app/web
 COPY backend/configs /app/configs
+COPY deploy/docker/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 ENV HTTP_ADDR=:8080
 ENV WEB_ROOT=/app/web
 ENV DATABASE_DRIVER=sqlite
 ENV DATABASE_DSN=file:/data/ai_panel.db?cache=shared&_fk=1
 ENV JWT_SECRET=change-me-in-coolify
-# Public demo host (ai.dtok.io) defaults — unset/override to 0 for non-demo installs
-ENV AI_PANEL_DEMO_SEED=1
-ENV AI_PANEL_DEMO_CHAT=1
+# Production-safe defaults. The public demo host selects demo data with AI_PANEL_MODE=demo
+# (or AI_PANEL_DEMO_SEED=1 / AI_PANEL_DEMO_CHAT=1 explicitly).
+ENV AI_PANEL_DEMO_SEED=0
+ENV AI_PANEL_DEMO_CHAT=0
 EXPOSE 8080
 VOLUME ["/data"]
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
+# Starts as root only to fix /data ownership (older root-owned volumes), then drops to uid 10001.
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["/app/gateway"]

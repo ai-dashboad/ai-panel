@@ -1,0 +1,63 @@
+{
+  "about": {
+    "title": "About / Version",
+    "version": "Version",
+    "commit": "Commit",
+    "buildDate": "Built",
+    "goVersion": "Go runtime",
+    "latest": "Latest release",
+    "lastChecked": "Last checked",
+    "checkNow": "Check for updates",
+    "checking": "Checking…",
+    "upToDate": "You are on the latest version.",
+    "updateAvailable": "Update available: {{version}}",
+    "devBuild": "Development build — update checks are informational only.",
+    "checkDisabled": "Update checks are disabled on this server (AI_PANEL_UPDATE_CHECK=0).",
+    "checkUnavailable": "Could not reach the release server. Try again later.",
+    "viewUpdate": "View update",
+    "unknown": "unknown"
+  },
+  "update": {
+    "badge": "Update available {{version}}",
+    "title": "Update AI Panel",
+    "current": "Current version",
+    "latest": "Latest version",
+    "releaseNotes": "Release notes",
+    "noNotes": "No release notes were published for this version.",
+    "viewRelease": "View on GitHub",
+    "upgradeNow": "Upgrade now",
+    "later": "Later",
+    "close": "Close",
+    "restartNotice": "The gateway will restart for a few seconds. In-flight requests may be interrupted. Your data is kept.",
+    "backupHint": "Tip: run ai-panel backup on the server before upgrading if you need a restore point.",
+    "manualTitle": "One-click upgrade is not available on this install",
+    "manualBody": "Upgrade from the server instead:",
+    "manualCoolify": "On Coolify: open the application and click Redeploy (pull the latest commit or image).",
+    "manualCopy": "Copy command",
+    "copied": "Copied",
+    "demoDisabled": "Upgrades are disabled in demo mode.",
+    "steps": {
+      "requested": "Request sent",
+      "pulling": "Pulling new image",
+      "restarting": "Restarting",
+      "verified": "Verified"
+    },
+    "progress": {
+      "requesting": "Asking the updater to start…",
+      "pulling": "Downloading the new image. This can take a minute…",
+      "restarting": "Service is restarting — the connection will drop briefly…",
+      "verifying": "Service is back. Verifying the new version…"
+    },
+    "done": "Upgraded to {{version}}. Reloading the console…",
+    "reloadNow": "Reload now",
+    "failedTitle": "Upgrade did not complete",
+    "timeout": "The service did not report the new version within 10 minutes. Check ai-panel logs on the server.",
+    "unchanged": "The service restarted but is still on {{version}}. The image tag may be pinned, or no newer image was published yet.",
+    "inProgress": "An upgrade is already in progress. Waiting for it to finish…",
+    "errorGeneric": "Could not start the upgrade.",
+    "retry": "Retry"
+  },
+  "sidebar": {
+    "tooltip": "AI Panel {{version}} · {{commit}}"
+  }
+}

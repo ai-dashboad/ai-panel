@@ -1,0 +1,143 @@
+name: Release
+
+# Push a tag like v0.2.0 (or v0.3.0-rc.1) to publish:
+#   - multi-arch image ghcr.io/<owner>/ai-panel  (vX.Y.Z, X.Y.Z, X.Y, latest — latest/X.Y only for stable tags)
+#   - a GitHub Release with auto-generated notes + install.sh attached
+# Use `make release VERSION=0.2.0` to create and push the tag safely.
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+jobs:
+  verify:
+    name: Verify (tag, backend tests, frontend build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate tag
+        id: meta
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Tag '$tag' is not semver (vMAJOR.MINOR.PATCH[-prerelease])"; exit 1
+          fi
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          case "$tag" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Backend tests
+        working-directory: backend
+        run: go test ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ai-panel-web/package-lock.json
+      - name: Frontend build
+        working-directory: ai-panel-web
+        run: npm ci && npm run build
+      - name: Installer smoke test
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck && bash deploy/test-install.sh
+
+  image:
+    name: Build & push image (amd64 + arm64)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute tags
+        id: tags
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          image=$(printf '%s' "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')
+          list="$image:$VERSION"$'\n'"$image:v$VERSION"
+          if [ "$PRERELEASE" = "false" ]; then
+            minor=$(printf '%s' "$VERSION" | cut -d. -f1,2)
+            list="$list"$'\n'"$image:$minor"$'\n'"$image:latest"
+          fi
+          {
+            echo 'list<<EOF'
+            echo "$list"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+          echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.tags.outputs.list }}
+          build-args: |
+            VERSION=${{ needs.verify.outputs.version }}
+            COMMIT=${{ github.sha }}
+            BUILD_DATE=${{ steps.tags.outputs.build_date }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    name: GitHub Release
+    needs: [verify, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract changelog section
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          # Body = "## [VERSION]" section of CHANGELOG.md when present (auto notes are appended below it).
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" {found=1; next}
+            found && /^## \[/ {exit}
+            found {print}
+          ' CHANGELOG.md > release-body.md || true
+          if [ ! -s release-body.md ]; then echo "See CHANGELOG.md for details." > release-body.md; fi
+          cat >> release-body.md <<EOF
+
+          ---
+          **Install / upgrade**
+
+          \`\`\`bash
+          curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/install.sh | bash
+          # existing install:  ai-panel upgrade
+          \`\`\`
+          Image: \`ghcr.io/${GITHUB_REPOSITORY}:${VERSION}\`
+          EOF
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: v${{ needs.verify.outputs.version }}
+          body_path: release-body.md
+          generate_release_notes: true
+          prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
+          files: deploy/install.sh

@@ -1,6 +1,6 @@
 {
   "title": "充值",
-  "subtitle": "会员与配额由管理员履约 — 无在线支付网关",
+  "subtitle": "会员与配额由管理员履约。管理员启用支付渠道后，此处可使用在线支付。",
   "refresh": "刷新",
   "catAll": "全部",
   "catGpt": "GPT · Codex",

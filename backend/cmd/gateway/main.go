@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"os"
@@ -13,10 +15,12 @@ import (
 	"time"
 
 	admin "github.com/ai-dashboad/ai-panel/backend/app/admin/service"
+	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
 	delivery "github.com/ai-dashboad/ai-panel/backend/app/delivery/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
+	payment "github.com/ai-dashboad/ai-panel/backend/app/payment/service"
 	recharge "github.com/ai-dashboad/ai-panel/backend/app/recharge/service"
 	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	key "github.com/ai-dashboad/ai-panel/backend/app/key/service"
@@ -29,6 +33,7 @@ import (
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/demo"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/observability"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
@@ -39,6 +44,9 @@ import (
 
 // All-in-one Kratos HTTP server: API gateway + SPA console.
 func main() {
+	if code, handled := runCLI(os.Args[1:], os.Stdout, os.Stderr); handled {
+		os.Exit(code)
+	}
 	logger := log.With(log.NewStdLogger(os.Stdout), "ts", log.DefaultTimestamp, "caller", log.DefaultCaller)
 	helper := log.NewHelper(logger)
 
@@ -55,8 +63,20 @@ func main() {
 	if err := data.SeedIfEmpty(db); err != nil {
 		helper.Fatal(err)
 	}
+	if demo.Enabled() {
+		// Public read-only demo: populated dataset relative to now, re-seeded on a timer.
+		if err := data.ApplyDemoModeSeed(db); err != nil {
+			helper.Fatal(err)
+		}
+		data.StartDemoResetLoop(db, demo.ResetInterval())
+	}
 
 	jwtSecret := env("JWT_SECRET", "ai-panel-dev-secret-change-me")
+	if demo.Enabled() && os.Getenv("JWT_SECRET") == "" {
+		// Never run the public demo with the well-known dev secret.
+		jwtSecret = randomSecret()
+		helper.Warn("AI_PANEL_MODE=demo without JWT_SECRET: using an ephemeral random secret (sessions reset on restart)")
+	}
 	jwtMgr := auth.NewManager(jwtSecret, 72)
 
 	mux := http.NewServeMux()
@@ -82,8 +102,15 @@ func main() {
 	(&admin.AdminService{DB: db}).RegisterRoutes(mux)
 	(&delivery.DeliveryService{DB: db}).RegisterRoutes(mux)
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
+	(&payment.PaymentService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
-	admin.StartAlertTicker(db, 5*time.Minute)
+	if !demo.Enabled() { // demo alerts are seeded data; never post webhooks
+		admin.StartAlertTicker(db, 5*time.Minute)
+	}
+	system.NewDemoInfoService().RegisterRoutes(mux)
+	versionSvc := system.NewVersionService(db, system.BuildInfo{Version: version, Commit: commit, BuildDate: buildDate})
+	versionSvc.RegisterRoutes(mux)
+	versionSvc.Warm()
 
 	webRoot := env("WEB_ROOT", "/app/web")
 	spa := spaHandler(webRoot)
@@ -97,6 +124,10 @@ func main() {
 	})
 
 	var handler http.Handler = mux
+	if demo.Enabled() {
+		// Read-only guard + sandboxed chat mock: no upstream call can ever happen in demo mode.
+		handler = demo.ReadOnly(demo.Options{})(handler)
+	}
 	handler = mw.JWTOptional(jwtMgr)(handler)
 	handler = observability.Capture5xxMiddleware(handler)
 	handler = observability.RecoverMiddleware(handler)
@@ -110,7 +141,7 @@ func main() {
 
 	app := kratos.New(
 		kratos.Name("ai-panel-gateway"),
-		kratos.Version("2.1.0"),
+		kratos.Version(version),
 		kratos.Logger(logger),
 		kratos.Server(httpSrv),
 	)
@@ -145,6 +176,12 @@ func spaHandler(webRoot string) http.Handler {
 		}
 		http.ServeFile(w, r, index)
 	})
+}
+
+func randomSecret() string {
+	b := make([]byte, 32)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 func env(k, def string) string {

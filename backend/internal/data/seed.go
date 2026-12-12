@@ -11,7 +11,8 @@ func SeedIfEmpty(db *gorm.DB) error {
 	var n int64
 	db.Model(&User{}).Count(&n)
 	if n == 0 {
-		hash, _ := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
+		adminPw, _ := AdminSeedPassword()
+		hash, _ := bcrypt.GenerateFromPassword([]byte(adminPw), bcrypt.DefaultCost)
 		u := User{
 			Username: "admin", Email: "admin@aipanel.local", PasswordHash: string(hash),
 			DisplayName: "Admin", Role: "admin", Status: 1, CreatedAt: time.Now(), UpdatedAt: time.Now(),
@@ -20,14 +21,6 @@ func SeedIfEmpty(db *gorm.DB) error {
 			return err
 		}
 		db.Create(&BillingAccount{UserID: u.ID, Balance: 0, TotalGranted: 0, Currency: "USD", UpdatedAt: time.Now()})
-
-		ehash, _ := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
-		emp := User{
-			Username: "employee", Email: "employee@aipanel.local", PasswordHash: string(ehash),
-			DisplayName: "Demo Employee", Role: "employee", Status: 1, CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		}
-		_ = db.Create(&emp).Error
-		db.Create(&BillingAccount{UserID: emp.ID, Balance: 50, TotalGranted: 50, Currency: "USD", UpdatedAt: time.Now()})
 	} else {
 		// Existing DBs: AutoMigrate may have filled role=employee via column default.
 		// Always force known admin usernames back to admin.
@@ -79,45 +72,6 @@ func SeedIfEmpty(db *gorm.DB) error {
 		}).Error
 	}
 
-	db.Model(&MCPServer{}).Count(&n)
-	if n == 0 {
-		now := time.Now()
-		_ = db.Create(&[]MCPServer{
-			{Name: "filesystem", Transport: "stdio", Command: "npx", ArgsJSON: `["-y","@modelcontextprotocol/server-filesystem","/tmp"]`, Description: "Local filesystem MCP", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{Name: "fetch", Transport: "stdio", Command: "uvx", ArgsJSON: `["mcp-server-fetch"]`, Description: "HTTP fetch MCP", Enabled: false, CreatedAt: now, UpdatedAt: now},
-		}).Error
-	}
-
-	db.Model(&Skill{}).Count(&n)
-	if n == 0 {
-		now := time.Now()
-		_ = db.Create(&[]Skill{
-			{Name: "code-review", Content: "Review diffs for bugs, security, and clarity. Prefer actionable comments.", TagsJSON: `["code","review"]`, Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{Name: "api-design", Content: "Design REST APIs with clear resources, status codes, and versioning.", TagsJSON: `["api"]`, Enabled: true, CreatedAt: now, UpdatedAt: now},
-		}).Error
-	}
-
-	db.Model(&Prompt{}).Count(&n)
-	if n == 0 {
-		now := time.Now()
-		_ = db.Create(&[]Prompt{
-			{Name: "system-default", Body: "You are a helpful assistant for the AI Panel gateway console.", VariablesJSON: `[]`, ToolScope: "all", Enabled: true, CreatedAt: now, UpdatedAt: now},
-			{Name: "reseller-pitch", Body: "Explain model group {{group}} pricing with multiplier {{multiplier}} to an enterprise buyer.", VariablesJSON: `["group","multiplier"]`, ToolScope: "all", Enabled: true, CreatedAt: now, UpdatedAt: now},
-		}).Error
-	}
-
-	db.Model(&Session{}).Count(&n)
-	if n == 0 {
-		now := time.Now()
-		sess := Session{Title: "Welcome session", Source: "manual", ModelID: "gpt-4o", MetaJSON: `{}`, CreatedAt: now, UpdatedAt: now}
-		if err := db.Create(&sess).Error; err == nil {
-			_ = db.Create(&[]SessionTurn{
-				{SessionID: sess.ID, Role: "user", Content: "List available providers.", Seq: 1, CreatedAt: now},
-				{SessionID: sess.ID, Role: "assistant", Content: "Providers are managed under Providers with Direct / Routing / Aggregation modes.", Seq: 2, CreatedAt: now},
-			}).Error
-		}
-	}
-
 	db.Model(&PlatformConfig{}).Count(&n)
 	if n == 0 {
 		now := time.Now()
@@ -131,9 +85,6 @@ func SeedIfEmpty(db *gorm.DB) error {
 	}
 
 	if err := EnsureRechargeCatalog(db); err != nil {
-		return err
-	}
-	if err := EnsureDemoSeed(db); err != nil {
 		return err
 	}
 	return nil

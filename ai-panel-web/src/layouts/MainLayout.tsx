@@ -14,6 +14,7 @@ import {
   MessageOutlined,
   FundOutlined,
   WalletOutlined,
+  CreditCardOutlined,
   UserOutlined,
   TeamOutlined,
   DollarOutlined,
@@ -31,6 +32,9 @@ import { billingApi } from '@/api/billing'
 import { useI18n } from '@/i18n/useI18n'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import { useResolvedTheme } from '@/theme/useResolvedTheme'
+import DemoBanner from '@/components/DemoBanner'
+import UpdateNotice from '@/components/UpdateNotice'
+import { displayVersion, useSystemVersion } from '@/stores/systemVersion'
 import './MainLayout.scss'
 
 const { Content } = Layout
@@ -76,6 +80,7 @@ const sections: Section[] = [
       { path: '/admin/users', titleKey: 'nav.users', icon: <TeamOutlined /> },
       { path: '/admin/pool', titleKey: 'nav.pool', icon: <DollarOutlined /> },
       { path: '/admin/alerts', titleKey: 'nav.alerts', icon: <BellOutlined /> },
+      { path: '/admin/payments', titleKey: 'nav.payments', icon: <CreditCardOutlined /> },
       { path: '/models', titleKey: 'nav.models', icon: <CloudServerOutlined /> },
       { path: '/subscription-requests', titleKey: 'nav.subscription', icon: <ShoppingOutlined /> },
       { path: '/delivery/orders', titleKey: 'nav.delivery', icon: <UnorderedListOutlined /> },
@@ -96,9 +101,15 @@ export default function MainLayout() {
   const resolvedMode = useResolvedTheme()
   const setTheme = useUserStore((s) => s.setTheme)
   const language = useUserStore((s) => s.language)
-  const { t, setLanguage } = useI18n(['layout', 'nav', 'common', 'settings'])
+  const { t, setLanguage } = useI18n(['layout', 'nav', 'common', 'settings', 'system'])
   const [collapsed, setCollapsed] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
+  const versionInfo = useSystemVersion((s) => s.info)
+  const refreshVersion = useSystemVersion((s) => s.refresh)
+
+  useEffect(() => {
+    void refreshVersion()
+  }, [refreshVersion])
 
   useEffect(() => {
     fetchUserInfo().catch(() => undefined)
@@ -147,6 +158,8 @@ export default function MainLayout() {
   const initials = (userInfo?.username || 'U').charAt(0).toUpperCase()
 
   return (
+    <>
+    <DemoBanner />
     <div className={`dc-shell ${collapsed ? 'is-collapsed' : ''}`}>
       <aside className="dc-rail" aria-label="AI Gateway">
         <Tooltip title="AI Gateway" placement="right">
@@ -202,9 +215,24 @@ export default function MainLayout() {
           }}
         />
         <div className="dc-userbar">
-          <Avatar size={32} className="dc-userbar__avatar">
-            {initials}
-          </Avatar>
+          <Tooltip
+            placement="right"
+            title={
+              versionInfo
+                ? t('system.sidebar.tooltip', {
+                    version: displayVersion(versionInfo.version),
+                    commit:
+                      versionInfo.commit && versionInfo.commit !== 'none'
+                        ? versionInfo.commit.slice(0, 7)
+                        : '-',
+                  })
+                : undefined
+            }
+          >
+            <Avatar size={32} className="dc-userbar__avatar">
+              {initials}
+            </Avatar>
+          </Tooltip>
           {!collapsed && (
             <div className="dc-userbar__meta">
               <strong>{userInfo?.username || '—'}</strong>
@@ -297,6 +325,7 @@ export default function MainLayout() {
             </Tag>
           </div>
           <div className="dc-channel-header__right">
+            <UpdateNotice />
             <Dropdown
               trigger={['click']}
               menu={{
@@ -348,5 +377,6 @@ export default function MainLayout() {
         </Content>
       </div>
     </div>
+    </>
   )
 }

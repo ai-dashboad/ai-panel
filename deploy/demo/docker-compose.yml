@@ -1,0 +1,34 @@
+# Public read-only DEMO instance (e.g. demo.ai.dtok.io) — a second Coolify application.
+# Same image as production; the only difference is AI_PANEL_MODE=demo.
+# See deploy/demo/README.md.
+name: ai-panel-demo
+
+services:
+  gateway:
+    image: ${AI_PANEL_IMAGE:-ghcr.io/ai-dashboad/ai-panel}:${AI_PANEL_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      HTTP_ADDR: ":8080"
+      AI_PANEL_MODE: demo
+      # Only used to sign sessions. If unset the demo generates an ephemeral secret on every start.
+      JWT_SECRET: ${JWT_SECRET:-}
+      # Re-seed the whole dataset (relative to "now") every N hours; 0 = only at startup.
+      AI_PANEL_DEMO_RESET_HOURS: ${AI_PANEL_DEMO_RESET_HOURS:-6}
+      AI_PANEL_DOCS_URL: ${AI_PANEL_DOCS_URL:-https://docs.ai.dtok.io}
+      AI_PANEL_GITHUB_URL: ${AI_PANEL_GITHUB_URL:-https://github.com/ai-dashboad/ai-panel}
+      DATABASE_DRIVER: sqlite
+      DATABASE_DSN: file:/data/demo.db?cache=shared&_fk=1
+      # A public demo must never phone home or offer self-upgrade.
+      AI_PANEL_UPDATE_CHECK: "0"
+      WATCHTOWER_HTTP_API_URL: ""
+    # Disposable state: the dataset is regenerated on every start, so no named volume is needed.
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s

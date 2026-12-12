@@ -3,6 +3,7 @@ import type { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } fr
 import { message } from 'antd'
 import { useUserStore } from '@/stores/user'
 import { captureApiError } from '@/observability'
+import i18n from '@/i18n/config'
 
 export interface ApiResponse<T = unknown> {
   code: number
@@ -68,7 +69,17 @@ request.interceptors.response.use(
         useUserStore.getState().logout()
         window.location.href = '/login'
       }
-      if (!silent) message.error(data?.message || `Request failed: ${status}`)
+      // Public demo: the backend answers every mutation with HTTP 403 "Demo is read-only…".
+      // It is NOT an auth failure (no logout); show a friendly localized toast.
+      const demoReadOnly =
+        status === 403 && typeof data?.message === 'string' && data.message.startsWith('Demo is read-only')
+      if (!silent) {
+        message.error(
+          demoReadOnly
+            ? i18n.t('readOnly.toast', { ns: 'demo', defaultValue: data.message })
+            : data?.message || `Request failed: ${status}`,
+        )
+      }
       if (status >= 500 || status === 404) {
         captureApiError(error, {
           url: error.config?.url,

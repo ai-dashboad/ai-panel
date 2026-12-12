@@ -1,6 +1,6 @@
 {
   "title": "Top-up",
-  "subtitle": "Membership & quota fulfillment by admin — no online payment gateway",
+  "subtitle": "Membership & quota fulfilment by admin. Online payment appears here once an admin enables a provider.",
   "refresh": "Refresh",
   "catAll": "All",
   "catGpt": "GPT · Codex",

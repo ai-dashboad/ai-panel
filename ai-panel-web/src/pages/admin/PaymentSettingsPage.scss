@@ -1,0 +1,85 @@
+.payment-settings-page {
+  max-width: 1080px;
+  padding: 20px;
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--dc-header);
+    }
+  }
+
+  .paycfg-card {
+    margin-bottom: 16px;
+    background: var(--dc-bg-secondary);
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+  }
+
+  .paycfg-desc {
+    margin: 0 0 14px;
+    color: var(--dc-text-muted);
+    font-size: 13px;
+  }
+
+  .paycfg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px 18px;
+  }
+
+  .paycfg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &--wide {
+      grid-column: 1 / -1;
+    }
+
+    &__label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--dc-text-muted);
+    }
+
+    &__req {
+      color: var(--dc-danger);
+    }
+
+    &__hint {
+      font-size: 12px;
+    }
+  }
+
+  .paycfg-webhook {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 16px;
+
+    &__row {
+      display: flex;
+      gap: 8px;
+
+      input {
+        font-family: var(--dc-mono);
+        font-size: 12px;
+      }
+    }
+  }
+
+  .paycfg-test {
+    margin-top: 14px;
+  }
+}

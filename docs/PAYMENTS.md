@@ -1,0 +1,147 @@
+# Online payments
+
+AI Panel can take real payments for **balance top-up** and **SKU purchases** (Top-up page). Providers are pluggable;
+a provider is only offered to users when it is **enabled and fully configured** in
+**Admin → Online payment** (`/admin/payments`). With no provider enabled the Top-up page keeps the old manual
+"apply → admin fulfils via Delivery" flow.
+
+> **Honesty note:** every adapter is covered by unit tests (signing, verification, tamper/replay rejection, idempotent
+> crediting) that run without network. **None has been exercised against a live provider account.** Do a real
+> small-amount payment per provider before announcing it. See `docs/DELIVERY.md`.
+
+## How it works
+
+```
+user ─ POST /api/v1/payment/orders ─▶ PaymentOrder(pending) ─▶ provider CreatePayment ─▶ payUrl | QR | address
+provider ─ webhook /api/v1/payment/notify/{provider} ─▶ verify signature ─▶ check amount ─▶ Settle()
+UI polls GET /api/v1/payment/orders/{orderNo} every 3 s until status != pending
+```
+
+- **Exactly-once credit.** `Settle` runs one DB transaction: `UPDATE … SET status='paid' WHERE order_no=? AND status IN
+  ('pending','expired','failed')`; only the call that changes a row applies the credit. Webhook retries, duplicate
+  notifications, the USDT poller and admin "mark paid" can all race safely.
+- **Balance top-up** → `BillingAccount.Balance` and `TotalGranted` += `creditUsd`, model pool `TotalBudget`/`Allocated`
+  += `creditUsd` (real money entered the system), plus a `QuotaLedger` row (`kind=payment_topup`).
+  `creditUsd = amountCny / cnyPerUsd` (default **7.2**, configurable).
+- **SKU purchase** → on payment an `ExternalOrder` (`status=pending`, `rawJson.paid=true`, delivery log "Paid online")
+  is created, linked via `PaymentOrder.skuOrderId`; an admin then fulfils it in **Delivery → Orders** as before.
+  The price is always read from the catalog server-side (`price × quantity`); a client-supplied amount is ignored.
+- **Amount check.** A signed notification whose amount/currency differs from the order is rejected (HTTP 400 / provider
+  failure ack), the order stays pending and `failReason` records why. Admin can still mark it paid manually.
+- **Expiry.** Orders expire after `orderTtlMinutes` (default 30). A background goroutine (started by
+  `PaymentService.RegisterRoutes`, every 30 s) polls TronGrid and expires overdue orders. A late but valid payment of an
+  expired order is still credited.
+- Users may hold at most 20 unpaid orders.
+
+## Routes
+
+| Route | Auth | Purpose |
+|---|---|---|
+| `GET /api/v1/payment/methods` | user | Enabled+configured providers, rate, min/max |
+| `POST /api/v1/payment/orders` | user | `{provider, channel?, purpose: balance_topup\|sku_order, amount (CNY, top-up only), sku, quantity, buyerPhone?, buyerMessage?}` |
+| `GET /api/v1/payment/orders/{orderNo}` | owner | Poll status |
+| `GET /api/v1/payment/orders/mine` | user | Last 50 orders |
+| `GET\|POST /api/v1/payment/notify/{provider}` | **public** (signature) | Webhooks; provider-specific ack |
+| `GET\|PUT /api/v1/admin/payment/settings` | admin | Config; secrets returned as `********` and kept when sent back unchanged |
+| `GET /api/v1/admin/payment/orders` | admin | Paged (`pageNum,pageSize,status,provider,purpose,keyword`) |
+| `POST /api/v1/admin/payment/orders/{orderNo}/mark-paid` | admin | Manual settle (idempotent) |
+
+The gateway's `JWTOptional` middleware never rejects requests, so the notify routes are public by construction.
+
+## Public URL
+
+Webhook and return URLs are built from, in order: **Public base URL** setting → env `PAYMENT_PUBLIC_BASE_URL` →
+env `PUBLIC_BASE_URL` → the request (`X-Forwarded-Proto`/`X-Forwarded-Host`/`Host`). Behind a reverse proxy make sure
+one of the first two is set or the proxy forwards those headers. Webhook URL per provider:
+
+```
+https://<your-domain>/api/v1/payment/notify/{stripe|epay|alipay|wechat|usdt}
+```
+
+The admin page shows the exact URL with a copy button.
+
+## Global settings
+
+| Key | Default | Meaning |
+|---|---|---|
+| `cnyPerUsd` | 7.2 | CNY→USD balance conversion |
+| `minAmountCny` / `maxAmountCny` | 1 / 10000 | Top-up bounds |
+| `orderTtlMinutes` | 30 | Order expiry |
+| `publicBaseUrl` | "" | Override for webhook/return origin |
+
+## Providers
+
+All config is stored in table `t_payment_setting` (`global` row + one row per provider). **Secrets are stored in plain
+text in the database** (same as upstream provider keys) and are never logged or returned by the API. Protect DB access
+and backups accordingly.
+
+### Stripe (`stripe`)
+- Config: `secretKey` (sk_…), `webhookSecret` (whsec_…), `currency` (`usd` default | `cny`).
+- Creates a Checkout Session via `POST https://api.stripe.com/v1/checkout/sessions` (form-encoded, no SDK).
+- Dashboard → Developers → Webhooks → endpoint = webhook URL; events `checkout.session.completed` and
+  `checkout.session.async_payment_succeeded`. Signature = HMAC-SHA256 over `t.payload`, 5-minute tolerance.
+- Charge amount: `usd` → order USD value; `cny` → CNY value. Only `usd`/`cny` are supported.
+- **Test:** `sk_test_…` + a test-mode webhook secret; card `4242 4242 4242 4242`. Locally:
+  `stripe listen --forward-to localhost:8080/api/v1/payment/notify/stripe` (use the printed whsec).
+
+### Epay / 易支付 / 彩虹易支付 (`epay`)
+- Config: `apiUrl` (gateway root, e.g. `https://pay.example.com`), `pid`, `merchantKey`, `types`
+  (comma list from `alipay,wxpay,qqpay`, default `alipay,wxpay`).
+- Redirects the user to `{apiUrl}/submit.php?…&sign=<md5>`; notify (GET or POST) verified by MD5 sign + `pid`,
+  `trade_status=TRADE_SUCCESS`; replies `success`.
+- **Test:** most gateways have no sandbox; use ¥1 on a real account.
+
+### Alipay official (`alipay`)
+- Config: `appId`, `privateKey` (merchant RSA2 private key, PKCS#8/PKCS#1, PEM or bare base64), `alipayPublicKey`
+  (Alipay public key from the open platform — *not* the app public key), `gateway`
+  (default `https://openapi.alipay.com/gateway.do`), `mode` = `page` (alipay.trade.page.pay redirect) | `qr`
+  (alipay.trade.precreate QR).
+- Notify: RSA2 verify against `alipayPublicKey`, `app_id` check, `TRADE_SUCCESS`/`TRADE_FINISHED`; replies `success`.
+  The synchronous precreate response signature is not verified (TLS only).
+- **Sandbox:** sandbox App ID/keys, `gateway=https://openapi-sandbox.dl.alipaydev.com/gateway.do`, sandbox buyer account.
+
+### WeChat Pay v3 Native (`wechat`)
+- Config: `mchId`, `appId`, `serialNo` (merchant API certificate serial), `privateKey` (merchant API private key),
+  `apiV3Key` (32 chars).
+- Creates `POST /v3/pay/transactions/native` (RSA-SHA256 signed `Authorization`), shows `code_url` as a QR code.
+  Notify: AES-256-GCM decryption with the APIv3 key (authenticated — forged/tampered payloads fail), `mchid` check,
+  `TRANSACTION.SUCCESS`/`trade_state=SUCCESS`; replies `{"code":"SUCCESS"}`.
+- **Limitation:** the `Wechatpay-Signature` header is **not** verified against platform certificates (would need cert
+  download/rotation). Integrity rests on the secret APIv3 key via GCM. Requires a public HTTPS notify URL on :443.
+- **Test:** no public sandbox; use ¥0.01–¥1 on a live merchant.
+
+### USDT TRC20 (`usdt`)
+- Mode `trongrid` (default): config `address`, `tronGridUrl` (default `https://api.trongrid.io`), `apiKey`
+  (optional TronGrid key, recommended), `contract` (default mainnet USDT `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`).
+  Each order gets a **unique amount** = `round2(amountUsd)` + 0.001…0.099 USDT; a goroutine polls confirmed incoming
+  TRC20 transfers every 30 s and settles the order whose amount matches exactly (and whose tx id is unused). Users must
+  send the **exact** displayed amount. Up to 99 concurrent pending orders per base amount.
+- Mode `epusdt`: config `epusdtApiUrl`, `epusdtToken`. Creates via `/api/v1/order/create-transaction` (MD5 signed,
+  amount in CNY), webhook `/notify/usdt` verified by MD5 signature, `status=2`; replies `ok`.
+- **Test:** small mainnet amount, or point `tronGridUrl`/`contract` at a Shasta/Nile testnet USDT.
+
+## Security notes
+
+- Never trust client amounts: SKU totals come from the catalog; notifications must match `payAmount`/currency.
+- Webhooks are accepted only with a valid signature; unconfigured providers return 404 on the notify route.
+- Providers that are disabled but configured still accept webhooks so in-flight payments settle.
+- Secrets are masked in API responses; the UI sends `********` back to mean "unchanged".
+- Do not log request bodies/secrets; only order numbers and error text are logged.
+- Manual **mark paid** is admin-only, idempotent, and credits like a real payment — verify the money first.
+- Rate-limit `/api/v1/payment/notify/*` at your proxy if exposed to the internet.
+- Refunds are not automated (`refunded` status exists but only a manual DB/admin workflow sets it).
+
+## Environment variables
+
+| Var | Meaning |
+|---|---|
+| `PAYMENT_PUBLIC_BASE_URL` / `PUBLIC_BASE_URL` | External origin for webhook/return URLs (if not set in the admin UI) |
+
+Everything else is configured in the admin UI.
+
+## Verify
+
+```bash
+cd backend && go test ./app/payment/... ./internal/data/...
+cd ai-panel-web && npm run build
+```

@@ -32,6 +32,9 @@ import (
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
 )
 
+// Build metadata, injected via -ldflags "-X main.version=...".
+var version = "dev"
+
 // All-in-one Kratos HTTP server replacing Java microservices.
 func main() {
 	logger := log.With(log.NewStdLogger(os.Stdout), "ts", log.DefaultTimestamp, "caller", log.DefaultCaller)
@@ -82,7 +85,7 @@ func main() {
 
 	app := kratos.New(
 		kratos.Name("ai-panel-apiserver"),
-		kratos.Version("2.0.0"),
+		kratos.Version(version),
 		kratos.Logger(logger),
 		kratos.Server(httpSrv),
 	)

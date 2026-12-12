@@ -3,10 +3,10 @@ import { Alert, Radio, Space, Table } from 'antd'
 import type { RadioChangeEvent } from 'antd'
 import { Link } from 'react-router-dom'
 import dayjs from 'dayjs'
-import { billingApi, type BillingMe, type BillingRecord } from '@/api/billing'
+import { billingApi, type BillingMe, type BillingRecord, type UsageDaily } from '@/api/billing'
+import { adminApi } from '@/api/admin'
 import { apiKeyApi } from '@/api/apiKey'
 import { providerApi } from '@/api/provider'
-import { loadUsageMock } from '@/api/usageMock'
 import { useUserStore } from '@/stores/user'
 import { useI18n } from '@/i18n/useI18n'
 import '@/styles/discord-stats.scss'
@@ -29,6 +29,7 @@ export default function DashboardPage() {
     modelDistribution: [],
   })
   const [recentCalls, setRecentCalls] = useState<BillingRecord[]>([])
+  const [orgTotals, setOrgTotals] = useState<UsageDaily['totals'] | null>(null)
   const [upstreamKeys, setUpstreamKeys] = useState<number | null>(null)
   const isAdmin = user?.role === 'admin'
 
@@ -41,17 +42,22 @@ export default function DashboardPage() {
       .listKeys()
       .then((res) => setApiKeyCount(res.data.total || res.data.list?.length || 0))
       .catch(() => undefined)
-    billingApi
-      .records({ page: 1, size: 5 })
-      .then((res) => setRecentCalls(res.data.list || []))
+    // Admins monitor the whole organisation; everyone else sees their own traffic.
+    const recent = isAdmin
+      ? adminApi.billingRecords({ page: 1, size: 5 })
+      : billingApi.records({ page: 1, size: 5 })
+    recent
+      .then((res) => setRecentCalls(((res.data as { list?: BillingRecord[] })?.list as BillingRecord[]) || []))
       .catch(() => undefined)
-    loadUsageMock()
-      .then((mock) => {
+    billingApi
+      .daily({ days: 30, scope: isAdmin ? 'all' : 'me' })
+      .then((res) => {
         setChartData({
-          dailyLabels: mock.daily.labels,
-          dailyRequests: mock.daily.requests,
-          modelDistribution: mock.dashboard.modelDistribution,
+          dailyLabels: res.data.labels || [],
+          dailyRequests: res.data.requests || [],
+          modelDistribution: res.data.modelDistribution || [],
         })
+        setOrgTotals(isAdmin ? res.data.totals : null)
       })
       .catch(() => undefined)
 
@@ -125,11 +131,11 @@ export default function DashboardPage() {
         </div>
         <div className="dc-stat-card">
           <div className="dc-stat-card__label">{t('dashboard.requests')}</div>
-          <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalRequests ?? 0)}</div>
+          <div className="dc-stat-card__value">{formatNumber(orgTotals?.requests ?? me?.summary?.totalRequests ?? 0)}</div>
         </div>
         <div className="dc-stat-card">
           <div className="dc-stat-card__label">{t('dashboard.tokens')}</div>
-          <div className="dc-stat-card__value">{formatNumber(me?.summary?.totalTokens ?? 0)}</div>
+          <div className="dc-stat-card__value">{formatNumber(orgTotals?.tokens ?? me?.summary?.totalTokens ?? 0)}</div>
         </div>
         <div className="dc-stat-card">
           <div className="dc-stat-card__label">{t('dashboard.balance')}</div>
@@ -279,7 +285,8 @@ function UsageChart({
       {points.map((p, i) => (
         <circle key={i} className="dc-chart__dot" cx={p.x} cy={p.y} r="3.5" />
       ))}
-      {labels.map((label, i) => (
+      {labels.map((label, i) =>
+        labels.length > 10 && i % Math.ceil(labels.length / 8) !== 0 && i !== labels.length - 1 ? null : (
         <text
           key={i}
           className="dc-chart__label"
@@ -289,7 +296,8 @@ function UsageChart({
         >
           {label.slice(5)}
         </text>
-      ))}
+        ),
+      )}
       <line
         className="dc-chart__axis"
         x1={padding.left}

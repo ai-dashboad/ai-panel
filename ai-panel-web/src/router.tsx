@@ -17,6 +17,7 @@ import UsagePage from '@/pages/usage/UsagePage'
 import AdminUsersPage from '@/pages/admin/UsersPage'
 import AdminPoolPage from '@/pages/admin/PoolPage'
 import AdminAlertsPage from '@/pages/admin/AlertsPage'
+import AdminPaymentSettingsPage from '@/pages/admin/PaymentSettingsPage'
 import RechargePage from '@/pages/recharge/RechargePage'
 import SubscriptionPage from '@/pages/subscription/SubscriptionPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
@@ -107,6 +108,7 @@ export const router = createBrowserRouter([
               { path: '/admin/users', element: <AdminUsersPage /> },
               { path: '/admin/pool', element: <AdminPoolPage /> },
               { path: '/admin/alerts', element: <AdminAlertsPage /> },
+              { path: '/admin/payments', element: <AdminPaymentSettingsPage /> },
               { path: '/subscription-requests', element: <SubscriptionPage /> },
               { path: '/delivery/platforms', element: <PlatformsPage /> },
               { path: '/delivery/skus', element: <SkusPage /> },

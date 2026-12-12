@@ -3,6 +3,7 @@ import { Button, Card, Form, Input, Select, Tabs, message } from 'antd'
 import { useUserStore, type UiTheme } from '@/stores/user'
 import { userApi } from '@/api/user'
 import { useI18n } from '@/i18n/useI18n'
+import VersionCard from '@/components/VersionCard'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import type { Rule } from 'antd/es/form'
 
@@ -12,7 +13,7 @@ export default function SettingsPage() {
   const language = useUserStore((s) => s.language)
   const theme = useUserStore((s) => s.theme)
   const setTheme = useUserStore((s) => s.setTheme)
-  const { t, setLanguage } = useI18n(['settings', 'common'])
+  const { t, setLanguage } = useI18n(['settings', 'common', 'system'])
   const [profileForm] = Form.useForm()
   const [pwdForm] = Form.useForm()
   const [preferences, setPreferences] = useState({
@@ -185,6 +186,11 @@ export default function SettingsPage() {
                 </Form>
               </div>
             ),
+          },
+          {
+            key: 'about',
+            label: t('system.about.title'),
+            children: <VersionCard />,
           },
         ]}
       />

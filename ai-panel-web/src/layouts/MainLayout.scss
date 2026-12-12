@@ -1,6 +1,6 @@
 .dc-shell {
   display: flex;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--demo-banner-h, 0px));
   background: var(--dc-bg-tertiary);
   color: var(--dc-text);
   font-family: var(--dc-font);
@@ -286,6 +286,16 @@
 
   .dc-channels__title,
   .dc-userbar__meta {
+    display: none;
+  }
+}
+
+.dc-channel-header__right .ant-badge {
+  margin-inline-end: 4px;
+}
+
+@media (max-width: 700px) {
+  .dc-update-label {
     display: none;
   }
 }

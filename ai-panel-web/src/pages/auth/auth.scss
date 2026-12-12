@@ -1,5 +1,5 @@
 .auth-page {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--demo-banner-h, 0px));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -44,5 +44,35 @@
     color: #00a8fc;
     text-decoration: none;
     font-weight: 500;
+  }
+}
+
+.demo-login {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: var(--dc-radius);
+  border: 1px solid var(--dc-brand);
+  background: var(--dc-brand-soft);
+
+  &__creds {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--dc-text-muted);
+
+    code {
+      padding: 1px 6px;
+      border-radius: var(--dc-radius-sm);
+      background: var(--dc-bg-secondary);
+      color: var(--dc-header);
+      font-family: var(--dc-mono);
+    }
+  }
+
+  &__or {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--dc-text-muted);
   }
 }

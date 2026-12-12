@@ -55,7 +55,7 @@ export function useI18n(ns?: I18nNamespace | I18nNamespace[]) {
       setLanguageLocal(next, true)
       if (opts?.persistRemote !== false && token) {
         try {
-          await userApi.updateUserInfo({ language: next })
+          await userApi.updateUserInfo({ language: next }, { skipErrorToast: true })
         } catch {
           // local preference still applied
         }

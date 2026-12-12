@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios'
 import { get, post, put } from './request'
 import type { LoginRequest, RegisterRequest, UserInfo, LoginResponse } from '@/types/user'
 
@@ -10,7 +11,8 @@ export const userApi = {
 
   getUserInfo: () => get<UserInfo>('/users/me'),
 
-  updateUserInfo: (data: Partial<UserInfo>) => put<UserInfo>('/users/me', data),
+  updateUserInfo: (data: Partial<UserInfo>, config?: AxiosRequestConfig) =>
+    put<UserInfo>('/users/me', data, config),
 
   changePassword: (data: { oldPassword: string; newPassword: string }) =>
     post('/users/me/password', data),

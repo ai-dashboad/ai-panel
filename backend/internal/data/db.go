@@ -71,6 +71,8 @@ func Open() (*gorm.DB, error) {
 		&ExternalOrder{},
 		&DeliveryLog{},
 		&SubscriptionRequest{},
+		&PaymentOrder{},
+		&PaymentSetting{},
 	); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
