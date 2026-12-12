@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import BrandMark from '@/components/BrandMark'
 import { useI18n } from '@/i18n/useI18n'
+import AuthIllustration from './AuthIllustration'
 
 interface Chip {
   name: string
@@ -12,12 +13,12 @@ interface Chip {
 
 // Decorative "model providers" floating around the sign-in card. Names are product names, not copy.
 const CHIPS: Chip[] = [
-  { name: 'GPT-5', hue: '#10a37f', x: 60, y: 150, delay: 0 },
-  { name: 'Claude', hue: '#d97757', x: 60, y: 400, delay: -2 },
-  { name: 'Gemini', hue: '#4285f4', x: 60, y: 650, delay: -4 },
-  { name: 'DeepSeek', hue: '#4d6bfe', x: 1200, y: 200, delay: -1 },
-  { name: 'Qwen', hue: '#7c5cff', x: 1200, y: 450, delay: -3 },
-  { name: 'Llama', hue: '#0ea5e9', x: 1200, y: 690, delay: -5 },
+  { name: 'GPT-5', hue: '#10a37f', x: 60, y: 90, delay: 0 },
+  { name: 'Claude', hue: '#d97757', x: 60, y: 560, delay: -2 },
+  { name: 'Gemini', hue: '#4285f4', x: 60, y: 700, delay: -4 },
+  { name: 'DeepSeek', hue: '#4d6bfe', x: 1200, y: 90, delay: -1 },
+  { name: 'Qwen', hue: '#7c5cff', x: 1200, y: 600, delay: -3 },
+  { name: 'Llama', hue: '#0ea5e9', x: 1200, y: 740, delay: -5 },
 ]
 
 const CHIP_W = 176
@@ -37,6 +38,7 @@ export default function AuthChrome() {
   return (
     <>
       <div className="auth-backdrop" aria-hidden>
+        <AuthIllustration />
         <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
           <defs>
             <pattern id="auth-dots" width="28" height="28" patternUnits="userSpaceOnUse">

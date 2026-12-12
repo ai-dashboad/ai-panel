@@ -786,8 +786,7 @@ html[data-theme='light'] .auth-backdrop {
 }
 
 @media (max-width: 1099px) {
-  .auth-backdrop svg > g,
-  .auth-backdrop svg > path {
+  .auth-backdrop svg:not(.auth-ill) {
     display: none;
   }
 }
@@ -812,4 +811,167 @@ html[data-theme='light'] .auth-backdrop {
   .auth-backdrop__chip-live {
     animation: none;
   }
+}
+
+/* ---- Illustration (floating crystal islands) ---- */
+.auth-backdrop {
+  --ill-rock-a: #3a3f8f;
+  --ill-rock-b: #181a45;
+  --ill-grass-a: #4a52b8;
+  --ill-grass-b: #2a2e78;
+  --ill-top-a: #6c78f0;
+  --ill-top-b: #3d44a8;
+  --ill-orb: #7c8bff;
+  --ill-star: #ffffff;
+  --ill-cloud: rgba(167, 176, 255, 0.14);
+  --ill-far-a: #2a2f78;
+  --ill-far-b: #151736;
+  --ill-mid-a: #1f2260;
+  --ill-mid-b: #0f1030;
+  --ill-near-a: #161845;
+  --ill-near-b: #0a0b1c;
+  --ill-pine: #2c3a9c;
+  --ill-pine-hi: #4d5be0;
+  --ill-trunk: #1a1c4a;
+  --ill-light: #ffd479;
+}
+
+html[data-theme='light'] .auth-backdrop {
+  --ill-rock-a: #b9c0ff;
+  --ill-rock-b: #8f98ec;
+  --ill-grass-a: #a9b3ff;
+  --ill-grass-b: #8590f0;
+  --ill-top-a: #c7ceff;
+  --ill-top-b: #9ba6fb;
+  --ill-orb: #ffffff;
+  --ill-star: #8f9bff;
+  --ill-cloud: rgba(255, 255, 255, 0.85);
+  --ill-far-a: #c9cffd;
+  --ill-far-b: #aab2f6;
+  --ill-mid-a: #b2baf8;
+  --ill-mid-b: #94a0f2;
+  --ill-near-a: #9aa5f3;
+  --ill-near-b: #7d89e8;
+  --ill-pine: #6573e6;
+  --ill-pine-hi: #8793fa;
+  --ill-trunk: #5260c8;
+  --ill-light: #ff9f43;
+}
+
+.auth-ill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+
+  &__stars circle {
+    fill: var(--ill-star);
+    opacity: 0.8;
+    animation: auth-twinkle 4s ease-in-out infinite;
+  }
+
+  &__cloud ellipse {
+    fill: var(--ill-cloud);
+  }
+
+  &__cloud {
+    animation: auth-cloud 120s linear infinite alternate;
+  }
+
+  &__float {
+    animation: auth-bob 8s ease-in-out infinite alternate;
+  }
+
+  &__shadow {
+    fill: rgba(0, 0, 0, 0.25);
+    filter: blur(8px);
+  }
+
+  &__crack {
+    stroke: rgba(0, 0, 0, 0.25);
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  &__pine {
+    fill: var(--ill-pine);
+  }
+
+  &__pine-hi {
+    fill: var(--ill-pine-hi);
+  }
+
+  &__trunk {
+    fill: var(--ill-trunk);
+  }
+
+  &__crystal {
+    filter: drop-shadow(0 0 10px rgba(124, 139, 255, 0.75));
+  }
+
+  &__ring {
+    fill: none;
+    stroke: #a5b4ff;
+    stroke-width: 7;
+    filter: drop-shadow(0 0 8px rgba(165, 180, 255, 0.9));
+  }
+
+  &__ring-in {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.55);
+    stroke-width: 1.5;
+  }
+
+  &__beam {
+    animation: auth-beam 5s ease-in-out infinite alternate;
+  }
+
+  &__lights circle {
+    fill: var(--ill-light);
+    filter: drop-shadow(0 0 4px var(--ill-light));
+    animation: auth-twinkle 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes auth-twinkle {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes auth-cloud {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(80px);
+  }
+}
+
+@keyframes auth-beam {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-ill__stars circle,
+  .auth-ill__cloud,
+  .auth-ill__float,
+  .auth-ill__beam,
+  .auth-ill__lights circle {
+    animation: none;
+  }
+}
+
+html[data-theme='light'] .auth-ill__shadow {
+  fill: rgba(88, 101, 242, 0.18);
 }
