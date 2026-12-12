@@ -11,6 +11,14 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.2] - 2026-12-13
+
+### Changed
+- Sign-in, registration and password-reset pages get a richer Discord-style look: frosted glass card with a brand
+  accent line, a top bar with logo, Pricing and Docs links, a decorative backdrop of model providers connected to the
+  gateway (hidden on small screens), and a tagline in English, Simplified Chinese and Japanese. The registration page
+  now uses the same layout and inputs as sign-in. No API or configuration changes.
+
 ## [0.6.1] - 2026-12-13
 
 ### Changed
