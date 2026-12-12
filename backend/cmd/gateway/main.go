@@ -195,25 +195,46 @@ func withDefaultDeadline(next http.Handler, d time.Duration) http.Handler {
 	})
 }
 
+// spaHandler serves the bundled UI. Caching rules matter for upgrades: index.html names the hashed bundles, so it
+// must be revalidated on every load (otherwise a browser keeps showing the previous release after a deploy);
+// files under /assets/ are content-hashed and can be cached for a year. Everything else (favicon, locales) is
+// revalidated.
 func spaHandler(webRoot string) http.Handler {
 	index := filepath.Join(webRoot, "index.html")
 	fileServer := http.FileServer(http.Dir(webRoot))
+	serveIndex := func(w http.ResponseWriter, r *http.Request) {
+		f, err := os.Open(index)
+		if err != nil {
+			http.Error(w, "UI not bundled; set WEB_ROOT or rebuild image with ai-panel-web dist", http.StatusNotFound)
+			return
+		}
+		defer f.Close()
+		fi, err := f.Stat()
+		if err != nil {
+			http.Error(w, "UI unavailable", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		// ServeContent (unlike ServeFile) never redirects /index.html to ./ and keeps If-Modified-Since working.
+		http.ServeContent(w, r, "index.html", fi.ModTime(), f)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		clean := path.Clean(r.URL.Path)
-		if clean == "/" {
-			http.ServeFile(w, r, index)
+		if clean == "/" || clean == "/index.html" {
+			serveIndex(w, r)
 			return
 		}
 		full := filepath.Join(webRoot, filepath.FromSlash(clean))
 		if fi, err := os.Stat(full); err == nil && !fi.IsDir() {
+			if strings.HasPrefix(clean, "/assets/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
 			fileServer.ServeHTTP(w, r)
 			return
 		}
-		if _, err := os.Stat(index); err != nil {
-			http.Error(w, "UI not bundled; set WEB_ROOT or rebuild image with ai-panel-web dist", http.StatusNotFound)
-			return
-		}
-		http.ServeFile(w, r, index)
+		serveIndex(w, r)
 	})
 }
 
