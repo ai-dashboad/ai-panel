@@ -11,6 +11,14 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.4] - 2026-12-13
+
+### Fixed
+- After an upgrade the browser could keep showing the previous UI release: the gateway sent no cache headers for the
+  app shell, so browsers applied heuristic caching. `index.html` (and client-side routes) are now served with
+  `Cache-Control: no-cache` so every load revalidates, and the content-hashed files under `/assets/` are cacheable
+  for a year (`immutable`). One hard refresh (Ctrl/Cmd+Shift+R) is needed once on browsers that cached the old page.
+
 ## [0.6.3] - 2026-12-13
 
 ### Changed
