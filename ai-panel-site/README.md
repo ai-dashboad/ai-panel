@@ -79,10 +79,13 @@ for error toasts or empty tables before committing.
 2. **Build pack:** Dockerfile. **Base directory:** `/ai-panel-site`. **Dockerfile location:** `/Dockerfile`.
 3. **Ports exposed:** `80`. **Domain:** `https://docs.ai.dtok.io` (DNS A/CNAME → your Coolify server; Coolify issues TLS).
 4. Health check path: `/healthz`.
-5. Auto-deploy: either enable Coolify's Git webhook, **or** use the included GitHub Action
-   `.github/workflows/site-deploy.yml`: copy the application's *Webhook / Deploy URL* into repo secret
-   `COOLIFY_SITE_DEPLOY_URL`, and set `COOLIFY_API_TOKEN` (same token the main deploy workflow uses).
-   The workflow runs on pushes to `main` that touch `ai-panel-site/**` or `deploy/install.sh` (pick one of webhook / Action, not both).
+5. Auto-deploy: enable **Auto Deploy** in the application's Advanced settings, set **Watch Paths** to
+   `ai-panel-site/**` and `deploy/install.sh`, then in the application's **Webhooks** page set a *GitHub Webhook Secret*
+   and add a GitHub repository webhook (`push` events, `application/json`) pointing at Coolify's
+   `/webhooks/source/github/events/manual` endpoint with that same secret. No GitHub Actions workflow is needed.
+
+   `ai-panel-site` is served over a DNS-only record (no Cloudflare proxy) because Cloudflare's free Universal SSL does not
+   cover second-level hosts like `docs.ai.dtok.io`; certificates come from Let's Encrypt on the origin.
 
 Local container test:
 

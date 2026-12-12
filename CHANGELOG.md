@@ -11,7 +11,7 @@ Releases are cut with `make release VERSION=x.y.z` (see [docs/UPGRADE.md](docs/U
 ### Added
 - _Nothing yet._
 
-## [0.2.0] - TBD
+## [0.2.0] - 2026-12-12
 
 First release of the Go/Kratos rewrite with a turnkey self-hosting story.
 
