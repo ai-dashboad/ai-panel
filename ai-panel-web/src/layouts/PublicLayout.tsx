@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Button } from 'antd'
+import BrandMark from '@/components/BrandMark'
 import { useUserStore } from '@/stores/user'
 import './PublicLayout.scss'
 
@@ -16,7 +17,7 @@ export default function PublicLayout() {
       <header className="public-header">
         <div className="public-header__inner">
           <Link to="/pricing" className="public-brand">
-            <span className="public-brand__mark">AG</span>
+            <BrandMark size={34} className="public-brand__mark" />
             <span className="public-brand__name">AI Gateway</span>
           </Link>
           <nav className="public-nav">

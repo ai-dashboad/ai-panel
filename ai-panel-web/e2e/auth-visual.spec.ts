@@ -50,7 +50,7 @@ test.describe('login page visuals', () => {
     expect(await rgb(page, '.auth-title', 'color')).toBe('rgb(6, 6, 7)')
     // the page background is light too (no dark gradient behind a white card)
     const bg = await page.locator('.auth-page').first().evaluate((el) => getComputedStyle(el).backgroundImage)
-    expect(bg).toContain('rgb(238, 240, 255)')
+    expect(bg).toContain('rgb(230, 233, 255)')
     await page.screenshot({ path: `${SHOT_DIR}/ai-panel-login-light-desktop.png` })
   })
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import BrandMark from '@/components/BrandMark'
 import DemoBanner from '@/components/DemoBanner'
 import { useI18n } from '@/i18n/useI18n'
 
@@ -20,9 +21,7 @@ export default function AuthCardLayout({ title, subtitle, children, footer, test
         <div className="auth-shell auth-shell--single" data-testid={testId}>
           <div className="auth-main">
             <div className="auth-brand">
-              <span className="auth-brand__mark" aria-hidden>
-                AG
-              </span>
+              <BrandMark size={44} className="auth-brand__mark" />
               <span className="auth-brand__name">{t('auth.brand')}</span>
             </div>
             <h1 className="auth-title">{title}</h1>

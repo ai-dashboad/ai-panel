@@ -1,31 +1,54 @@
 .public-page {
+  h1.ant-typography,
   h1 {
-    margin: 0 0 8px;
-    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    margin: 0 0 12px;
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.1;
     letter-spacing: -0.03em;
-    font-weight: 700;
+    font-weight: 800;
     color: var(--dc-header);
+    background: linear-gradient(135deg, var(--dc-header) 30%, var(--dc-brand) 130%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
   .lead {
-    margin: 0 0 24px;
+    margin: 0 0 32px;
     max-width: 720px;
+    font-size: 1.05rem;
     color: var(--dc-text-muted);
     line-height: 1.7;
+
+    code {
+      font-family: var(--dc-mono);
+      font-size: 0.88em;
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--dc-header);
+      background: var(--dc-bg-mod-hover);
+    }
+
+    a {
+      color: var(--dc-brand);
+      font-weight: 600;
+    }
   }
 }
 
 .public-callouts {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
 .public-callout {
-  padding: 14px 16px;
-  border-radius: var(--dc-radius-lg);
+  padding: 14px 16px 14px 18px;
+  border-radius: 14px;
   background: var(--dc-bg-secondary);
-  border: 1px solid var(--dc-border);
+  border: 1px solid var(--dc-border-strong);
+  border-left: 3px solid var(--dc-brand);
   color: var(--dc-text-muted);
   line-height: 1.6;
   font-size: 0.92rem;
@@ -33,40 +56,59 @@
   strong {
     color: var(--dc-header);
   }
+}
 
-  code {
-    font-family: var(--dc-mono);
-    font-size: 0.85em;
-    background: var(--dc-bg-tertiary);
-    padding: 1px 6px;
-    border-radius: 4px;
-    color: #c9cdfb;
-  }
+code {
+  font-family: var(--dc-mono);
+}
+
+.public-callout code,
+.docs-content p code,
+.docs-content li code {
+  font-size: 0.85em;
+  background: var(--dc-bg-mod-hover);
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: var(--dc-header);
 }
 
 .endpoint-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
   margin-bottom: 20px;
 }
 
 .endpoint-card {
-  padding: 14px 16px;
-  border-radius: var(--dc-radius-lg);
-  background: var(--dc-bg-floating);
+  position: relative;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--dc-bg-secondary);
   color: var(--dc-text);
-  border: 1px solid var(--dc-border);
+  border: 1px solid var(--dc-border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--dc-brand);
+  }
 
   .label {
-    font-size: 0.8rem;
-    color: var(--dc-text-muted);
-    margin-bottom: 6px;
+    margin-bottom: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dc-brand);
   }
 
   code {
     font-family: var(--dc-mono);
-    font-size: 0.92rem;
+    font-size: 0.95rem;
+    color: var(--dc-header);
     word-break: break-all;
   }
 }
@@ -77,13 +119,46 @@
   gap: 12px;
   margin-bottom: 16px;
   align-items: center;
+
+  .ant-select-selector,
+  .ant-input-affix-wrapper,
+  .ant-input-search .ant-input {
+    border-radius: 10px !important;
+  }
 }
 
 .pricing-table-wrap {
   overflow: auto;
-  border-radius: var(--dc-radius-lg);
-  border: 1px solid var(--dc-border);
+  border-radius: 16px;
+  border: 1px solid var(--dc-border-strong);
   background: var(--dc-bg-secondary);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+
+  .ant-table {
+    background: transparent;
+  }
+
+  .ant-table-thead > tr > th {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--dc-interactive);
+    background: var(--dc-bg-mod-hover);
+    border-bottom: 1px solid var(--dc-border-strong);
+  }
+
+  .ant-table-tbody > tr > td {
+    border-bottom: 1px solid var(--dc-border);
+  }
+
+  .ant-table-tbody > tr:hover > td {
+    background: var(--dc-bg-mod-hover) !important;
+  }
+
+  .ant-pagination {
+    margin: 16px !important;
+  }
 }
 
 .model-id-cell {
@@ -92,7 +167,7 @@
   gap: 8px;
 
   .name {
-    font-weight: 600;
+    font-weight: 700;
     color: var(--dc-header);
   }
 
@@ -107,12 +182,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+
+  .ant-tag {
+    margin: 0;
+    border-radius: 999px;
+    font-weight: 600;
+  }
 }
 
 .docs-layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
   align-items: start;
 }
 
@@ -121,31 +202,54 @@
   top: 88px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid var(--dc-border-strong);
+  background: var(--dc-bg-secondary);
 
   a {
+    padding: 8px 12px;
+    border-radius: 8px;
     color: var(--dc-text-muted);
     text-decoration: none;
     font-size: 0.92rem;
+    font-weight: 600;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
   }
 
   a:hover {
-    color: #fff;
+    color: var(--dc-header);
+    background: var(--dc-bg-mod-hover);
+  }
+
+  a.is-active {
+    color: var(--dc-header);
+    background: var(--dc-brand-soft);
+    box-shadow: inset 3px 0 0 var(--dc-brand);
   }
 }
 
 .docs-content {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
+  min-width: 0;
 
   section {
     scroll-margin-top: 88px;
+    padding: 24px 28px;
+    border-radius: 16px;
+    border: 1px solid var(--dc-border-strong);
+    background: var(--dc-bg-secondary);
   }
 
   h2 {
-    margin: 0 0 10px;
-    font-size: 1.35rem;
+    margin: 0 0 12px;
+    font-size: 1.3rem;
+    font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--dc-header);
   }
@@ -153,7 +257,12 @@
   p,
   li {
     color: var(--dc-text);
-    line-height: 1.7;
+    line-height: 1.75;
+  }
+
+  a {
+    color: var(--dc-brand);
+    font-weight: 600;
   }
 
   ol,
@@ -163,32 +272,81 @@
   }
 }
 
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--dc-interactive);
+    background: var(--dc-bg-mod-hover);
+    border-bottom: 1px solid var(--dc-border-strong);
+  }
+
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--dc-border);
+    color: var(--dc-text);
+  }
+
+  td.mono {
+    font-family: var(--dc-mono);
+    font-size: 12px;
+    color: var(--dc-header);
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+/* Code stays dark in both themes (like Discord's developer docs) */
 .code-block {
-  margin: 12px 0;
-  border-radius: var(--dc-radius-lg);
+  margin: 14px 0;
+  border-radius: 12px;
   overflow: hidden;
-  background: var(--dc-bg-floating);
-  border: 1px solid var(--dc-border);
+  background: #1e1f22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 
 .code-block__bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
-  color: var(--dc-text-muted);
-  font-size: 0.8rem;
-  border-bottom: 1px solid var(--dc-border);
+  padding: 6px 8px 6px 14px;
+  color: #949ba4;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #232428;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+  .ant-btn {
+    color: #b5bac1;
+
+    &:hover {
+      color: #fff !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+    }
+  }
 }
 
 .code-block pre {
   margin: 0;
-  padding: 14px 16px;
+  padding: 16px 18px;
   overflow: auto;
-  color: var(--dc-text);
+  color: #dbdee1;
   font-family: var(--dc-mono);
-  font-size: 0.82rem;
-  line-height: 1.55;
+  font-size: 0.84rem;
+  line-height: 1.6;
 }
 
 @media (max-width: 860px) {
@@ -201,6 +359,21 @@
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 6px;
+  }
+
+  .docs-content section {
+    padding: 20px 18px;
+  }
+}
+
+html[data-theme='light'] {
+  .docs-content section,
+  .docs-toc,
+  .endpoint-card,
+  .public-callout,
+  .pricing-table-wrap {
+    background: rgba(255, 255, 255, 0.86);
+    box-shadow: 0 10px 30px rgba(70, 80, 170, 0.1);
   }
 }

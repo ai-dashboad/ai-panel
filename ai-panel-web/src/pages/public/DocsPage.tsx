@@ -55,6 +55,21 @@ export default function DocsPage() {
     [t],
   )
 
+  const [activeId, setActiveId] = useState('quickstart')
+  useEffect(() => {
+    const els = toc.map((i) => document.getElementById(i.id)).filter((e): e is HTMLElement => !!e)
+    if (!els.length || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        if (hit) setActiveId(hit.target.id)
+      },
+      { rootMargin: '-80px 0px -65% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [toc])
+
   const downloadTemplate = (kind: 'claude' | 'script' | 'env' | 'cursor') => {
     message.info(t('docs.placeholderKeyHint'))
     if (kind === 'claude') {
@@ -140,7 +155,7 @@ print(resp.choices[0].message.content)`
       <div className="docs-layout">
         <aside className="docs-toc">
           {toc.map((item) => (
-            <a key={item.id} href={`#${item.id}`}>
+            <a key={item.id} href={`#${item.id}`} className={activeId === item.id ? 'is-active' : undefined} aria-current={activeId === item.id ? 'true' : undefined}>
               {item.label}
             </a>
           ))}
@@ -220,22 +235,22 @@ print(resp.choices[0].message.content)`
               的可用 Anthropic Messages（Claude Code 需要）；标有图像/视频的请走 WAND / images 接口。
             </p>
             <div className="pricing-table-wrap">
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+              <table className="docs-table">
                 <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
-                    <th style={{ padding: 12 }}>模型名</th>
-                    <th style={{ padding: 12 }}>名称</th>
-                    <th style={{ padding: 12 }}>接口</th>
+                  <tr>
+                    <th>模型名</th>
+                    <th>名称</th>
+                    <th>接口</th>
                   </tr>
                 </thead>
                 <tbody>
                   {models.map((m) => (
-                    <tr key={m.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: 12, fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
+                    <tr key={m.id}>
+                      <td className="mono">
                         {m.id}
                       </td>
-                      <td style={{ padding: 12 }}>{m.displayName}</td>
-                      <td style={{ padding: 12 }}>
+                      <td>{m.displayName}</td>
+                      <td>
                         {(m.protocols?.length ? m.protocols : ['openai']).map(protocolLabel).join(' · ')}
                       </td>
                     </tr>
