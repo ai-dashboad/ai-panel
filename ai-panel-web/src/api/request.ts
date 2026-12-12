@@ -21,9 +21,6 @@ request.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = useUserStore.getState().token
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
-    if (!config.headers['X-User-ID']) {
-      config.headers['X-User-ID'] = String(useUserStore.getState().userInfo?.id || 1)
-    }
   }
   return config
 })

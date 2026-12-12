@@ -3,7 +3,6 @@ package middleware
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
@@ -47,16 +46,15 @@ func CORS(next http.Handler) http.Handler {
 	})
 }
 
-// JWTOptional extracts Bearer token when present; also accepts X-User-ID for internal calls.
+// JWTOptional extracts the user identity from a valid Bearer token when present.
+//
+// SECURITY: the caller identity is derived ONLY from a verified JWT. A client-supplied
+// X-User-ID header must never be trusted (it allowed unauthenticated admin impersonation
+// before v0.2.2).
 func JWTOptional(m *auth.Manager) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ctx := r.Context()
-			if h := r.Header.Get("X-User-ID"); h != "" {
-				if id, err := strconv.ParseInt(h, 10, 64); err == nil {
-					ctx = context.WithValue(ctx, CtxUserID, id)
-				}
-			}
 			authz := r.Header.Get("Authorization")
 			if strings.HasPrefix(authz, "Bearer ") && m != nil {
 				if claims, err := m.Parse(strings.TrimPrefix(authz, "Bearer ")); err == nil {

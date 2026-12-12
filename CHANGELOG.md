@@ -11,6 +11,15 @@ Releases are cut with `make release VERSION=x.y.z` (see [docs/UPGRADE.md](docs/U
 ### Added
 - _Nothing yet._
 
+## [0.2.2] - 2026-12-12
+
+### Security
+- **Critical: authentication bypass fixed.** The API trusted a client-supplied `X-User-ID` header, so an
+  unauthenticated request with `X-User-ID: 1` was treated as that user (including the admin account).
+  Identity is now derived only from a verified JWT; the header is ignored (regression tests added).
+  All deployments running 0.2.0 or 0.2.1 should upgrade immediately and rotate the admin password
+  (`ai-panel passwd`), because the bypass may have been exploited.
+
 ## [0.2.1] - 2026-12-12
 
 Payment security hardening.
