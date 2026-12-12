@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/internal/migratecli"
 )
 
 // Build metadata, injected via -ldflags "-X main.version=... -X main.commit=... -X main.buildDate=...".
@@ -31,6 +32,8 @@ func runCLI(args []string, stdout, stderr io.Writer) (int, bool) {
 		return 0, true
 	case "admin-reset-password":
 		return cmdResetPassword(args[1:], stdout, stderr), true
+	case "migrate":
+		return migratecli.Run(args[1:], stdout, stderr), true
 	}
 	return 0, false
 }

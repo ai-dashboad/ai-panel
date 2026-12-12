@@ -14,6 +14,7 @@ import (
 
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/cluster"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/ratelimit"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
@@ -36,7 +37,7 @@ func (s *ChatService) limiter() ratelimit.Limiter {
 	if s.Limits != nil && s.Limits.Limiter != nil {
 		return s.Limits.Limiter
 	}
-	return ratelimit.Default()
+	return ratelimit.Active() // Redis-backed when AI_PANEL_REDIS_URL is set (see pkg/cluster), else in-memory
 }
 
 func (s *ChatService) limitConfig() ratelimit.Config {
@@ -125,6 +126,15 @@ func rateLimitError(d *ratelimit.Denial) *cErr {
 	}
 	var msg string
 	switch d.Reason {
+	case ratelimit.ReasonUnavailable:
+		// fail-closed (AI_PANEL_REDIS_FAILMODE=closed) while the shared limiter store is down: not the client's fault
+		e := newErr(http.StatusServiceUnavailable, "Rate limiter temporarily unavailable. Retry shortly.")
+		e.Code = "rate_limiter_unavailable"
+		e.RetryAfter = d.RetryAfter
+		if e.RetryAfter < time.Second {
+			e.RetryAfter = time.Second
+		}
+		return e
 	case ratelimit.ReasonConcurrency:
 		msg = fmt.Sprintf("Too many concurrent requests for %s: limit is %d in flight. Retry shortly.", who, d.Limit)
 	case ratelimit.ReasonTPM:
@@ -241,17 +251,24 @@ func (s *ChatService) systemStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg := s.limitConfig()
+	cl := cluster.Current()
+	scope := "single process, in-memory; counters reset on restart"
+	if cl.Redis != nil {
+		scope = "limits and key-pool state shared via Redis; counters in rateLimit are this node's, since its start"
+	}
 	response.WriteOK(w, map[string]any{
 		"startedAt":     processStart,
 		"uptimeSeconds": int64(time.Since(processStart).Seconds()),
 		"rateLimit":     s.limiter().Stats(),
 		"holds":         billing.GetHoldStats(),
+		// additive: which backend holds limiter / key-pool state and whether Redis is reachable
+		"cluster": cl,
 		"config": map[string]any{
 			"keyDefault":       cfg.KeyDefault,
 			"user":             cfg.User,
 			"defaultMaxTokens": s.defaultMaxTokens(),
 			"holdMaxAge":       billing.HoldMaxAgeFromEnv().String(),
-			"scope":            "single process, in-memory; counters reset on restart",
+			"scope":            scope,
 		},
 	})
 }

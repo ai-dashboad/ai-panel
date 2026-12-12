@@ -185,3 +185,23 @@ func TestAnonymousRequestsAreRejected(t *testing.T) {
 	}
 	t.Logf("audited %d protected routes of %d total", checked, len(routes))
 }
+
+// The upgrade endpoints drive docker via the updater; they must stay discovered by the audit
+// above (never exempt) so an anonymous caller can only ever see a 401.
+func TestUpgradeRoutesAreAudited(t *testing.T) {
+	routes := collectRoutes(t)
+	for _, want := range []string{"POST /api/v1/admin/system/upgrade", "GET /api/v1/admin/system/upgrade/status"} {
+		found := false
+		for _, r := range routes {
+			if r == want {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("route %q not discovered by the audit", want)
+		}
+		if isExempt(want) {
+			t.Errorf("route %q must not be exempt from the anonymous-401 check", want)
+		}
+	}
+}

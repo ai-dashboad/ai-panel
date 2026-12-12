@@ -15,7 +15,6 @@ import (
 	"sync"
 	"time"
 
-	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
@@ -52,10 +51,18 @@ type VersionInfo struct {
 	CheckedAt        string `json:"checkedAt"`
 	UpgradeSupported bool   `json:"upgradeSupported"`
 	CheckEnabled     bool   `json:"updateCheckEnabled"`
-	// UpgradeState is "" (never triggered), "running", "unchanged" (updater finished but this
-	// process is still alive => nothing was replaced) or "failed".
+	// UpgradeState is "" (never triggered / idle) or one of the updater states:
+	// checking|pulling|backing_up|switching|verifying (in flight), upgraded, unchanged,
+	// rolled_back (the new version failed verification and the previous one was restored) or
+	// failed. The legacy Watchtower backend only reports running|unchanged|failed.
 	UpgradeState   string `json:"upgradeState,omitempty"`
-	UpgradeMessage string `json:"upgradeMessage,omitempty"`
+	UpgradeMessage string `json:"upgradeMessage,omitempty"` // reason for rolled_back / failed
+	// UpgradeBackend is "updater" (health-gated, auto-rollback) or "watchtower" (legacy installs).
+	UpgradeBackend    string `json:"upgradeBackend,omitempty"`
+	UpgradeStartedAt  string `json:"upgradeStartedAt,omitempty"`
+	UpgradeFinishedAt string `json:"upgradeFinishedAt,omitempty"`
+	UpgradeFrom       string `json:"upgradeFrom,omitempty"`
+	UpgradeTo         string `json:"upgradeTo,omitempty"`
 }
 
 type latestRelease struct {
@@ -75,10 +82,14 @@ type VersionService struct {
 	Repo            string
 	APIBase         string
 	CheckEnabled    bool
-	WatchtowerURL   string
+	UpdaterURL      string // base URL of the AI Panel updater, e.g. http://updater:8080
+	UpdaterToken    string
+	WatchtowerURL   string // legacy (pre-updater installs): Watchtower's /v1/update endpoint
 	WatchtowerToken string
 	Mode            string
 	HTTPClient      *http.Client
+
+	updCache updaterCache
 
 	mu         sync.Mutex
 	cache      *latestRelease
@@ -99,7 +110,9 @@ type VersionService struct {
 //	AI_PANEL_UPDATE_REPO     owner/repo (default ai-dashboad/ai-panel)
 //	AI_PANEL_UPDATE_API_BASE GitHub API base URL (GitHub Enterprise / mirror; default https://api.github.com)
 //	AI_PANEL_UPDATE_CHECK    0/false disables GitHub release lookups
-//	WATCHTOWER_HTTP_API_URL  e.g. http://watchtower:8080/v1/update
+//	AI_PANEL_UPDATER_URL     e.g. http://updater:8080 (the health-gated updater, see docs/UPGRADE.md)
+//	AI_PANEL_UPDATER_TOKEN   Bearer token for the updater (falls back to WATCHTOWER_HTTP_API_TOKEN)
+//	WATCHTOWER_HTTP_API_URL  legacy: Watchtower's http://watchtower:8080/v1/update (used only when no updater is configured)
 //	WATCHTOWER_HTTP_API_TOKEN
 //	AI_PANEL_MODE            "demo" disables the upgrade endpoint
 func NewVersionService(db *gorm.DB, b BuildInfo) *VersionService {
@@ -121,6 +134,8 @@ func NewVersionService(db *gorm.DB, b BuildInfo) *VersionService {
 		Repo:            repo,
 		APIBase:         envOr("AI_PANEL_UPDATE_API_BASE", defaultGitHubAPI),
 		CheckEnabled:    enabled,
+		UpdaterURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("AI_PANEL_UPDATER_URL")), "/"),
+		UpdaterToken:    envOr("AI_PANEL_UPDATER_TOKEN", strings.TrimSpace(os.Getenv("WATCHTOWER_HTTP_API_TOKEN"))),
 		WatchtowerURL:   strings.TrimSpace(os.Getenv("WATCHTOWER_HTTP_API_URL")),
 		WatchtowerToken: strings.TrimSpace(os.Getenv("WATCHTOWER_HTTP_API_TOKEN")),
 		Mode:            strings.ToLower(strings.TrimSpace(os.Getenv("AI_PANEL_MODE"))),
@@ -137,6 +152,7 @@ func envOr(k, def string) string {
 func (s *VersionService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/system/version", s.getVersion)
 	mux.HandleFunc("POST /api/v1/admin/system/upgrade", s.upgrade)
+	mux.HandleFunc("GET /api/v1/admin/system/upgrade/status", s.upgradeStatus)
 }
 
 // Warm kicks off a background release lookup so the first console load has data.
@@ -159,7 +175,18 @@ func (s *VersionService) client() *http.Client {
 }
 
 func (s *VersionService) upgradeSupported() bool {
-	return s.WatchtowerURL != "" && s.Mode != "demo"
+	return s.backend() != "" && s.Mode != "demo"
+}
+
+// backend is "updater", "watchtower" (legacy) or "" (no one-click upgrade configured).
+func (s *VersionService) backend() string {
+	switch {
+	case s.UpdaterURL != "":
+		return "updater"
+	case s.WatchtowerURL != "":
+		return "watchtower"
+	}
+	return ""
 }
 
 func (s *VersionService) getVersion(w http.ResponseWriter, r *http.Request) {
@@ -188,9 +215,14 @@ func (s *VersionService) Info(ctx context.Context) VersionInfo {
 		UpgradeSupported: s.upgradeSupported(),
 		CheckEnabled:     s.CheckEnabled,
 	}
-	s.upgradeMu.Lock()
-	info.UpgradeState, info.UpgradeMessage = s.upgradeState, s.upgradeMsg
-	s.upgradeMu.Unlock()
+	info.UpgradeBackend = s.backend()
+	if info.UpgradeBackend == "updater" && s.Mode != "demo" {
+		s.fillFromUpdater(ctx, &info)
+	} else {
+		s.upgradeMu.Lock()
+		info.UpgradeState, info.UpgradeMessage = s.upgradeState, s.upgradeMsg
+		s.upgradeMu.Unlock()
+	}
 	if !s.CheckEnabled {
 		return info
 	}
@@ -336,81 +368,6 @@ func trimNotes(s string) string {
 		return string(r[:releaseNotesMaxRune]) + "…"
 	}
 	return s
-}
-
-// ---- upgrade ----
-
-func (s *VersionService) upgrade(w http.ResponseWriter, r *http.Request) {
-	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
-		return
-	}
-	if s.Mode == "demo" {
-		response.WriteFail(w, http.StatusForbidden, bizerr.Forbidden, "Upgrade is disabled in demo mode")
-		return
-	}
-	if s.WatchtowerURL == "" {
-		response.WriteFail(w, http.StatusNotImplemented, http.StatusNotImplemented,
-			"One-click upgrade is not configured on this install (WATCHTOWER_HTTP_API_URL is unset). "+
-				"VPS installs: run `ai-panel upgrade` on the server. Coolify: trigger a redeploy from the Coolify dashboard.")
-		return
-	}
-	s.upgradeMu.Lock()
-	if s.upgradeBusy {
-		s.upgradeMu.Unlock()
-		response.WriteFail(w, http.StatusConflict, bizerr.Conflict, "An upgrade is already in progress")
-		return
-	}
-	s.upgradeBusy = true
-	s.upgradeState, s.upgradeMsg = "running", ""
-	s.upgradeMu.Unlock()
-
-	// Watchtower blocks until the update finishes and will restart *this* container,
-	// so fire the call asynchronously and answer 202 immediately.
-	go func() {
-		err := s.callWatchtower()
-		state, msg := "unchanged", ""
-		if err != nil {
-			log.Printf("system: watchtower upgrade call: %v", err)
-			state, msg = "failed", err.Error()
-		} else {
-			// If Watchtower replaced this container we never get here. Give it a moment
-			// to finish stopping us before reporting that nothing changed.
-			grace := s.upgradeGrace
-			if grace == 0 {
-				grace = 8 * time.Second
-			}
-			time.Sleep(grace)
-		}
-		s.upgradeMu.Lock()
-		s.upgradeBusy = false
-		s.upgradeState, s.upgradeMsg = state, msg
-		s.upgradeMu.Unlock()
-	}()
-	response.Write(w, http.StatusAccepted, response.OKMsg(map[string]interface{}{
-		"accepted": true,
-	}, "Upgrade started: pulling the latest image. The service will restart shortly."))
-}
-
-func (s *VersionService) callWatchtower() error {
-	ctx, cancel := context.WithTimeout(context.Background(), upgradeCallTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.WatchtowerURL, nil)
-	if err != nil {
-		return err
-	}
-	if s.WatchtowerToken != "" {
-		req.Header.Set("Authorization", "Bearer "+s.WatchtowerToken)
-	}
-	resp, err := (&http.Client{Timeout: upgradeCallTimeout}).Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-	if resp.StatusCode >= 300 {
-		return fmt.Errorf("watchtower returned HTTP %d", resp.StatusCode)
-	}
-	return nil
 }
 
 // ---- semver ----

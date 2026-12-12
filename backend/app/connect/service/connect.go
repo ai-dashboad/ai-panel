@@ -294,9 +294,9 @@ func primaryGroupCodes(db *gorm.DB) map[string]string {
 		SortOrder int
 	}
 	var rows []row
-	db.Table("t_model_group_member m").
+	db.Table(data.ModelGroupMember{}.TableName()+" AS m").
 		Select("m.model_id, g.group_code, g.sort_order").
-		Joins("JOIN t_model_group g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
+		Joins("JOIN "+data.ModelGroup{}.TableName()+" g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
 		Order("g.sort_order asc, g.id asc").
 		Scan(&rows)
 	out := map[string]string{}

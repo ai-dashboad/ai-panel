@@ -107,6 +107,31 @@ jobs:
             BUILD_DATE=${{ steps.tags.outputs.build_date }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The updater image (health-gated upgrades + rollback) is released in lock-step: same tags as the gateway.
+      - name: Compute updater tags
+        id: utags
+        run: |
+          printf '%s\n' "${{ steps.tags.outputs.list }}" | sed 's#^\([^:]*\):#\1-updater:#' > updater-tags.txt
+          {
+            echo 'list<<EOF'
+            cat updater-tags.txt
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: Build and push updater
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.updater
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.utags.outputs.list }}
+          build-args: |
+            VERSION=${{ needs.verify.outputs.version }}
+            COMMIT=${{ github.sha }}
+            BUILD_DATE=${{ steps.tags.outputs.build_date }}
+          cache-from: type=gha,scope=updater
+          cache-to: type=gha,mode=max,scope=updater
 
   release:
     name: GitHub Release

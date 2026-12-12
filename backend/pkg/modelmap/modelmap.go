@@ -26,7 +26,7 @@ var UserGroups = func(db *gorm.DB, userID int64) []string {
 	if db == nil || userID == 0 {
 		return nil
 	}
-	_ = db.Table("t_user").Select("role").Where("id = ?", userID).Scan(&role).Error
+	_ = db.Model(&data.User{}).Select("role").Where("id = ?", userID).Scan(&role).Error
 	if role == "" {
 		return nil
 	}

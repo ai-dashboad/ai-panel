@@ -2,9 +2,9 @@
 // in-flight concurrency per subject (API key, user, ...).
 //
 // The Limiter interface is deliberately small and atomic ("admit or deny the
-// whole request against every subject") so that a Redis backend (one Lua
-// script per Acquire) can be added later without touching callers. The only
-// implementation today is Memory: single process, bounded memory.
+// whole request against every subject"). Two implementations exist: Memory
+// (single process, bounded memory; the default) and Redis (one Lua script per
+// Acquire, shared by several gateway nodes; see redis.go and docs/CLUSTER_STATE.md).
 package ratelimit
 
 import (
@@ -35,6 +35,9 @@ const (
 	ReasonRPM         Reason = "rpm"
 	ReasonTPM         Reason = "tpm"
 	ReasonConcurrency Reason = "concurrency"
+	// ReasonUnavailable: the shared limiter backend (Redis) is down and AI_PANEL_REDIS_FAILMODE=closed.
+	// Callers should answer 503, not 429.
+	ReasonUnavailable Reason = "unavailable"
 )
 
 // Info is a point-in-time view used for x-ratelimit-* headers. It describes the
@@ -92,6 +95,9 @@ type Stats struct {
 	TrackedSubjects    int64 `json:"trackedSubjects"`
 	InFlight           int64 `json:"inFlight"`
 	ReconcileTokensAdj int64 `json:"reconcileTokensAdjusted"` // net tokens added (+) or refunded (-) by Reconcile
+	// Redis backend only (always 0 for Memory):
+	DeniedUnavailable int64 `json:"deniedUnavailable"`  // requests rejected because Redis was down in fail-closed mode
+	Fallback          int64 `json:"fallbackAdmissions"` // requests decided by the node-local fallback because Redis was down
 }
 
 // Limiter admits requests against one or more subjects atomically.

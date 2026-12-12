@@ -11,7 +11,6 @@ import (
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type BillingService struct{ DB *gorm.DB }
@@ -198,7 +197,7 @@ func resolveScopedUser(w http.ResponseWriter, r *http.Request, db *gorm.DB) (int
 	if qUID > 0 && qUID != uid {
 		if !mw.IsAdmin(r.Context()) {
 			var role string
-			_ = db.Table("t_user").Select("role").Where("id = ?", uid).Scan(&role).Error
+			_ = db.Model(&data.User{}).Select("role").Where("id = ?", uid).Scan(&role).Error
 			if role != "admin" {
 				response.WriteFail(w, 200, bizerr.Forbidden, "cannot view other users")
 				return 0, false
@@ -248,9 +247,9 @@ func ModelGroupMultiplier(db *gorm.DB, modelID string) float64 {
 		Sort int
 	}
 	var rows []row
-	db.Table("t_model_group_member m").
+	db.Table(data.ModelGroupMember{}.TableName()+" AS m").
 		Select("g.price_multiplier as mult, g.sort_order as sort").
-		Joins("JOIN t_model_group g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
+		Joins("JOIN "+data.ModelGroup{}.TableName()+" g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
 		Where("m.model_id = ?", modelID).
 		Order("g.sort_order asc").
 		Limit(1).
@@ -274,9 +273,13 @@ func ChargeUsage(db *gorm.DB, userID int64, apiKeyID, modelID, provider string, 
 	if cost < 0 {
 		cost = 0
 	}
-	return db.Transaction(func(tx *gorm.DB) error {
-		var acc data.BillingAccount
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&acc).Error; err != nil {
+	defer lockUser(userID)()
+	return txRetry(db, func(tx *gorm.DB) error {
+		acc, found, err := lockAccount(tx, userID)
+		if err != nil {
+			return err
+		}
+		if !found {
 			acc = data.BillingAccount{UserID: userID, Currency: "USD", BillingRate: 1, UpdatedAt: time.Now()}
 			if err := tx.Create(&acc).Error; err != nil {
 				return err
@@ -294,11 +297,9 @@ func ChargeUsage(db *gorm.DB, userID int64, apiKeyID, modelID, provider string, 
 		if err := tx.Save(&acc).Error; err != nil {
 			return err
 		}
-		var pool data.PoolAccount
-		if tx.First(&pool, 1).Error == nil {
-			pool.Consumed += cost // raw model cost, not employee markup
-			pool.UpdatedAt = time.Now()
-			_ = tx.Save(&pool).Error
+		// raw model cost, not employee markup (atomic: no lost update between users)
+		if err := addPoolConsumed(tx, cost, time.Now()); err != nil {
+			return err
 		}
 		return tx.Create(&data.BillingRecord{
 			UserID: userID, APIKeyID: apiKeyID, ModelID: modelID, ProviderCode: provider,

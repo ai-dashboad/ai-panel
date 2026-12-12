@@ -30,7 +30,7 @@ func RunAlertCheck(db *gorm.DB) []data.AlertEvent {
 		if remaining < cfg.PoolThreshold {
 			events = append(events, data.AlertEvent{
 				Level: "warn", Source: "pool", Title: "Model pool budget low",
-				Message: fmt.Sprintf("Pool remaining allocatable budget is %.2f (threshold %.2f)", remaining, cfg.PoolThreshold),
+				Message:   fmt.Sprintf("Pool remaining allocatable budget is %.2f (threshold %.2f)", remaining, cfg.PoolThreshold),
 				CreatedAt: now,
 			})
 		}
@@ -53,7 +53,7 @@ func RunAlertCheck(db *gorm.DB) []data.AlertEvent {
 			if pct <= cfg.ProviderThreshold {
 				events = append(events, data.AlertEvent{
 					Level: "warn", Source: "provider", Title: "Provider quota low: " + p.ProviderName,
-					Message: fmt.Sprintf("%s remaining %d / %d (%.1f%%)", p.ProviderCode, remaining, daily, pct),
+					Message:   fmt.Sprintf("%s remaining %d / %d (%.1f%%)", p.ProviderCode, remaining, daily, pct),
 					CreatedAt: now,
 				})
 			}
@@ -61,7 +61,7 @@ func RunAlertCheck(db *gorm.DB) []data.AlertEvent {
 		if len(keys) == 0 {
 			events = append(events, data.AlertEvent{
 				Level: "critical", Source: "provider", Title: "Provider has no active keys: " + p.ProviderName,
-				Message: p.ProviderCode + " is enabled but has no upstream API keys configured",
+				Message:   p.ProviderCode + " is enabled but has no upstream API keys configured",
 				CreatedAt: now,
 			})
 		}
@@ -76,7 +76,7 @@ func RunAlertCheck(db *gorm.DB) []data.AlertEvent {
 		}
 		events = append(events, data.AlertEvent{
 			Level: "info", Source: "employee", Title: "Employee quota low: " + u.Username,
-			Message: fmt.Sprintf("%s balance=%.2f (threshold %.2f)", u.Username, acc.Balance, cfg.EmployeeThreshold),
+			Message:   fmt.Sprintf("%s balance=%.2f (threshold %.2f)", u.Username, acc.Balance, cfg.EmployeeThreshold),
 			CreatedAt: now,
 		})
 	}

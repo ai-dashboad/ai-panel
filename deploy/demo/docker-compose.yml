@@ -22,6 +22,7 @@ services:
       DATABASE_DSN: file:/data/demo.db?cache=shared&_fk=1
       # A public demo must never phone home or offer self-upgrade.
       AI_PANEL_UPDATE_CHECK: "0"
+      AI_PANEL_UPDATER_URL: ""
       WATCHTOWER_HTTP_API_URL: ""
     # Disposable state: the dataset is regenerated on every start, so no named volume is needed.
     tmpfs:

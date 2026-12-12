@@ -1,13 +1,22 @@
 package data
 
 import (
+	"context"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
+// SeedIfEmpty inserts the bootstrap rows (admin user, pool, alert/routing singletons, catalog,
+// platform configs). It takes the cluster-wide "seed" lock, so instances starting at the same
+// time seed exactly once; later instances wait, then find everything already present. Every
+// step is check-then-insert and therefore idempotent.
 func SeedIfEmpty(db *gorm.DB) error {
+	return WithLock(context.Background(), db, "seed", 0, func() error { return seedIfEmpty(db) })
+}
+
+func seedIfEmpty(db *gorm.DB) error {
 	var n int64
 	db.Model(&User{}).Count(&n)
 	if n == 0 {
@@ -60,7 +69,7 @@ func SeedIfEmpty(db *gorm.DB) error {
 		}).Error
 	}
 
-	if err := EnsureCatalog(db); err != nil {
+	if err := ensureCatalog(db); err != nil {
 		return err
 	}
 
@@ -77,9 +86,9 @@ func SeedIfEmpty(db *gorm.DB) error {
 		now := time.Now()
 		_ = db.Create(&PlatformConfig{
 			Platform: "manual", Name: "Manual / Custom",
-			WebhookURL: "https://ai.dtok.io/api/v1/webhooks/manual",
+			WebhookURL:       "https://ai.dtok.io/api/v1/webhooks/manual",
 			DeliveryTemplate: "您的 API Key：{api_key}\nAPI 地址：{api_base}",
-			AutoCreateUser: true, AutoDelivery: false, Enabled: true,
+			AutoCreateUser:   true, AutoDelivery: false, Enabled: true,
 			CreatedAt: now, UpdatedAt: now,
 		}).Error
 	}

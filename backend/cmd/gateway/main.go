@@ -15,25 +15,26 @@ import (
 	"time"
 
 	admin "github.com/ai-dashboad/ai-panel/backend/app/admin/service"
-	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	channel "github.com/ai-dashboad/ai-panel/backend/app/channel/service"
 	connect "github.com/ai-dashboad/ai-panel/backend/app/connect/service"
 	delivery "github.com/ai-dashboad/ai-panel/backend/app/delivery/service"
 	dispatch "github.com/ai-dashboad/ai-panel/backend/app/dispatch/service"
-	payment "github.com/ai-dashboad/ai-panel/backend/app/payment/service"
-	recharge "github.com/ai-dashboad/ai-panel/backend/app/recharge/service"
-	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	key "github.com/ai-dashboad/ai-panel/backend/app/key/service"
 	mcp "github.com/ai-dashboad/ai-panel/backend/app/mcp/service"
 	model "github.com/ai-dashboad/ai-panel/backend/app/model/service"
+	payment "github.com/ai-dashboad/ai-panel/backend/app/payment/service"
 	prompt "github.com/ai-dashboad/ai-panel/backend/app/prompt/service"
+	recharge "github.com/ai-dashboad/ai-panel/backend/app/recharge/service"
 	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
 	session "github.com/ai-dashboad/ai-panel/backend/app/session/service"
 	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
+	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
+	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/cluster"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/demo"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
@@ -83,6 +84,13 @@ func main() {
 		helper.Warn("AI_PANEL_MODE=demo without JWT_SECRET: using an ephemeral random secret (sessions reset on restart)")
 	}
 	jwtMgr := auth.NewManager(jwtSecret, 72)
+
+	// Shared limiter / key-pool state when AI_PANEL_REDIS_URL is set; otherwise nothing changes (in-memory, single node).
+	clusterRT, err := cluster.InstallFromEnv()
+	if err != nil {
+		helper.Fatal(err)
+	}
+	defer clusterRT.Close()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

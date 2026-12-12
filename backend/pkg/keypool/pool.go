@@ -35,8 +35,9 @@ type Pool struct {
 }
 
 var (
-	regMu sync.Mutex
-	reg   = map[*gorm.DB]*Pool{}
+	regMu        sync.Mutex
+	reg          = map[*gorm.DB]*Pool{}
+	defaultStore Store // optional shared Store (Redis) for pools created by For; nil = private MemStore
 )
 
 // For returns the process-wide Pool bound to db (created on first use), so the dispatch
@@ -47,7 +48,7 @@ func For(db *gorm.DB) *Pool {
 	if p, ok := reg[db]; ok {
 		return p
 	}
-	p := New(db, Options{})
+	p := New(db, Options{Store: defaultStore})
 	reg[db] = p
 	return p
 }
@@ -425,6 +426,7 @@ func (p *Pool) providerFailure(providerID int64, class ErrClass) {
 	now := p.now()
 	opened := false
 	p.store.Apply(providerScope(providerID), func(s *State) {
+		opened = false // fn may run more than once (optimistic retry in shared stores)
 		s.Failures++
 		s.LastClass, s.LastErrAt = class, now
 		if s.Failures >= p.policy.BreakerThreshold {

@@ -28,7 +28,8 @@ var settleableStatuses = []string{data.PaymentStatusPending, data.PaymentStatusE
 // credit; concurrent or repeated calls see RowsAffected==0 and become no-ops.
 func (s *PaymentService) Settle(orderNo, tradeNo, raw string) (*SettleResult, error) {
 	res := &SettleResult{}
-	err := s.DB.Transaction(func(tx *gorm.DB) error {
+	err := data.RetryTx(s.DB, func(tx *gorm.DB) error {
+		*res = SettleResult{} // the transaction may be re-run after a deadlock/serialization failure
 		now := time.Now()
 		updates := map[string]interface{}{
 			"status":      data.PaymentStatusPaid,
@@ -86,20 +87,18 @@ func creditBalance(tx *gorm.DB, o *data.PaymentOrder) error {
 	}
 	now := time.Now()
 
-	var pool data.PoolAccount
-	if err := tx.First(&pool, 1).Error; err != nil {
-		pool = data.PoolAccount{ID: 1, Currency: "USD", UpdatedAt: now}
-		if err := tx.Create(&pool).Error; err != nil {
-			return err
-		}
+	// Lock order account -> pool (same as billing/admin); the pool is changed atomically.
+	if err := ensurePoolRow(tx, now); err != nil {
+		return err
 	}
-
 	var acc data.BillingAccount
-	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", o.UserID).First(&acc).Error; err != nil {
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", o.UserID).First(&acc).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		acc = data.BillingAccount{UserID: o.UserID, Currency: "USD", BillingRate: 1, UpdatedAt: now}
-		if err := tx.Create(&acc).Error; err != nil {
-			return err
-		}
+		err = tx.Create(&acc).Error
+	}
+	if err != nil {
+		return err
 	}
 	acc.Balance += o.CreditUSD
 	acc.TotalGranted += o.CreditUSD
@@ -108,10 +107,11 @@ func creditBalance(tx *gorm.DB, o *data.PaymentOrder) error {
 		return err
 	}
 
-	pool.TotalBudget += o.CreditUSD
-	pool.Allocated += o.CreditUSD
-	pool.UpdatedAt = now
-	if err := tx.Save(&pool).Error; err != nil {
+	if err := tx.Model(&data.PoolAccount{}).Where("id = ?", 1).Updates(map[string]interface{}{
+		"total_budget": gorm.Expr("total_budget + ?", o.CreditUSD),
+		"allocated":    gorm.Expr("allocated + ?", o.CreditUSD),
+		"updated_at":   now,
+	}).Error; err != nil {
 		return err
 	}
 
@@ -121,6 +121,18 @@ func creditBalance(tx *gorm.DB, o *data.PaymentOrder) error {
 		Note:         fmt.Sprintf("Online payment %s via %s", o.OrderNo, o.Provider),
 		CreatedAt:    now,
 	}).Error
+}
+
+// ensurePoolRow creates the singleton pool row when missing (the seed normally has).
+func ensurePoolRow(tx *gorm.DB, now time.Time) error {
+	var n int64
+	if err := tx.Model(&data.PoolAccount{}).Where("id = ?", 1).Count(&n).Error; err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	return tx.Create(&data.PoolAccount{ID: 1, Currency: "USD", UpdatedAt: now}).Error
 }
 
 // createSKUOrder creates the fulfilment-ready ExternalOrder for a paid SKU purchase.

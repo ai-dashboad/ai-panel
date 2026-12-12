@@ -37,7 +37,7 @@ func (s *ChatService) registerExtraRoutes(mux *http.ServeMux) {
 
 func (s *ChatService) openAIModels(w http.ResponseWriter, r *http.Request) {
 	var rows []data.Model
-	s.DB.Where("deleted = ? AND enabled = ?", false, true).Find(&rows)
+	s.DB.Where("deleted = ? AND enabled = ?", false, true).Order("id asc").Find(&rows)
 	rows = s.filterVisibleModels(r, rows) // hide models that mappings restrict to other user groups
 	dataOut := make([]map[string]interface{}, 0, len(rows))
 	for _, m := range rows {

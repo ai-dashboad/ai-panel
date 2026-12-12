@@ -193,7 +193,7 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 	var events []ledgerEv
 	accts := map[int64]*demoAcct{}
 	ceil := func(v, step float64) float64 {
-		n := float64(int64(v/step))
+		n := float64(int64(v / step))
 		if n*step < v {
 			n++
 		}
@@ -487,6 +487,10 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 	if err != nil {
 		return nil, fmt.Errorf("demo: write: %w", err)
 	}
+	// Rows above carry explicit ids; keep PostgreSQL sequences ahead of them (no-op elsewhere).
+	if err := ResetSequences(db); err != nil {
+		return nil, fmt.Errorf("demo: %w", err)
+	}
 	return stats, nil
 }
 
@@ -501,9 +505,9 @@ func loadDemoModels(db *gorm.DB) (map[string]DemoModelInfo, error) {
 		Sort    int
 	}
 	var members []member
-	_ = db.Table("t_model_group_member m").
+	_ = db.Table(ModelGroupMember{}.TableName()+" AS m").
 		Select("m.model_id as model_id, g.price_multiplier as mult, g.sort_order as sort").
-		Joins("JOIN t_model_group g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
+		Joins("JOIN "+ModelGroup{}.TableName()+" g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
 		Order("g.sort_order asc").Scan(&members).Error
 	mult := map[string]float64{}
 	for _, m := range members {

@@ -1,0 +1,30 @@
+package data
+
+import "gorm.io/gorm"
+
+// builtinMigrations is the ordered list of schema migrations. Rules:
+//
+//  1. Append only. Never edit, reorder or delete a shipped migration; versions are permanent.
+//  2. Every schema change (new table/column/index, type change) ships as a NEW migration.
+//     Changing a model struct without one makes VerifySchema fail at startup on existing
+//     databases (fresh databases still work because v1 AutoMigrates the current models).
+//  3. A migration must be idempotent. Prefer explicit DDL (tx.Migrator(), tx.Exec) for anything
+//     beyond adding tables/columns; destructive steps (DROP, type narrowing) need review.
+func builtinMigrations() []Migration {
+	return []Migration{
+		{Version: 1, Name: "baseline: all application tables", Up: migrateV1Baseline},
+	}
+}
+
+// LatestMigrationVersion is the highest version this binary knows.
+func LatestMigrationVersion() int {
+	ms := builtinMigrations()
+	return ms[len(ms)-1].Version
+}
+
+// migrateV1Baseline creates every application table. On a database that already has them (a
+// production DB created by the old "AutoMigrate on every boot" code) it only adds missing
+// columns/indexes, exactly what the old startup did, so adoption is lossless.
+func migrateV1Baseline(tx *gorm.DB) error {
+	return tx.AutoMigrate(AllModels()...)
+}

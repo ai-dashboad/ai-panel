@@ -2,9 +2,9 @@
 // random), enforces per-key limits (RPM sliding window, daily token quota) and runs the
 // cooldown / circuit-breaker state machine fed by real traffic and active health probes.
 //
-// Runtime state lives behind the Store interface (in-memory by default) so it can move
-// to Redis later; the durable mirror (status, cooldown_until, last error class, usage)
-// is written to t_provider_api_key / t_provider.
+// Runtime state lives behind the Store interface: in-memory by default (MemStore) or shared
+// between gateway nodes through Redis (RedisStore, see docs/CLUSTER_STATE.md). The durable
+// mirror (status, cooldown_until, last error class, usage) is written to t_provider_api_key / t_provider.
 package keypool
 
 import (

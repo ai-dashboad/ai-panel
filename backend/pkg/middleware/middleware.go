@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
@@ -129,7 +130,7 @@ func RequireAdmin(db *gorm.DB, w http.ResponseWriter, r *http.Request) (int64, b
 	}
 	if db != nil {
 		var role string
-		if err := db.Table("t_user").Select("role").Where("id = ?", uid).Scan(&role).Error; err == nil && role == "admin" {
+		if err := db.Model(&data.User{}).Select("role").Where("id = ?", uid).Scan(&role).Error; err == nil && role == "admin" {
 			return uid, true
 		}
 	}

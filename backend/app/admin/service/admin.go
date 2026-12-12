@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -239,37 +240,51 @@ func (s *AdminService) allocate(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// doAllocate moves quota between the model pool and one employee, in one transaction.
+//
+// Lock order is account row -> pool row, the same as billing (hold/settle/charge) and payment
+// credit, so concurrent operations on PostgreSQL cannot deadlock. The pool is changed with
+// atomic guarded UPDATEs, not read-modify-write: concurrent allocations can neither overspend
+// the pool budget nor overwrite each other's counters.
 func (s *AdminService) doAllocate(adminID, userID int64, amount float64, note string) error {
-	return s.DB.Transaction(func(tx *gorm.DB) error {
-		pool := s.ensurePoolTx(tx)
-		remaining := pool.TotalBudget - pool.Allocated
-		if amount > 0 && amount > remaining+1e-9 {
-			return bizerr.New(bizerr.InsufficientQuota, "model pool remaining budget insufficient")
-		}
+	note = data.ClipString(note, 512)
+	return data.RetryTx(s.DB, func(tx *gorm.DB) error {
+		s.ensurePoolTx(tx)
 		var acc data.BillingAccount
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&acc).Error; err != nil {
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&acc).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			acc = data.BillingAccount{UserID: userID, Currency: "USD", BillingRate: 1, UpdatedAt: time.Now()}
-			if err := tx.Create(&acc).Error; err != nil {
-				return err
-			}
+			err = tx.Create(&acc).Error
+		}
+		if err != nil {
+			return err
 		}
 		if amount < 0 && acc.Balance+amount < -1e-9 {
 			return bizerr.New(bizerr.ParamError, "cannot revoke more than employee balance")
+		}
+		now := time.Now()
+		if amount > 0 {
+			res := tx.Model(&data.PoolAccount{}).
+				Where("id = ? AND total_budget - allocated + 0.000000001 >= ?", 1, amount).
+				Updates(map[string]interface{}{"allocated": gorm.Expr("allocated + ?", amount), "updated_at": now})
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected == 0 {
+				return bizerr.New(bizerr.InsufficientQuota, "model pool remaining budget insufficient")
+			}
+		} else if err := tx.Model(&data.PoolAccount{}).Where("id = ?", 1).Updates(map[string]interface{}{
+			"allocated":  gorm.Expr("CASE WHEN allocated + ? < 0 THEN 0 ELSE allocated + ? END", amount, amount),
+			"updated_at": now,
+		}).Error; err != nil {
+			return err
 		}
 		acc.Balance += amount
 		if amount > 0 {
 			acc.TotalGranted += amount
 		}
-		acc.UpdatedAt = time.Now()
+		acc.UpdatedAt = now
 		if err := tx.Save(&acc).Error; err != nil {
-			return err
-		}
-		pool.Allocated += amount
-		if pool.Allocated < 0 {
-			pool.Allocated = 0
-		}
-		pool.UpdatedAt = time.Now()
-		if err := tx.Save(&pool).Error; err != nil {
 			return err
 		}
 		kind := "allocate"
@@ -278,7 +293,7 @@ func (s *AdminService) doAllocate(adminID, userID int64, amount float64, note st
 		}
 		return tx.Create(&data.QuotaLedger{
 			Kind: kind, UserID: userID, AdminID: adminID, Amount: amount,
-			BalanceAfter: acc.Balance, Note: note, CreatedAt: time.Now(),
+			BalanceAfter: acc.Balance, Note: note, CreatedAt: now,
 		}).Error
 	})
 }
@@ -318,16 +333,18 @@ func (s *AdminService) poolTopup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var pool data.PoolAccount
-	err := s.DB.Transaction(func(tx *gorm.DB) error {
-		pool = s.ensurePoolTx(tx)
-		pool.TotalBudget += body.Amount
-		pool.UpdatedAt = time.Now()
-		if err := tx.Save(&pool).Error; err != nil {
+	note := data.ClipString(body.Note, 512)
+	err := data.RetryTx(s.DB, func(tx *gorm.DB) error {
+		s.ensurePoolTx(tx)
+		if err := tx.Model(&data.PoolAccount{}).Where("id = ?", 1).Updates(map[string]interface{}{
+			"total_budget": gorm.Expr("total_budget + ?", body.Amount), "updated_at": time.Now(),
+		}).Error; err != nil { // atomic: concurrent top-ups add up
 			return err
 		}
+		pool = s.ensurePoolTx(tx)
 		return tx.Create(&data.QuotaLedger{
 			Kind: "pool_topup", AdminID: adminID, Amount: body.Amount,
-			BalanceAfter: pool.TotalBudget - pool.Allocated, Note: body.Note, CreatedAt: time.Now(),
+			BalanceAfter: pool.TotalBudget - pool.Allocated, Note: note, CreatedAt: time.Now(),
 		}).Error
 	})
 	if err != nil {
@@ -397,7 +414,7 @@ func (s *AdminService) billingRecords(w http.ResponseWriter, r *http.Request) {
 		list = append(list, map[string]interface{}{
 			"id": row.ID, "userId": row.UserID, "apiKeyId": row.APIKeyID, "modelId": row.ModelID,
 			"providerCode": row.ProviderCode,
-			"inputTokens": row.InputTokens, "outputTokens": row.OutputTokens,
+			"inputTokens":  row.InputTokens, "outputTokens": row.OutputTokens,
 			"cost": row.Cost, "costBasis": row.CostBasis, "billingRate": row.BillingRate,
 			"requestId": row.RequestID, "createdAt": row.CreatedAt,
 		})
@@ -508,12 +525,12 @@ func (s *AdminService) ensureAlert() data.AlertConfig {
 func poolDTO(p data.PoolAccount) map[string]interface{} {
 	remaining := p.TotalBudget - p.Allocated
 	return map[string]interface{}{
-		"totalBudget": p.TotalBudget,
-		"allocated":   p.Allocated,
-		"consumed":    p.Consumed,
-		"remaining":   remaining,
+		"totalBudget":        p.TotalBudget,
+		"allocated":          p.Allocated,
+		"consumed":           p.Consumed,
+		"remaining":          remaining,
 		"unspentOnEmployees": p.Allocated - p.Consumed,
-		"currency":    p.Currency,
-		"updatedAt":   p.UpdatedAt,
+		"currency":           p.Currency,
+		"updatedAt":          p.UpdatedAt,
 	}
 }

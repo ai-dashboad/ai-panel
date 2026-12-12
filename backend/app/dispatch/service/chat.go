@@ -193,12 +193,9 @@ func asInt64(v interface{}) int64 {
 	}
 }
 
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n]
-}
+// truncate cuts s to n characters on a rune boundary and strips bytes PostgreSQL refuses to
+// store (NUL, invalid UTF-8); a byte-slice cut could split a multi-byte character.
+func truncate(s string, n int) string { return data.ClipString(s, n) }
 
 // bumpProviderKeyUsage accounts the request to the pool key that actually served it
 // (no-op for the legacy provider.APIKey fallback, which has no pool row).

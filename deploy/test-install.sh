@@ -22,14 +22,15 @@ export AI_PANEL_INSTALL_SOURCED=1
 # shellcheck disable=SC1091
 . deploy/install.sh
 
-gen_variant() { # gen_variant <dir> <domain> <watchtower> <email>
+gen_variant() { # gen_variant <dir> <domain> <updater 0|1> <email>
   local dir=$1
   mkdir -p "$dir"
-  DOMAIN=$2; WATCHTOWER=$3; EMAIL=${4:-}
+  DOMAIN=$2; UPDATER=$3; EMAIL=${4:-}
   INSTALL_DIR=$dir; INSTALL_DIR_SET=1
   ENV_FILE="$dir/.env"; COMPOSE_FILE="$dir/docker-compose.yml"; CADDY_FILE="$dir/Caddyfile"
   IMAGE=$DEFAULT_IMAGE; CHANNEL=latest; AI_PANEL_VERSION_TAG=latest; HTTP_PORT=8080
-  JWT_SECRET=$(rand_alnum 64); ADMIN_PASSWORD=$(rand_alnum 20); WT_TOKEN=$(rand_alnum 40)
+  JWT_SECRET=$(rand_alnum 64); ADMIN_PASSWORD=$(rand_alnum 20); UPD_TOKEN=$(rand_alnum 40)
+  UPDATER_IMAGE="${DEFAULT_IMAGE}-updater"
   UPDATE_INTERVAL=21600; UPDATE_CHECK=1; DEMO_SEED=0; DEMO_CHAT=0
   gen_env >"$dir/.env"; gen_compose >"$dir/docker-compose.yml"; gen_caddyfile >"$dir/Caddyfile"
 }
@@ -41,21 +42,30 @@ printf '%s' "$s1" | grep -Eq '^[A-Za-z0-9]{32}$' && ok "rand_alnum is shell/.env
 
 gen_variant "$TMP/full" example.com 1 me@x.com
 gen_variant "$TMP/nodomain" "" 1 ""
-gen_variant "$TMP/nowt" example.com 0 ""
+gen_variant "$TMP/nowt" example.com 0 ""     # --no-updater
 gen_variant "$TMP/plain-nowt" "" 0 ""
 
 grep -q '^email me@x.com' <(sed 's/^[[:space:]]*//' "$TMP/full/Caddyfile") && ok "Caddyfile has ACME email" || bad "Caddyfile email"
 grep -q '^example.com {' "$TMP/full/Caddyfile" && ok "Caddyfile domain site" || bad "Caddyfile domain site"
 grep -q '^:80 {' "$TMP/nodomain/Caddyfile" && grep -q auto_https "$TMP/nodomain/Caddyfile" && ok "Caddyfile plain-HTTP mode" || bad "Caddyfile plain"
 grep -q '443' "$TMP/nodomain/docker-compose.yml" && bad "no-domain compose must not publish 443" || ok "no-domain compose publishes only HTTP"
-grep -q 'watchtower:' "$TMP/nowt/docker-compose.yml" && bad "--no-watchtower still has watchtower" || ok "--no-watchtower omits watchtower"
-grep -q 'wtapi' "$TMP/nowt/docker-compose.yml" && bad "--no-watchtower still has wtapi network" || ok "--no-watchtower omits wtapi network"
-grep -q 'WATCHTOWER_HTTP_API_URL=' "$TMP/nowt/.env" && bad ".env has watchtower URL without watchtower" || ok ".env omits watchtower URL when disabled"
+grep -q '^  updater:' "$TMP/nowt/docker-compose.yml" && bad "--no-updater still has the updater service" || ok "--no-updater omits the updater service"
+grep -q 'wtapi' "$TMP/nowt/docker-compose.yml" && bad "--no-updater still has wtapi network" || ok "--no-updater omits wtapi network"
+grep -q 'updater_data' "$TMP/nowt/docker-compose.yml" && bad "--no-updater still declares the updater volume" || ok "--no-updater omits the updater volume"
+grep -q 'AI_PANEL_UPDATER_URL=' "$TMP/nowt/.env" && bad ".env has updater URL without updater" || ok ".env omits updater URL when disabled"
+grep -qi 'watchtower' "$TMP/full/docker-compose.yml" "$TMP/full/.env" && bad "generated files still reference watchtower" || ok "no Watchtower left in generated compose/.env"
+grep -q '^AI_PANEL_UPDATER_URL=http://updater:8080$' "$TMP/full/.env" && grep -Eq '^AI_PANEL_UPDATER_TOKEN=[A-Za-z0-9]{40}$' "$TMP/full/.env" && ok ".env carries updater URL + 40-char token" || bad ".env updater settings"
+grep -q "^AI_PANEL_INSTALL_DIR=$TMP/full\$" "$TMP/full/.env" && ok ".env records the install dir (same-path mount)" || bad "AI_PANEL_INSTALL_DIR"
+grep -q '^AI_PANEL_UPDATER_IMAGE=ghcr.io/ai-dashboad/ai-panel-updater$' "$TMP/full/.env" && ok "updater image defaults to <image>-updater" || bad "updater image default"
 grep -Eq '^AI_PANEL_DEMO_SEED=0$' "$TMP/full/.env" && grep -Eq '^AI_PANEL_DEMO_CHAT=0$' "$TMP/full/.env" && ok "demo disabled by default" || bad "demo defaults"
-grep -q 'com.centurylinklabs.watchtower.enable=true' "$TMP/full/docker-compose.yml" && ok "gateway carries watchtower label" || bad "watchtower label"
-if grep -q '"8080:8080"' "$TMP/full/docker-compose.yml" || grep -Eq '^\s+ports:' <(awk '/watchtower:/{f=1} f' "$TMP/full/docker-compose.yml"); then
-  bad "gateway/watchtower must not publish ports"
-else ok "gateway and watchtower publish no host ports"; fi
+grep -q 'stop_grace_period: 45s' "$TMP/full/docker-compose.yml" && ok "gateway has a stream-drain stop_grace_period" || bad "gateway stop_grace_period"
+# shellcheck disable=SC2016  # literal ${...} is the thing being matched
+grep -q '/var/run/docker.sock:/var/run/docker.sock' "$TMP/full/docker-compose.yml" && grep -qF '${AI_PANEL_INSTALL_DIR}:${AI_PANEL_INSTALL_DIR}' "$TMP/full/docker-compose.yml" && ok "updater mounts docker.sock and the install dir at the same path" || bad "updater mounts"
+if grep -q '"8080:8080"' "$TMP/full/docker-compose.yml" || grep -Eq '^\s+ports:' <(awk '/^  updater:/{f=1} f' "$TMP/full/docker-compose.yml"); then
+  bad "gateway/updater must not publish ports"
+else ok "gateway and updater publish no host ports"; fi
+awk '/^  updater:/{f=1} /^  [a-z]+:/{if($1!="updater:")f=0} f' "$TMP/full/docker-compose.yml" | grep -q 'edge' && bad "updater must not join the edge network" || ok "updater is only on the internal wtapi network"
+grep -A3 '^  wtapi:' "$TMP/full/docker-compose.yml" | grep -q 'internal: true' && ok "wtapi is internal: true" || bad "wtapi not internal"
 
 REF=deploy/docker-compose.install.yml
 if [ "${1:-}" = "--update-reference" ]; then cp "$TMP/full/docker-compose.yml" "$REF"; echo "updated $REF"; fi
@@ -66,9 +76,14 @@ if have docker && docker compose version >/dev/null 2>&1; then
   for v in full nodomain nowt plain-nowt; do
     if (cd "$TMP/$v" && docker compose --env-file .env config -q) 2>"$TMP/err"; then ok "docker compose config ($v)"; else bad "docker compose config ($v): $(cat "$TMP/err")"; fi
   done
-  # watchtower token must be required when watchtower is enabled
-  grep -v '^WATCHTOWER_HTTP_API_TOKEN=' "$TMP/full/.env" >"$TMP/full/.env.notoken"
-  if (cd "$TMP/full" && docker compose --env-file .env.notoken config -q) >/dev/null 2>&1; then bad "missing watchtower token should fail compose"; else ok "compose refuses to start watchtower without token"; fi
+  # the updater token must be required when the updater is enabled
+  grep -v '^AI_PANEL_UPDATER_TOKEN=' "$TMP/full/.env" >"$TMP/full/.env.notoken"
+  if (cd "$TMP/full" && docker compose --env-file .env.notoken config -q) >/dev/null 2>&1; then bad "missing updater token should fail compose"; else ok "compose refuses to start the updater without a token"; fi
+  # updater image override resolves as documented; the updater tag is decoupled from a pinned gateway version
+  uimg=$(cd "$TMP/full" && AI_PANEL_UPDATER_IMAGE=registry.example/x/upd AI_PANEL_VERSION=1.2.3 docker compose --env-file .env config 2>/dev/null | sed -n 's/^    image: \(.*upd.*\)$/\1/p')
+  [ "$uimg" = "registry.example/x/upd:latest" ] && ok "updater image: override + stays on :latest when the gateway is pinned" || bad "updater image resolution ($uimg)"
+  uimg=$(cd "$TMP/full" && AI_PANEL_UPDATER_TAG=0.9.0 AI_PANEL_VERSION=1.2.3 docker compose --env-file .env config 2>/dev/null | sed -n 's/^    image: \(.*updater.*\)$/\1/p')
+  case "$uimg" in *:0.9.0) ok "AI_PANEL_UPDATER_TAG pins the updater tag";; *) bad "updater tag override ($uimg)";; esac
 else
   echo "  (docker CLI not found — skipped)"
 fi
@@ -103,23 +118,44 @@ valid_port 8080 && ! valid_port 70000 && ! valid_port abc && ok "valid_port" || 
 
 # env merge: existing secrets survive, custom keys are preserved
 MERGE="$TMP/merge"; mkdir -p "$MERGE"
-printf 'JWT_SECRET=keepme123\nWATCHTOWER_HTTP_API_TOKEN=tok999\nAI_PANEL_DOMAIN=old.example.com\nMY_CUSTOM=hello\nAI_PANEL_UPDATE_INTERVAL=3600\n' >"$MERGE/.env"
+printf 'JWT_SECRET=keepme123\nWATCHTOWER_HTTP_API_TOKEN=tok999\nWATCHTOWER_HTTP_API_URL=http://watchtower:8080/v1/update\nAI_PANEL_WATCHTOWER=1\nAI_PANEL_DOMAIN=old.example.com\nMY_CUSTOM=hello\nAI_PANEL_UPDATE_INTERVAL=3600\n' >"$MERGE/.env"
+printf 'services:\n  gateway:\n    image: x\n  watchtower:\n    image: nickfedor/watchtower:latest\n' >"$MERGE/docker-compose.yml"   # a Watchtower-era install
 (
-  DOMAIN=""; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION=""; HTTP_PORT=""; WATCHTOWER=""; IMAGE=""
+  DOMAIN=""; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION=""; HTTP_PORT=""; UPDATER=""; IMAGE=""
   INSTALL_DIR_SET=1; ENV_FILE="$MERGE/.env"; COMPOSE_FILE="$MERGE/docker-compose.yml"; CADDY_FILE="$MERGE/Caddyfile"
-  unset AI_PANEL_VERSION || true
+  unset AI_PANEL_VERSION AI_PANEL_UPDATER_IMAGE || true
   resolve_config
-  [ "$JWT_SECRET" = keepme123 ] && [ "$WT_TOKEN" = tok999 ] && [ "$DOMAIN" = old.example.com ] || exit 1
+  [ "$JWT_SECRET" = keepme123 ] && [ "$UPD_TOKEN" = tok999 ] && [ "$DOMAIN" = old.example.com ] || exit 1
+  [ "$MIGRATING_WATCHTOWER" = 1 ] && [ "$UPDATER" = 1 ] || exit 6              # Watchtower install detected, updater on
+  [ "$UPDATER_IMAGE" = "${DEFAULT_IMAGE}-updater" ] || exit 7
   [ -z "$ADMIN_PASSWORD" ] && [ "$ADMIN_PASSWORD_NEW" = 0 ] || exit 2   # existing install: no new admin password
   [ "$UPDATE_INTERVAL" = 3600 ] || exit 3
   gen_env >"$MERGE/.env.new"
   grep -q '^MY_CUSTOM=hello' "$MERGE/.env.new" || exit 4
   grep -q '^JWT_SECRET=keepme123' "$MERGE/.env.new" || exit 5
-) && ok "re-run keeps secrets, domain, interval and custom env keys" || bad "env merge (exit $?)"
+  grep -q '^AI_PANEL_UPDATER_TOKEN=tok999$' "$MERGE/.env.new" || exit 8        # legacy Watchtower token carried over
+  grep -q '^AI_PANEL_UPDATER_URL=http://updater:8080$' "$MERGE/.env.new" || exit 9
+  grep -q 'WATCHTOWER' "$MERGE/.env.new" && exit 10                           # legacy keys dropped
+  exit 0
+) && ok "re-run keeps secrets, domain, interval and custom env keys; Watchtower .env migrates to the updater (token kept)" || bad "env merge (exit $?)"
+
+# explicit "disabled" survives the migration; new token wins over a legacy one; image overrides
+(
+  printf 'JWT_SECRET=k\nAI_PANEL_WATCHTOWER=0\nAI_PANEL_UPDATER_TOKEN=newtoken0123456789abc\nWATCHTOWER_HTTP_API_TOKEN=old\n' >"$MERGE/.env2"
+  DOMAIN=""; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION=""; HTTP_PORT=""; UPDATER=""; IMAGE=""
+  INSTALL_DIR_SET=1; ENV_FILE="$MERGE/.env2"; COMPOSE_FILE="$MERGE/none.yml"
+  unset AI_PANEL_VERSION AI_PANEL_UPDATER_IMAGE || true
+  resolve_config
+  [ "$UPDATER" = 0 ] && [ "$UPD_TOKEN" = newtoken0123456789abc ] && [ "$MIGRATING_WATCHTOWER" = 0 ] || exit 1
+  UPDATER=""; IMAGE="localhost:5055/ai-panel"; resolve_config
+  [ "$UPDATER_IMAGE" = "localhost:5055/ai-panel-updater" ] || exit 2
+  UPDATER=""; IMAGE=""; AI_PANEL_UPDATER_IMAGE="reg.example/custom-upd" resolve_config
+  [ "$UPDATER_IMAGE" = "reg.example/custom-upd" ] || exit 3
+) && ok "AI_PANEL_WATCHTOWER=0 stays disabled; new token beats legacy; updater image derivation/override" || bad "updater config resolution (exit $?)"
 
 # explicit --version pin and channel handling
 (
-  DOMAIN=""; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION="v0.2.0"; HTTP_PORT=""; WATCHTOWER=""; IMAGE=""
+  DOMAIN=""; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION="v0.2.0"; HTTP_PORT=""; UPDATER=""; IMAGE=""
   INSTALL_DIR_SET=1; ENV_FILE="$MERGE/.env"
   unset AI_PANEL_VERSION || true
   resolve_config
@@ -127,7 +163,7 @@ printf 'JWT_SECRET=keepme123\nWATCHTOWER_HTTP_API_TOKEN=tok999\nAI_PANEL_DOMAIN=
 ) && ok "--version pins the image tag" || bad "--version pin"
 
 (
-  DOMAIN="x.com"; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION=""; HTTP_PORT="8080"; WATCHTOWER=""; IMAGE=""
+  DOMAIN="x.com"; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION=""; HTTP_PORT="8080"; UPDATER=""; IMAGE=""
   INSTALL_DIR_SET=1; ENV_FILE="$TMP/none/.env"
   resolve_config
   [ "$HTTP_PORT" = 80 ] && [ "$ADMIN_PASSWORD_NEW" = 1 ] && [ "${#ADMIN_PASSWORD}" = 20 ] && [ "${#JWT_SECRET}" = 64 ]
@@ -140,6 +176,10 @@ if env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --domain exa
 grep -q 'would write' "$TMP/dry.out" && grep -q 'docker-compose.yml' "$TMP/dry.out" && ok "dry-run lists planned writes" || bad "dry-run output"
 grep -Eq 'JWT_SECRET=[A-Za-z0-9]{20,}' "$TMP/dry.out" && bad "dry-run leaked a secret" || ok "dry-run masks secrets"
 env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --uninstall --purge --dir "$DR" >"$TMP/un.out" 2>&1 && ok "uninstall --dry-run exits 0" || bad "uninstall dry-run"
+for f in --no-updater --no-watchtower; do
+  env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --domain example.com --dir "$TMP/dry2" $f >"$TMP/dry2.out" 2>&1 && ! grep -q '^      | *updater:' "$TMP/dry2.out" && ok "install $f (dry-run): no updater" || bad "install $f dry-run"
+done
+env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --domain example.com --dir "$TMP/dry3" >"$TMP/dry3.out" 2>&1 && grep -q '^      | *updater:' "$TMP/dry3.out" && ok "install (dry-run) plans the updater service" || bad "install dry-run updater"
 expect_fail "unknown flag rejected" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --bogus
 expect_fail "bad domain rejected" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --domain 'bad domain'
 expect_fail "bad channel rejected" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --channel nightly
@@ -203,6 +243,8 @@ cli restore /nonexistent.tgz --yes >/dev/null 2>&1 && bad "restore accepted a mi
 AI_PANEL_VERSION=v9.9.9 cli upgrade >"$TMP/up.out" 2>&1 && grep -q '^AI_PANEL_VERSION=v9.9.9' "$RUNDIR/.env" && ok "cli upgrade pins AI_PANEL_VERSION (rollback path)" || { bad "cli upgrade"; cat "$TMP/up.out"; }
 grep -q 'docker compose --project-directory '"$RUNDIR"' pull' "$FAKE_DOCKER_LOG" && ok "cli upgrade pulls" || bad "cli upgrade pull"
 cli passwd >/dev/null 2>&1 && grep -q 'admin-reset-password' "$FAKE_DOCKER_LOG" && ok "cli passwd calls gateway subcommand" || bad "cli passwd"
+cli update-status >/dev/null 2>&1 && grep -q 'ai-panel-updater status' "$FAKE_DOCKER_LOG" && ok "cli update-status asks the updater container" || bad "cli update-status"
+grep -q 'compose --project-directory '"$RUNDIR"' pull gateway caddy' "$FAKE_DOCKER_LOG" && ok "cli upgrade pulls gateway + caddy" || bad "cli upgrade pull services"
 cli bogus >/dev/null 2>&1 && bad "cli accepted bogus subcommand" || ok "cli rejects unknown subcommand"
 
 run_installer --uninstall >"$TMP/un2.out" 2>&1 && [ -d "$RUNDIR" ] && [ ! -e "$TMP/bin-ai-panel" ] && ok "uninstall keeps data dir, removes CLI" || bad "uninstall"

@@ -8,6 +8,15 @@ package service
 //	ExpireStaleHolds / StartHoldJanitor  free holds orphaned by a crash.
 //
 // Available balance = Balance - SUM(open holds). All three operations are idempotent per requestID.
+//
+// Concurrency model (identical on SQLite and PostgreSQL, MySQL best effort):
+//   - every writer of one user's balance first takes the account row lock (SELECT ... FOR UPDATE),
+//     so hold/settle/charge for one user are serialised across processes and nodes;
+//   - the shared pool row is only ever changed with an atomic `col = col + ?` UPDATE AFTER the
+//     account lock (lock order: account -> pool everywhere), so concurrent users neither lose
+//     updates nor deadlock;
+//   - a transaction that still loses a race (serialization failure / deadlock / SQLITE_BUSY) is
+//     re-run as a whole (data.RetryTx).
 // ChargeUsage (post-paid) is untouched and still used by delivery, the generic proxy and tests.
 
 import (
@@ -98,9 +107,10 @@ func markDone(id string) {
 
 // ---- per-user serialisation ----
 //
-// The account row lock (SELECT ... FOR UPDATE) serialises writers on MySQL. SQLite ignores it
-// and fails concurrent write transactions with "database is locked", so in-process writers of
-// the same user are additionally serialised by a striped mutex, and busy errors are retried.
+// The account row lock (SELECT ... FOR UPDATE) serialises writers on PostgreSQL and MySQL. SQLite
+// ignores it and fails concurrent write transactions with "database is locked", so in-process
+// writers of the same user are additionally serialised by a striped mutex, and retryable errors
+// are retried (data.RetryTx).
 
 var userLocks [64]sync.Mutex
 
@@ -110,23 +120,41 @@ func lockUser(uid int64) func() {
 	return m.Unlock
 }
 
-func isBusy(err error) bool {
-	if err == nil {
-		return false
-	}
-	s := strings.ToLower(err.Error())
-	return strings.Contains(s, "locked") || strings.Contains(s, "busy") || strings.Contains(s, "deadlock")
-}
+// isBusy reports whether err is worth re-running the transaction for (see data.IsRetryableTxError).
+func isBusy(err error) bool { return data.IsRetryableTxError(err) }
 
-func txRetry(db *gorm.DB, fn func(tx *gorm.DB) error) error {
+func txRetry(db *gorm.DB, fn func(tx *gorm.DB) error) error { return data.RetryTx(db, fn) }
+
+// readRetry re-runs a plain read that lost a race with a writer (SQLite shared-cache readers fail
+// with "table is locked" while another connection writes the table).
+func readRetry(fn func() error) error {
 	var err error
-	for i := 0; i < 8; i++ {
-		if err = db.Transaction(fn); !isBusy(err) {
+	for i := 0; i < 20; i++ {
+		if err = fn(); !data.IsRetryableTxError(err) {
 			return err
 		}
-		time.Sleep(time.Duration(5*(i+1)) * time.Millisecond)
+		time.Sleep(time.Duration(2*(i+1)) * time.Millisecond)
 	}
 	return err
+}
+
+// lockAccount takes the row lock of a user's billing account. found=false means no account row.
+// Only a real "no rows" result maps to found=false; any other error (deadlock, serialization
+// failure, connection loss) is returned so the caller can retry instead of reporting "no quota".
+func lockAccount(tx *gorm.DB, userID int64) (acc data.BillingAccount, found bool, err error) {
+	err = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&acc).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return acc, false, nil
+	}
+	return acc, err == nil, err
+}
+
+// addPoolConsumed atomically adds raw model cost to the shared pool row (no read-modify-write:
+// concurrent settlements of different users must not overwrite each other). A missing pool row is
+// a no-op, as before.
+func addPoolConsumed(tx *gorm.DB, cost float64, now time.Time) error {
+	return tx.Model(&data.PoolAccount{}).Where("id = ?", 1).
+		Updates(map[string]interface{}{"consumed": gorm.Expr("consumed + ?", cost), "updated_at": now}).Error
 }
 
 // ---- estimation ----
@@ -184,14 +212,16 @@ type Held struct {
 	Existing  bool    // idempotent replay: the hold already existed
 }
 
-func sumOpenHolds(tx *gorm.DB, userID int64, exceptRequestID string) float64 {
+func sumOpenHolds(tx *gorm.DB, userID int64, exceptRequestID string) (float64, error) {
 	var held float64
 	q := tx.Model(&data.BalanceHold{}).Where("user_id = ? AND status = ?", userID, data.HoldOpen)
 	if exceptRequestID != "" {
 		q = q.Where("request_id <> ?", exceptRequestID)
 	}
-	q.Select("COALESCE(SUM(amount),0)").Row().Scan(&held)
-	return held
+	if err := q.Select("COALESCE(SUM(amount),0)").Scan(&held).Error; err != nil {
+		return 0, err
+	}
+	return held, nil
 }
 
 // HoldBalance reserves req.Amount of the user's balance. It returns an InsufficientQuota
@@ -208,16 +238,28 @@ func HoldBalance(db *gorm.DB, req HoldRequest) (Held, error) {
 	var out Held
 	err := txRetry(db, func(tx *gorm.DB) error {
 		out = Held{}
-		var acc data.BillingAccount
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", req.UserID).First(&acc).Error; err != nil {
+		acc, found, err := lockAccount(tx, req.UserID)
+		if err != nil {
+			return err
+		}
+		if !found {
 			return bizerr.New(bizerr.InsufficientQuota, "no quota allocated")
 		}
 		var existing data.BalanceHold
 		if err := tx.Where("request_id = ?", req.RequestID).First(&existing).Error; err == nil {
-			out = Held{Amount: existing.Amount, Available: acc.Balance - sumOpenHolds(tx, req.UserID, ""), Existing: true}
+			openSum, err := sumOpenHolds(tx, req.UserID, "")
+			if err != nil {
+				return err
+			}
+			out = Held{Amount: existing.Amount, Available: acc.Balance - openSum, Existing: true}
 			return nil
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
 		}
-		held := sumOpenHolds(tx, req.UserID, "")
+		held, err := sumOpenHolds(tx, req.UserID, "")
+		if err != nil {
+			return err
+		}
 		avail := acc.Balance - held
 		if avail+eps < req.Amount {
 			return bizerr.New(bizerr.InsufficientQuota,
@@ -271,8 +313,11 @@ type Settled struct {
 // negative. A hold the janitor already expired is settled as if it were still open.
 func SettleHold(db *gorm.DB, in SettleInput) (Settled, error) {
 	var hold data.BalanceHold
-	if err := db.Where("request_id = ?", in.RequestID).First(&hold).Error; err != nil {
-		return Settled{}, ErrHoldNotFound
+	if err := readRetry(func() error { return db.Where("request_id = ?", in.RequestID).First(&hold).Error }); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return Settled{}, ErrHoldNotFound
+		}
+		return Settled{}, err
 	}
 	if in.Cost < 0 {
 		in.Cost = 0
@@ -281,13 +326,19 @@ func SettleHold(db *gorm.DB, in SettleInput) (Settled, error) {
 	var out Settled
 	err := txRetry(db, func(tx *gorm.DB) error {
 		out = Settled{}
-		var acc data.BillingAccount
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", hold.UserID).First(&acc).Error; err != nil {
+		acc, found, err := lockAccount(tx, hold.UserID)
+		if err != nil {
 			return err
+		}
+		if !found {
+			return gorm.ErrRecordNotFound
 		}
 		var h data.BalanceHold
 		if err := tx.Where("request_id = ?", in.RequestID).First(&h).Error; err != nil {
-			return ErrHoldNotFound
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrHoldNotFound
+			}
+			return err
 		}
 		if h.Status == data.HoldSettled || h.Status == data.HoldReleased {
 			out = Settled{Held: h.Amount, Charged: h.Charged, Overage: h.Overage}
@@ -296,7 +347,11 @@ func SettleHold(db *gorm.DB, in SettleInput) (Settled, error) {
 		groupMult := ModelGroupMultiplier(tx, in.ModelID)
 		rate := NormalizeBillingRate(acc.BillingRate)
 		target := in.Cost * groupMult * rate
-		spendable := math.Max(acc.Balance-sumOpenHolds(tx, h.UserID, in.RequestID), 0)
+		otherHolds, err := sumOpenHolds(tx, h.UserID, in.RequestID)
+		if err != nil {
+			return err
+		}
+		spendable := math.Max(acc.Balance-otherHolds, 0)
 		charged := math.Min(target, spendable)
 		overage := target - charged
 		if overage < eps {
@@ -309,11 +364,9 @@ func SettleHold(db *gorm.DB, in SettleInput) (Settled, error) {
 		if err := tx.Save(&acc).Error; err != nil {
 			return err
 		}
-		var pool data.PoolAccount
-		if tx.First(&pool, 1).Error == nil {
-			pool.Consumed += in.Cost // the upstream was really paid, whether or not we collected
-			pool.UpdatedAt = now
-			_ = tx.Save(&pool).Error
+		// the upstream was really paid, whether or not we collected
+		if err := addPoolConsumed(tx, in.Cost, now); err != nil {
+			return err
 		}
 		if err := tx.Create(&data.BillingRecord{
 			UserID: h.UserID, APIKeyID: in.APIKeyID, ModelID: in.ModelID, ProviderCode: in.Provider,
@@ -359,12 +412,7 @@ func SettleHold(db *gorm.DB, in SettleInput) (Settled, error) {
 	return out, nil
 }
 
-func truncateNote(s string) string {
-	if len(s) > 500 {
-		return s[:500]
-	}
-	return s
-}
+func truncateNote(s string) string { return data.ClipString(s, 500) }
 
 // ReleaseHold returns an open hold without charging. It reports whether this call released it.
 func ReleaseHold(db *gorm.DB, requestID string) (bool, error) {
@@ -395,7 +443,7 @@ func HoldTotals(db *gorm.DB, userID int64) (balance, held, available float64) {
 	if err := db.Where("user_id = ?", userID).First(&acc).Error; err != nil {
 		return 0, 0, 0
 	}
-	held = sumOpenHolds(db, userID, "")
+	held, _ = sumOpenHolds(db, userID, "")
 	available = math.Max(acc.Balance-held, 0)
 	return acc.Balance, held, available
 }

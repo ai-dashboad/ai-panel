@@ -18,7 +18,7 @@ import (
 const demoDays = 30
 
 type demoStyle struct {
-	InMedian, InSigma, InMin, InMax    float64
+	InMedian, InSigma, InMin, InMax     float64
 	OutMedian, OutSigma, OutMin, OutMax float64
 }
 
@@ -39,18 +39,18 @@ type demoModelProfile struct {
 }
 
 var demoProfiles = map[string]demoModelProfile{
-	"claude-sonnet-4":            {650, 14, 1.0},
-	"claude-opus-4":              {1300, 30, 1.1},
-	"claude-3-5-haiku-20241022":  {320, 6, 0.8},
-	"gpt-4o":                     {480, 11, 0.9},
-	"gpt-4o-mini":                {300, 7, 0.7},
-	"o3-mini":                    {1700, 20, 1.0},
-	"deepseek-chat":              {720, 18, 1.4},
-	"deepseek-reasoner":          {2600, 26, 1.6},
-	"gemini-2.0-flash":           {260, 5, 0.8},
-	"kimi-k2.5":                  {850, 20, 1.8},
-	"qwen-max":                   {520, 13, 1.2},
-	"glm-4-flash":                {300, 8, 1.0},
+	"claude-sonnet-4":           {650, 14, 1.0},
+	"claude-opus-4":             {1300, 30, 1.1},
+	"claude-3-5-haiku-20241022": {320, 6, 0.8},
+	"gpt-4o":                    {480, 11, 0.9},
+	"gpt-4o-mini":               {300, 7, 0.7},
+	"o3-mini":                   {1700, 20, 1.0},
+	"deepseek-chat":             {720, 18, 1.4},
+	"deepseek-reasoner":         {2600, 26, 1.6},
+	"gemini-2.0-flash":          {260, 5, 0.8},
+	"kimi-k2.5":                 {850, 20, 1.8},
+	"qwen-max":                  {520, 13, 1.2},
+	"glm-4-flash":               {300, 8, 1.0},
 }
 
 // DemoKeyDef describes one seeded panel API key and how much traffic it carries.
@@ -144,20 +144,20 @@ type DemoModelInfo struct {
 
 // DemoRequest is one generated request (log + optional billing row).
 type DemoRequest struct {
-	RequestID    string
-	At           time.Time
-	UserID       int64
-	KeyID        string
-	Model        string
-	Provider     string
-	Mode         string
-	Status       int
-	Success      bool
-	LatencyMs    int64
-	In, Out      int64
-	Err          string
-	Basis, Cost  float64
-	Rate         float64
+	RequestID   string
+	At          time.Time
+	UserID      int64
+	KeyID       string
+	Model       string
+	Provider    string
+	Mode        string
+	Status      int
+	Success     bool
+	LatencyMs   int64
+	In, Out     int64
+	Err         string
+	Basis, Cost float64
+	Rate        float64
 }
 
 // DemoTraffic is the generator output.

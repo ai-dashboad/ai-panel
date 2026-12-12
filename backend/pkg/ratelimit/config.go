@@ -102,6 +102,31 @@ func Default() *Memory {
 	return defLim
 }
 
+var (
+	backendMu sync.RWMutex
+	backend   Limiter
+)
+
+// SetBackend installs the process-wide limiter returned by Active (e.g. the Redis limiter).
+// Pass nil to go back to the in-memory Default(). Call before serving traffic.
+func SetBackend(l Limiter) {
+	backendMu.Lock()
+	backend = l
+	backendMu.Unlock()
+}
+
+// Active is the limiter the gateway and the key API should use: the installed backend, or the
+// in-memory Default() when none was installed.
+func Active() Limiter {
+	backendMu.RLock()
+	b := backend
+	backendMu.RUnlock()
+	if b != nil {
+		return b
+	}
+	return Default()
+}
+
 // DefaultConfig is the env-derived config used with Default().
 func DefaultConfig() Config {
 	Default()

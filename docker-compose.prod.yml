@@ -1,4 +1,6 @@
 # Build-from-source production stack: single Go gateway (+ optional MySQL).
+# Multi-node / HA: `--profile cluster` adds PostgreSQL + Redis (see docs/DATABASE.md, docs/CLUSTER_STATE.md).
+# The default (no profile) is unchanged: one gateway container, SQLite in the gateway_data volume.
 # For a turnkey VPS install (HTTPS + auto-upgrade) use deploy/install.sh instead — see docs/DEPLOY.md.
 services:
   mysql:
@@ -14,6 +16,43 @@ services:
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- optional: `docker compose -f docker-compose.prod.yml --profile cluster up -d` ---
+  # Starts PostgreSQL and Redis only. The gateway keeps using SQLite until you also set in .env:
+  #   DATABASE_DRIVER=postgres
+  #   DATABASE_DSN=postgres://aipanel:<POSTGRES_PASSWORD>@postgres:5432/ai_panel?sslmode=disable
+  #   AI_PANEL_REDIS_URL=redis://redis:6379/0
+  # Move existing SQLite data first: docs/DATABASE.md ("SQLite -> PostgreSQL").
+  postgres:
+    image: postgres:17-alpine
+    container_name: ai-panel-postgres
+    profiles: ["cluster"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aipanel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}  # required when using the cluster profile (empty => postgres refuses to start)
+      POSTGRES_DB: ai_panel
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aipanel -d ai_panel"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai-panel-redis
+    profiles: ["cluster"]
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,6 +75,13 @@ services:
       DATABASE_DRIVER: ${DATABASE_DRIVER:-sqlite}
       DATABASE_DSN: ${DATABASE_DSN:-file:/data/ai_panel.db?cache=shared&_fk=1}
       WEB_ROOT: /app/web
+      # Database pool / migrator (empty = built-in defaults; see docs/DATABASE.md)
+      AI_PANEL_DB_MAX_OPEN: ${AI_PANEL_DB_MAX_OPEN:-}
+      AI_PANEL_DB_MAX_IDLE: ${AI_PANEL_DB_MAX_IDLE:-}
+      AI_PANEL_DB_CONN_MAX_LIFETIME: ${AI_PANEL_DB_CONN_MAX_LIFETIME:-}
+      AI_PANEL_AUTO_MIGRATE: ${AI_PANEL_AUTO_MIGRATE:-}
+      # Shared runtime state for multi-node (empty = in-memory, single node)
+      AI_PANEL_REDIS_URL: ${AI_PANEL_REDIS_URL:-}
       # First-boot admin password (empty => legacy public default + loud warning; always set it!)
       AI_PANEL_ADMIN_PASSWORD: ${AI_PANEL_ADMIN_PASSWORD:-}
       AI_PANEL_DEMO_SEED: ${AI_PANEL_DEMO_SEED:-0}
@@ -50,4 +96,6 @@ services:
 
 volumes:
   mysql_data:
+  postgres_data:
+  redis_data:
   gateway_data:

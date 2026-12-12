@@ -462,8 +462,7 @@ func (s *PaymentService) adminListOrders(w http.ResponseWriter, r *http.Request)
 		q = q.Where("purpose = ?", v)
 	}
 	if kw := strings.TrimSpace(qs.Get("keyword")); kw != "" {
-		like := "%" + kw + "%"
-		q = q.Where("order_no LIKE ? OR provider_trade_no LIKE ?", like, like)
+		q = data.WhereContains(q, kw, "order_no", "provider_trade_no")
 	}
 	var total int64
 	q.Count(&total)

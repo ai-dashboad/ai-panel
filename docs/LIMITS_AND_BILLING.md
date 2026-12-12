@@ -63,8 +63,8 @@ At most 100,000 limited subjects are tracked. Idle subjects whose window has ful
 
 ### Known limits
 
-* **In-memory, single process.** With several gateway replicas every replica counts on its own (effective limit ≈ replicas × configured), and counters reset on restart.
-  `ratelimit.Limiter` is an interface whose `Acquire` is a single atomic "check all subjects, reserve, return a lease" call, so a Redis implementation (one Lua script) can be added without changing callers; it has not been written.
+* **In-memory, single process by default.** With several gateway replicas every replica counts on its own (effective limit ≈ replicas × configured), and counters reset on restart.
+  Set `AI_PANEL_REDIS_URL` to share RPM / TPM / concurrency (and the key-pool health state) through Redis; see [CLUSTER_STATE.md](CLUSTER_STATE.md) for the failure behaviour and limitations.
 * TPM uses a bytes/4 estimate, not a tokenizer; CJK text is under-estimated at admission (corrected at settlement).
 
 ## 2. Prepaid hold ("预扣再结算")

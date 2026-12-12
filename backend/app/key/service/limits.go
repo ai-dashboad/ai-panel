@@ -6,10 +6,11 @@ import (
 )
 
 // addLimitInfo adds the effective limits and live usage of a key to its DTO (additive fields).
-// Usage comes from the process-wide in-memory limiter, so it is per gateway process and resets on restart.
+// Usage comes from the active limiter: per gateway process (resets on restart) in memory mode,
+// cluster-wide when AI_PANEL_REDIS_URL is set.
 func addLimitInfo(out map[string]interface{}, row data.APIKey) {
 	lim := ratelimit.DefaultConfig().KeyLimits(row.RateLimitOverride, row.TPMLimitOverride, row.ConcurrencyOverride)
-	use := ratelimit.Default().Usage(ratelimit.KeySubject(row.KeyID))
+	use := ratelimit.Active().Usage(ratelimit.KeySubject(row.KeyID))
 	out["effectiveLimits"] = map[string]interface{}{
 		"rpm": lim.RPM, "tpm": lim.TPM, "maxConcurrency": lim.MaxConcurrent, // 0 = unlimited
 		"rpmIsDefault":  row.RateLimitOverride == nil || *row.RateLimitOverride <= 0,

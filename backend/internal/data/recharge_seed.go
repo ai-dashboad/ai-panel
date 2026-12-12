@@ -16,9 +16,9 @@ func EnsureRechargeCatalog(db *gorm.DB) error {
 	if n == 0 {
 		_ = db.Create(&PlatformConfig{
 			Platform: RechargePlatform, Name: "AI Panel 代充",
-			WebhookURL: "https://ai.dtok.io/api/v1/webhooks/recharge",
+			WebhookURL:       "https://ai.dtok.io/api/v1/webhooks/recharge",
 			DeliveryTemplate: "您的代充订单 {{order_id}} 已办理完成。\n商品：{{sku_name}}\n如有问题请联系管理员。",
-			AutoCreateUser: false, AutoDelivery: false, Enabled: true,
+			AutoCreateUser:   false, AutoDelivery: false, Enabled: true,
 			CreatedAt: now, UpdatedAt: now,
 		}).Error
 	}

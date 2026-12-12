@@ -45,8 +45,8 @@ func TestReadOnlyRejectsMutations(t *testing.T) {
 		{"POST", "/v1/embeddings"},
 		{"POST", "/v1/images/generations"},
 		{"POST", "/v1/responses"},
-		{"POST", "/api/v1/chat/../keys"},      // path traversal must not slip through
-		{"POST", "//api/v1/keys"},             // double slash
+		{"POST", "/api/v1/chat/../keys"},       // path traversal must not slip through
+		{"POST", "//api/v1/keys"},              // double slash
 		{"POST", "/api/v1/auth/login/../keys"}, // cleaned to /api/v1/keys
 	}
 	for _, c := range cases {
@@ -81,8 +81,8 @@ func TestReadOnlyAllowsReadsAndAllowlist(t *testing.T) {
 		{"GET", "/v1/models"},
 		{"POST", "/api/v1/auth/login"},
 		{"POST", "/api/v1/auth/logout"},
-		{"GET", "/dashboard"},          // SPA route
-		{"POST", "/some-spa-route"},    // not under /api or /v1
+		{"GET", "/dashboard"},       // SPA route
+		{"POST", "/some-spa-route"}, // not under /api or /v1
 	} {
 		before := *hits
 		rec := do(h, c.method, c.path, `{}`)

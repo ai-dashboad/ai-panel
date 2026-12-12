@@ -38,7 +38,7 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | Marketplace auto-delivery | **Not shipped** | Roadmap |
 | Subscription plan engine | **Partial** | Request workflow only |
 | VPS one-click install (`deploy/install.sh`) | **Generated + locally smoke-tested; not run on a real VPS** | See [Deployment & upgrade status](#deployment--upgrade-status) |
-| Versioning / update notice / console upgrade | **Code + tests done; end-to-end restart not run against real Watchtower** | [DEPLOY.md](DEPLOY.md), [UPGRADE.md](UPGRADE.md) |
+| Versioning / update notice / console upgrade | **Updater (health gate + rollback) verified end to end against a real Docker daemon and a local registry; not yet against GHCR / a Linux VPS** | [DEPLOY.md](DEPLOY.md), [UPGRADE.md](UPGRADE.md) |
 | Release pipeline (GHCR multi-arch + GitHub Release) | **Workflow written; never executed** | First tag will be the first real run |
 
 ---
@@ -51,7 +51,7 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | `ai-panel` helper CLI (`backup`/`restore`/`upgrade`/`passwd`…) | ⚠️ control flow exercised against a fake `docker` shim (backup/restore/upgrade pin/passwd) + shellcheck | ❌ never run against real containers (the tar-inside-container backup/restore and volume lookup are untested) |
 | Dockerfile (ldflags version, non-root user, entrypoint chown, OCI labels) | ⚠️ reviewed; Go binary built with the same ldflags and run | ❌ `docker build` not run (no Docker daemon available); arm64 (QEMU/CGO sqlite) build untested |
 | `GET /api/v1/system/version` + GitHub release check (cache, disable, failure, semver, prerelease) | ✅ Go tests + live run against a fake releases server | ❌ real api.github.com rate limits |
-| `POST /api/v1/admin/system/upgrade` → Watchtower API (auth, 501 unsupported, demo refuse, failure/`unchanged` reporting) | ✅ Go tests + live run against a fake Watchtower | ❌ real Watchtower: container actually replaced, restart timing, rolling-restart behaviour |
+| `POST /api/v1/admin/system/upgrade` → AI Panel updater (auth, 501 unsupported, demo refuse, 409 on concurrent clicks; good upgrade, crash-loop / unhealthy / wrong-version rollback, interrupted updater, Watchtower→updater migration) | ✅ Go tests + live runs on Docker Desktop with a local registry (see [UPGRADE.md](UPGRADE.md#measured-results)) | ❌ GHCR images, a Linux VPS, Docker Engine ≥ 27, private-registry credentials, PostgreSQL schema-forward rollback |
 | Console update badge / modal / progress (dark theme) | ✅ browser-checked up to the progress steps | ❌ light theme not eyeballed; real restart + reload not observed |
 | First-run admin password (`AI_PANEL_ADMIN_PASSWORD`), `gateway admin-reset-password` | ✅ Go tests (seed, hardened install skips public `employee`, reset) | — |
 | `release.yml` / `ci.yml` | ⚠️ YAML parses | ❌ never run on GitHub; GHCR package visibility and first tag are manual steps |

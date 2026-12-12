@@ -21,12 +21,13 @@ import (
 	prompt "github.com/ai-dashboad/ai-panel/backend/app/prompt/service"
 	recharge "github.com/ai-dashboad/ai-panel/backend/app/recharge/service"
 	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
-	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	session "github.com/ai-dashboad/ai-panel/backend/app/session/service"
 	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
+	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/cluster"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/go-kratos/kratos/v2"
@@ -54,6 +55,13 @@ func main() {
 	jwtSecret := env("JWT_SECRET", "ai-panel-dev-secret-change-me")
 	jwtMgr := auth.NewManager(jwtSecret, 72)
 
+	// Shared limiter / key-pool state when AI_PANEL_REDIS_URL is set; otherwise nothing changes (in-memory, single node).
+	clusterRT, err := cluster.InstallFromEnv()
+	if err != nil {
+		helper.Fatal(err)
+	}
+	defer clusterRT.Close()
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -77,7 +85,7 @@ func main() {
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
 	admin.StartAlertTicker(db, 5*time.Minute)
-	keypool.StartHealthLoop(context.Background(), keypool.For(db)) // opt-in per provider; AI_PANEL_HEALTH_INTERVAL=0 disables
+	keypool.StartHealthLoop(context.Background(), keypool.For(db))                                                     // opt-in per provider; AI_PANEL_HEALTH_INTERVAL=0 disables
 	stopHoldJanitor := billing.StartHoldJanitor(db, billing.HoldJanitorIntervalFromEnv(), billing.HoldMaxAgeFromEnv()) // frees orphaned prepaid holds
 	defer stopHoldJanitor()
 

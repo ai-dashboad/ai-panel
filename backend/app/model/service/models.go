@@ -51,9 +51,9 @@ func (s *ModelService) primaryGroups() map[string]groupInfo {
 		SortOrder       int
 	}
 	var rows []row
-	s.DB.Table("t_model_group_member m").
+	s.DB.Table(data.ModelGroupMember{}.TableName()+" AS m").
 		Select("m.model_id, g.group_code, g.group_name, g.price_multiplier, g.sort_order").
-		Joins("JOIN t_model_group g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
+		Joins("JOIN "+data.ModelGroup{}.TableName()+" g ON g.id = m.group_id AND g.deleted = ? AND g.enabled = ?", false, true).
 		Scan(&rows)
 	out := map[string]groupInfo{}
 	for _, r := range rows {
@@ -67,7 +67,7 @@ func (s *ModelService) primaryGroups() map[string]groupInfo {
 
 func (s *ModelService) modelLabels(modelID string) []string {
 	var rows []data.ModelLabel
-	s.DB.Where("model_id = ?", modelID).Find(&rows)
+	s.DB.Where("model_id = ?", modelID).Order("id asc").Find(&rows)
 	out := make([]string, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, r.Label)
@@ -99,7 +99,7 @@ func (s *ModelService) listModels(w http.ResponseWriter, r *http.Request) {
 		q = q.Where("model_type = ?", t)
 	}
 	var rows []data.Model
-	q.Find(&rows)
+	q.Order("id asc").Find(&rows)
 	groups := s.primaryGroups()
 	userRate := s.viewerBillingRate(r)
 	list := make([]map[string]interface{}, 0, len(rows))
@@ -293,7 +293,7 @@ func (s *ModelService) assignGroup(modelID, groupCode string) {
 
 func (s *ModelService) listProviders(w http.ResponseWriter, r *http.Request) {
 	var rows []data.Provider
-	s.DB.Where("deleted = ?", false).Find(&rows)
+	s.DB.Where("deleted = ?", false).Order("id asc").Find(&rows)
 	list := make([]map[string]interface{}, 0, len(rows))
 	for _, p := range rows {
 		var count int64
@@ -350,7 +350,7 @@ func (s *ModelService) getGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var members []data.ModelGroupMember
-	s.DB.Where("group_id = ?", g.ID).Find(&members)
+	s.DB.Where("group_id = ?", g.ID).Order("id asc").Find(&members)
 	ids := make([]string, 0, len(members))
 	for _, m := range members {
 		ids = append(ids, m.ModelID)
@@ -461,7 +461,7 @@ func (s *ModelService) replaceMembers(groupID int64, modelIDs []string) {
 
 func (s *ModelService) groupDTO(g data.ModelGroup) map[string]interface{} {
 	var members []data.ModelGroupMember
-	s.DB.Where("group_id = ?", g.ID).Find(&members)
+	s.DB.Where("group_id = ?", g.ID).Order("id asc").Find(&members)
 	ids := make([]string, 0, len(members))
 	for _, m := range members {
 		ids = append(ids, m.ModelID)
@@ -498,7 +498,7 @@ func (s *ModelService) health(w http.ResponseWriter, r *http.Request) {
 	}
 	var aggs []agg
 	s.DB.Model(&data.RequestLog{}).
-		Select("model_id as model_id, COUNT(*) as total, SUM(CASE WHEN success = 1 OR (success = 0 AND status_code >= 200 AND status_code < 300) THEN 1 ELSE 0 END) as successes, AVG(latency_ms)/1000.0 as avg_latency, SUM(output_tokens) as sum_out_tokens, SUM(latency_ms) as sum_latency").
+		Select("model_id as model_id, COUNT(*) as total, SUM(CASE WHEN success = ? OR (success = ? AND status_code >= 200 AND status_code < 300) THEN 1 ELSE 0 END) as successes, AVG(latency_ms)/1000.0 as avg_latency, SUM(output_tokens) as sum_out_tokens, SUM(latency_ms) as sum_latency", true, false).
 		Where("created_at >= ? AND model_id <> ''", since).
 		Group("model_id").
 		Scan(&aggs)

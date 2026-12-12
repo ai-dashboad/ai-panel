@@ -1,0 +1,36 @@
+# AI Panel updater: health-gated upgrades + automatic rollback for Docker installs.
+# Static Go binary (standard library only) on top of the official docker CLI image (docker + compose plugin).
+# Built and pushed by .github/workflows/release.yml as ghcr.io/<owner>/ai-panel-updater (same tags as the gateway).
+#
+#   docker build -f Dockerfile.updater --build-arg VERSION=0.5.0 -t ai-panel-updater .
+
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY backend/go.mod ./
+# only the updater packages are needed (standard library only), so no module download happens
+COPY backend/cmd/updater ./cmd/updater
+COPY backend/internal/updater ./internal/updater
+COPY VERSION /VERSION
+ARG VERSION=
+RUN V="${VERSION:-$(tr -d '[:space:]' < /VERSION)}"; \
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$V" -o /out/ai-panel-updater ./cmd/updater
+
+# Keep the CLI major compatible with the daemons you target: docker 27 speaks API 1.24+ (daemons 17.x–28.x).
+FROM docker:27-cli
+ARG VERSION=dev
+ARG COMMIT=none
+ARG BUILD_DATE=
+LABEL org.opencontainers.image.title="AI Panel updater" \
+      org.opencontainers.image.description="Health-gated upgrades with automatic rollback for AI Panel Docker installs" \
+      org.opencontainers.image.source="https://github.com/ai-dashboad/ai-panel" \
+      org.opencontainers.image.licenses="NOASSERTION" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${COMMIT}" \
+      org.opencontainers.image.created="${BUILD_DATE}"
+COPY --from=build /out/ai-panel-updater /usr/local/bin/ai-panel-updater
+# Runs as root: access to /var/run/docker.sock is root-equivalent anyway (see docs/UPGRADE.md).
+ENV AI_PANEL_UPDATER_STATE=/state/updater-state.json
+VOLUME ["/state"]
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --retries=3 CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+ENTRYPOINT ["/usr/local/bin/ai-panel-updater"]

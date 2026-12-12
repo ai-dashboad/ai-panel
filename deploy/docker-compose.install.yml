@@ -15,8 +15,8 @@ services:
       AI_PANEL_DEMO_CHAT: ${AI_PANEL_DEMO_CHAT:-0}
       AI_PANEL_UPDATE_CHECK: ${AI_PANEL_UPDATE_CHECK:-1}
       AI_PANEL_UPDATE_REPO: ${AI_PANEL_UPDATE_REPO:-ai-dashboad/ai-panel}
-      WATCHTOWER_HTTP_API_URL: ${WATCHTOWER_HTTP_API_URL:-}
-      WATCHTOWER_HTTP_API_TOKEN: ${WATCHTOWER_HTTP_API_TOKEN:-}
+      AI_PANEL_UPDATER_URL: ${AI_PANEL_UPDATER_URL:-}
+      AI_PANEL_UPDATER_TOKEN: ${AI_PANEL_UPDATER_TOKEN:-}
     volumes:
       - gateway_data:/data
     healthcheck:
@@ -25,8 +25,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
+    # time for in-flight streaming responses to finish when the container is replaced (SIGTERM → drain → exit)
+    stop_grace_period: 45s
     networks:
       - edge
       - wtapi
@@ -49,34 +49,37 @@ services:
     networks:
       - edge
 
-  # Auto-upgrades. Only containers labelled com.centurylinklabs.watchtower.enable=true are touched.
-  # The HTTP API (used by the console "Upgrade now" button) lives on the internal-only `wtapi`
-  # network that is shared with the gateway and nothing else; it is never published to the host.
-  watchtower:
-    image: nickfedor/watchtower:latest
-    container_name: ai-panel-watchtower
+  # Upgrades with a health gate and automatic rollback (docs/UPGRADE.md). It recreates ONLY the gateway
+  # via `docker compose`, so it needs the docker socket and this directory at the same path as on the host.
+  # Its HTTP API (console "Upgrade now" button) lives on the internal-only `wtapi` network that is shared
+  # with the gateway and nothing else; it is never published to the host.
+  updater:
+    image: ${AI_PANEL_UPDATER_IMAGE:-ghcr.io/ai-dashboad/ai-panel-updater}:${AI_PANEL_UPDATER_TAG:-latest}
+    container_name: ai-panel-updater
     restart: unless-stopped
+    stop_grace_period: 190s
     environment:
-      WATCHTOWER_LABEL_ENABLE: "true"
-      WATCHTOWER_CLEANUP: "true"
-      WATCHTOWER_ROLLING_RESTART: "true"
-      WATCHTOWER_POLL_INTERVAL: ${AI_PANEL_UPDATE_INTERVAL:-21600}
-      WATCHTOWER_HTTP_API_UPDATE: "true"
-      WATCHTOWER_HTTP_API_PERIODIC_POLLS: "true"
-      WATCHTOWER_HTTP_API_TOKEN: ${WATCHTOWER_HTTP_API_TOKEN:?WATCHTOWER_HTTP_API_TOKEN missing from .env}
+      AI_PANEL_UPDATER_TOKEN: ${AI_PANEL_UPDATER_TOKEN:?AI_PANEL_UPDATER_TOKEN missing from .env}
+      AI_PANEL_UPDATER_PROJECT_DIR: ${AI_PANEL_INSTALL_DIR:?AI_PANEL_INSTALL_DIR missing from .env}
+      AI_PANEL_UPDATE_INTERVAL: ${AI_PANEL_UPDATE_INTERVAL:-21600}
+      AI_PANEL_UPDATE_POLICY: ${AI_PANEL_UPDATE_POLICY:-auto}
+      AI_PANEL_UPDATE_BACKUP: ${AI_PANEL_UPDATE_BACKUP:-1}
+      AI_PANEL_UPDATE_HEALTH_TIMEOUT: ${AI_PANEL_UPDATE_HEALTH_TIMEOUT:-120}
+      AI_PANEL_UPDATE_STABLE_SECONDS: ${AI_PANEL_UPDATE_STABLE_SECONDS:-15}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ${AI_PANEL_INSTALL_DIR}:${AI_PANEL_INSTALL_DIR}
+      - updater_data:/state
     networks:
       - wtapi
-      - egress
 
 volumes:
   gateway_data:
   caddy_data:
   caddy_config:
+  updater_data:
 
 networks:
   edge: {}
   wtapi:
     internal: true
-  egress: {}

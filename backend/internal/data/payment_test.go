@@ -4,16 +4,17 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/driver/sqlite"
+	"github.com/ai-dashboad/ai-panel/backend/internal/testpg"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 func TestPaymentModelsMigrateAndOrderNoUnique(t *testing.T) {
-	db, err := gorm.Open(sqlite.Open("file:payment_model_test?mode=memory&cache=shared"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testpg.EachDB(t, func(t *testing.T, db *gorm.DB, driver, dsn string) {
+		paymentModelsCheck(t, db)
+	})
+}
+
+func paymentModelsCheck(t *testing.T, db *gorm.DB) {
 	if err := db.AutoMigrate(&PaymentOrder{}, &PaymentSetting{}); err != nil {
 		t.Fatal(err)
 	}

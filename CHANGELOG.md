@@ -11,6 +11,44 @@ Releases are cut with `make release VERSION=x.y.z` (see [docs/UPGRADE.md](docs/U
 ### Added
 - _Nothing yet._
 
+## [0.5.0] - 2026-12-12
+
+Shared-state foundation for multi-node deployments, PostgreSQL support, and an upgrade path with health gate and
+automatic rollback. Controller/edge-node mode is **not** in this release (design: docs/CLUSTER.md, planned 0.6.0).
+
+### Added
+- **Redis shared state** (`AI_PANEL_REDIS_URL`): rate limits (RPM/TPM/concurrency, atomic multi-subject Lua script,
+  concurrency leases with TTL) and upstream key-pool state (cooldown, circuit breaker, daily quota) are shared across
+  gateway processes. Circuit breaker around Redis; default fail-open to local memory, `closed` mode answers 503
+  `rate_limiter_unavailable`. See docs/CLUSTER_STATE.md.
+- **PostgreSQL support** (`DATABASE_DRIVER=postgres`) next to SQLite; money paths (holds, settlement, wallet credit,
+  balance allocation) made race-safe on PostgreSQL with concurrency tests. MySQL is accepted but untested.
+- **Versioned schema migrations** with an advisory lock, so several nodes starting at once migrate exactly once.
+  `gateway migrate status|up`; existing SQLite installs are adopted on first start. See docs/DATABASE.md.
+- **`cmd/migrate sqlite-to-postgres`**: verified data copy (`--dry-run`, `--replace`, row-count verification).
+- **Updater service** replacing Watchtower: pulls the new image, drains the gateway (up to 45 s for streams), backs
+  up SQLite, switches, then requires healthy container + `/healthz` 200 + matching version for a stable window;
+  otherwise **rolls back automatically**. Periodic auto-upgrade remembers failed images and does not retry them.
+  Console upgrade button, `ai-panel update-status`; Watchtower installs are migrated by `install.sh`.
+  Measured behaviour and limits: docs/UPGRADE.md.
+- `ai-panel-updater` image published by the release workflow.
+
+### Changed
+- Docker installs run an `updater` container (holds the docker socket, internal network only) instead of Watchtower.
+- Updater image tag defaults to `latest` (override with `AI_PANEL_UPDATER_TAG`).
+
+### Known limitations
+- Rollback restores the program, not the data: a release with a destructive schema change cannot be rolled back
+  automatically; restore the pre-upgrade backup. Verified only with additive schema changes on SQLite.
+- Upgrades are not zero-downtime (short gap while the container is replaced; up to 45 s with long streams).
+- Redis Cluster is not supported (single Redis / Sentinel-less); key-pool timing assumes node clocks are in sync.
+- PgBouncer must use session mode (advisory locks).
+- SQLite stores timestamps with the host's offset; use UTC hosts or PostgreSQL.
+- Installs pinned to an old version keep that gateway after the Watchtower migration; run
+  `AI_PANEL_VERSION=<new> ai-panel upgrade` once.
+- The updater does not upgrade itself; private registries, GHCR pulls and Docker Engine 27+ were not tested.
+- Built-in provider presets reset their `base_url` on every start (pre-existing).
+
 ## [0.4.0] - 2026-12-12
 
 Channel pool, model mapping, rate limits, prepaid holds, and a **security release**. Verified against the

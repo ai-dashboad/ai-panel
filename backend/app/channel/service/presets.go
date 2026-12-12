@@ -135,9 +135,4 @@ func findPreset(code string) providerPreset {
 	return providerPreset{Code: code, DefaultModels: []string{}}
 }
 
-func truncateStr(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n]
-}
+func truncateStr(s string, n int) string { return data.ClipString(s, n) }

@@ -43,7 +43,7 @@ func (s *BillingService) daily(w http.ResponseWriter, r *http.Request) {
 		scopeAll = mw.IsAdmin(r.Context())
 		if !scopeAll {
 			var role string
-			_ = s.DB.Table("t_user").Select("role").Where("id = ?", uid).Scan(&role).Error
+			_ = s.DB.Model(&data.User{}).Select("role").Where("id = ?", uid).Scan(&role).Error
 			scopeAll = role == "admin"
 		}
 	}

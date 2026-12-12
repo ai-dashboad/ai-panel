@@ -28,8 +28,8 @@
     "upgradeNow": "立即升级",
     "later": "稍后",
     "close": "关闭",
-    "restartNotice": "网关将重启数秒，进行中的请求可能中断，数据会保留。",
-    "backupHint": "提示：如需还原点，升级前可在服务器上运行 ai-panel backup。",
+    "restartNotice": "网关将重启数秒，进行中的流式请求会先被排空。新版本若健康检查失败会自动回滚，数据会保留。",
+    "backupHint": "切换前会自动备份数据（SQLite 安装；保存在安装目录的 backups/ 下）。",
     "manualTitle": "此安装方式不支持一键升级",
     "manualBody": "请在服务器上执行：",
     "manualCoolify": "Coolify 部署：打开应用并点击 Redeploy（拉取最新提交或镜像）。",
@@ -39,14 +39,18 @@
     "steps": {
       "requested": "已发送请求",
       "pulling": "拉取新镜像",
-      "restarting": "重启中",
-      "verified": "校验完成"
+      "backingUp": "备份数据",
+      "switching": "切换版本",
+      "verifying": "健康检查"
     },
     "progress": {
       "requesting": "正在请求更新器启动…",
+      "checking": "正在检查是否有新镜像…",
       "pulling": "正在下载新镜像，可能需要一分钟…",
-      "restarting": "服务正在重启，连接会短暂中断…",
-      "verifying": "服务已恢复，正在校验新版本…"
+      "backing_up": "正在备份数据，网关会短暂停止…",
+      "switching": "正在切换到新版本，连接会短暂中断…",
+      "verifying": "正在验证新版本（健康检查与稳定性观察），失败会自动回滚…",
+      "connectionLost": "服务正在重启，正在重新连接…"
     },
     "done": "已升级到 {{version}}，正在重新加载控制台…",
     "reloadNow": "立即刷新",
@@ -55,7 +59,18 @@
     "unchanged": "服务已重启但仍为 {{version}}。可能锁定了镜像标签，或尚未发布更新的镜像。",
     "inProgress": "已有升级正在进行，正在等待完成…",
     "errorGeneric": "无法启动升级。",
-    "retry": "重试"
+    "retry": "重试",
+    "manualRecovery": "自动恢复未能完成，请在服务器上执行：",
+    "legacyNotice": "此安装仍在使用 Watchtower：新版本若无法启动不会自动回滚。请在服务器上重新运行安装脚本，切换到 AI Panel 更新器。",
+    "lastRolledBack": "上次升级尝试（{{from}} → {{to}}）已自动回滚",
+    "lastFailed": "上次升级尝试（{{from}} → {{to}}）失败，需要在服务器上处理",
+    "rolledBack": {
+      "title": "新版本已自动回滚",
+      "body": "{{to}} 未通过健康检查，已恢复到之前的版本 {{from}}，站点已恢复服务。",
+      "reason": "原因",
+      "logs": "失败版本的最后输出",
+      "hint": "该失败镜像已被记住，自动升级不会重复尝试；待发布修复版本后可手动重试。"
+    }
   },
   "sidebar": {
     "tooltip": "AI Panel {{version}} · {{commit}}"

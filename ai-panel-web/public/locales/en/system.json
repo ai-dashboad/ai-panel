@@ -28,8 +28,8 @@
     "upgradeNow": "Upgrade now",
     "later": "Later",
     "close": "Close",
-    "restartNotice": "The gateway will restart for a few seconds. In-flight requests may be interrupted. Your data is kept.",
-    "backupHint": "Tip: run ai-panel backup on the server before upgrading if you need a restore point.",
+    "restartNotice": "The gateway restarts for a few seconds and in-flight requests are drained first. If the new version fails its health check it is rolled back automatically. Your data is kept.",
+    "backupHint": "A data backup is taken before switching (installs on SQLite; kept in the install directory under backups/).",
     "manualTitle": "One-click upgrade is not available on this install",
     "manualBody": "Upgrade from the server instead:",
     "manualCoolify": "On Coolify: open the application and click Redeploy (pull the latest commit or image).",
@@ -39,14 +39,18 @@
     "steps": {
       "requested": "Request sent",
       "pulling": "Pulling new image",
-      "restarting": "Restarting",
-      "verified": "Verified"
+      "backingUp": "Backup",
+      "switching": "Switching",
+      "verifying": "Health check"
     },
     "progress": {
       "requesting": "Asking the updater to start…",
+      "checking": "Checking for a newer image…",
       "pulling": "Downloading the new image. This can take a minute…",
-      "restarting": "Service is restarting — the connection will drop briefly…",
-      "verifying": "Service is back. Verifying the new version…"
+      "backing_up": "Backing up data. The gateway is stopped briefly…",
+      "switching": "Switching to the new version — the connection will drop briefly…",
+      "verifying": "Verifying the new version (health check, stability). It is rolled back automatically if it fails…",
+      "connectionLost": "The service is restarting — reconnecting…"
     },
     "done": "Upgraded to {{version}}. Reloading the console…",
     "reloadNow": "Reload now",
@@ -55,7 +59,18 @@
     "unchanged": "The service restarted but is still on {{version}}. The image tag may be pinned, or no newer image was published yet.",
     "inProgress": "An upgrade is already in progress. Waiting for it to finish…",
     "errorGeneric": "Could not start the upgrade.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "manualRecovery": "Automatic recovery did not complete. Run this on the server:",
+    "legacyNotice": "This install still uses Watchtower: a version that fails to start is NOT rolled back automatically. Re-run the installer on the server to switch to the AI Panel updater.",
+    "lastRolledBack": "The last upgrade attempt ({{from}} → {{to}}) was rolled back automatically",
+    "lastFailed": "The last upgrade attempt ({{from}} → {{to}}) failed and needs attention on the server",
+    "rolledBack": {
+      "title": "The new version was rolled back automatically",
+      "body": "{{to}} did not pass its health check, so the previous version {{from}} was restored. The site is serving again.",
+      "reason": "Reason",
+      "logs": "Last output of the failed version",
+      "hint": "The failed image is remembered and will not be retried by automatic upgrades. You can retry manually once a fix is released."
+    }
   },
   "sidebar": {
     "tooltip": "AI Panel {{version}} · {{commit}}"

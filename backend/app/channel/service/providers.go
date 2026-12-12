@@ -438,7 +438,7 @@ func (s *ProviderService) providerDTO(p data.Provider) map[string]interface{} {
 	s.DB.Model(&data.ProviderAPIKey{}).Where("provider_id = ? AND enabled = ?", p.ID, true).Count(&active)
 	var models []string
 	s.DB.Model(&data.Model{}).Where("provider_code = ? AND deleted = ?", p.ProviderCode, false).
-		Pluck("model_id", &models)
+		Order("id asc").Pluck("model_id", &models)
 	proto := p.Protocol
 	if proto == "" {
 		proto = "openai"

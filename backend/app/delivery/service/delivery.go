@@ -91,11 +91,11 @@ func (s *DeliveryService) createPlatform(w http.ResponseWriter, r *http.Request)
 	now := time.Now()
 	row := data.PlatformConfig{
 		Platform: strings.ToLower(strings.TrimSpace(req.Platform)),
-		Name: req.Name, AppKey: req.AppKey, AppSecret: req.AppSecret, WebhookSecret: req.WebhookSecret,
+		Name:     req.Name, AppKey: req.AppKey, AppSecret: req.AppSecret, WebhookSecret: req.WebhookSecret,
 		DeliveryTemplate: req.DeliveryTemplate, ConfigJSON: req.Config,
 		AutoCreateUser: true, AutoDelivery: true, Enabled: true,
 		WebhookURL: fmt.Sprintf("https://ai.dtok.io/api/v1/webhooks/%s", strings.ToLower(strings.TrimSpace(req.Platform))),
-		CreatedAt: now, UpdatedAt: now,
+		CreatedAt:  now, UpdatedAt: now,
 	}
 	if req.AutoCreateUser != nil {
 		row.AutoCreateUser = *req.AutoCreateUser
@@ -332,8 +332,7 @@ func (s *DeliveryService) listOrders(w http.ResponseWriter, r *http.Request) {
 		q = q.Where("status = ?", st)
 	}
 	if kw := strings.TrimSpace(r.URL.Query().Get("keyword")); kw != "" {
-		like := "%" + kw + "%"
-		q = q.Where("external_order_id LIKE ? OR buyer_nick LIKE ? OR sku LIKE ?", like, like, like)
+		q = data.WhereContains(q, kw, "external_order_id", "buyer_nick", "sku")
 	}
 	var total int64
 	q.Count(&total)

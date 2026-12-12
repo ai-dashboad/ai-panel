@@ -1,6 +1,7 @@
 package data
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
@@ -22,8 +23,15 @@ type catalogModel struct {
 }
 
 // EnsureCatalog upserts V005-aligned providers, models, groups, members, and labels.
-// Safe to run on every boot so existing DBs catch up to the full catalog.
+// Safe to run on every boot so existing DBs catch up to the full catalog. It holds the
+// cluster-wide "seed" lock so concurrent callers (several instances, or the admin "refresh"
+// endpoint racing a boot) cannot insert the same row twice.
 func EnsureCatalog(db *gorm.DB) error {
+	return WithLock(context.Background(), db, "seed", 0, func() error { return ensureCatalog(db) })
+}
+
+// ensureCatalog is EnsureCatalog without the lock (the caller already holds it).
+func ensureCatalog(db *gorm.DB) error {
 	now := time.Now()
 	providers := []Provider{
 		{ProviderCode: "openai", ProviderName: "OpenAI", BaseURL: "https://api.openai.com/v1", Protocol: "openai", Priority: 1, Enabled: true, HealthStatus: 1},

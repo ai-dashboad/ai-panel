@@ -39,7 +39,8 @@ Usage: install.sh [options]
                         stable: stay on the current X.Y release line (patch updates only).
   --version <tag>       Pin an exact image tag (e.g. v0.2.0). Overrides --channel.
   --port <n>            HTTP port when no --domain is given (default 80). Ignored with --domain.
-  --no-watchtower       Do not install Watchtower (no automatic / console upgrades).
+  --no-updater          Do not install the AI Panel updater (no automatic / console upgrades).
+                        (--no-watchtower is accepted as an alias; Watchtower is no longer used.)
   --image <repo>        Override image repository (default ghcr.io/ai-dashboad/ai-panel).
   --no-docker-install   Fail instead of installing Docker when it is missing.
   --dry-run             Print what would be done; change nothing.
@@ -52,9 +53,9 @@ EOF
 
 # ------------------------------------------------------------- defaults ----
 DOMAIN=""; EMAIL=""; INSTALL_DIR=""; CHANNEL=""; PIN_VERSION=""; HTTP_PORT=""
-WATCHTOWER=""; IMAGE=""; DOCKER_INSTALL=1; DRY_RUN=0; UNINSTALL=0; PURGE=0; ASSUME_YES=0
+UPDATER=""; UPDATER_IMAGE=""; IMAGE=""; DOCKER_INSTALL=1; DRY_RUN=0; UNINSTALL=0; PURGE=0; ASSUME_YES=0
 OS_KIND=""; OS_ID=""; ARCH=""; SUDO=""
-JWT_SECRET=""; ADMIN_PASSWORD=""; WT_TOKEN=""; ADMIN_PASSWORD_NEW=0
+JWT_SECRET=""; ADMIN_PASSWORD=""; UPD_TOKEN=""; ADMIN_PASSWORD_NEW=0; MIGRATING_WATCHTOWER=0
 AI_PANEL_VERSION_TAG=""
 UPDATE_INTERVAL=""; UPDATE_CHECK=""; DEMO_SEED=""; DEMO_CHAT=""
 
@@ -75,8 +76,8 @@ parse_args() {
       --port=*)   HTTP_PORT="${1#*=}"; shift ;;
       --image)    [ $# -ge 2 ] || die "--image needs a value"; IMAGE="$2"; shift 2 ;;
       --image=*)  IMAGE="${1#*=}"; shift ;;
-      --no-watchtower) WATCHTOWER=0; shift ;;
-      --watchtower)    WATCHTOWER=1; shift ;;
+      --no-updater|--no-watchtower) UPDATER=0; shift ;;
+      --updater|--watchtower)       UPDATER=1; shift ;;
       --no-docker-install) DOCKER_INSTALL=0; shift ;;
       --dry-run)  DRY_RUN=1; shift ;;
       --uninstall) UNINSTALL=1; shift ;;
@@ -236,10 +237,16 @@ resolve_config() {
   [ -n "$EMAIL" ]     || EMAIL=$(env_get AI_PANEL_ACME_EMAIL)
   [ -n "$HTTP_PORT" ] || HTTP_PORT=$(env_get AI_PANEL_HTTP_PORT)
   [ -n "$HTTP_PORT" ] || HTTP_PORT=80
-  [ -n "$WATCHTOWER" ] || WATCHTOWER=$(env_get AI_PANEL_WATCHTOWER)
-  [ -n "$WATCHTOWER" ] || WATCHTOWER=1
+  [ -n "$UPDATER" ] || UPDATER=$(env_get AI_PANEL_UPDATER)
+  [ -n "$UPDATER" ] || UPDATER=$(env_get AI_PANEL_WATCHTOWER)   # installs created before the updater (Watchtower era)
+  [ -n "$UPDATER" ] || UPDATER=1
+  local image_flag=$IMAGE
   [ -n "$IMAGE" ]     || IMAGE=$(env_get AI_PANEL_IMAGE)
   [ -n "$IMAGE" ]     || IMAGE="${AI_PANEL_IMAGE:-$DEFAULT_IMAGE}"
+  # updater image: AI_PANEL_UPDATER_IMAGE env > .env (unless --image was given) > "<gateway image>-updater"
+  UPDATER_IMAGE="${AI_PANEL_UPDATER_IMAGE:-}"
+  if [ -z "$UPDATER_IMAGE" ] && [ -z "$image_flag" ]; then UPDATER_IMAGE=$(env_get AI_PANEL_UPDATER_IMAGE); fi
+  [ -n "$UPDATER_IMAGE" ] || UPDATER_IMAGE="${IMAGE}-updater"
   local prev_channel; prev_channel=$(env_get AI_PANEL_CHANNEL)
   [ -n "$CHANNEL" ]   || CHANNEL="$prev_channel"
   [ -n "$CHANNEL" ]   || CHANNEL=latest
@@ -253,8 +260,9 @@ resolve_config() {
   if [ -n "$EMAIL" ];  then valid_email "$EMAIL"   || die "invalid --email '$EMAIL'"; fi
   valid_port "$HTTP_PORT" || die "invalid --port '$HTTP_PORT'"
   valid_image "$IMAGE" || die "invalid --image '$IMAGE'"
+  valid_image "$UPDATER_IMAGE" || die "invalid AI_PANEL_UPDATER_IMAGE '$UPDATER_IMAGE'"
   case "$CHANNEL" in latest|stable) ;; *) die "--channel must be 'latest' or 'stable'" ;; esac
-  case "$WATCHTOWER" in 0|1) ;; *) die "internal: bad watchtower flag" ;; esac
+  case "$UPDATER" in 0|1) ;; *) die "internal: bad updater flag" ;; esac
   if [ -n "$DOMAIN" ] && [ "$HTTP_PORT" != 80 ]; then
     warn "--port is ignored when --domain is set (HTTPS needs 80/443)"
     HTTP_PORT=80
@@ -284,11 +292,16 @@ resolve_config() {
     # fresh install: first boot seeds the admin account with this password
     ADMIN_PASSWORD=$(rand_alnum 20); ADMIN_PASSWORD_NEW=1
   fi
-  WT_TOKEN=$(env_get WATCHTOWER_HTTP_API_TOKEN)
-  if [ -z "$WT_TOKEN" ]; then WT_TOKEN=$(rand_alnum 40); fi
+  # Bearer token for the updater API. Installs that used Watchtower keep their token (WATCHTOWER_HTTP_API_TOKEN).
+  UPD_TOKEN=$(env_get AI_PANEL_UPDATER_TOKEN)
+  if [ -z "$UPD_TOKEN" ]; then UPD_TOKEN=$(env_get WATCHTOWER_HTTP_API_TOKEN); fi
+  if [ -z "$UPD_TOKEN" ]; then UPD_TOKEN=$(rand_alnum 40); fi
+  # An existing Watchtower-era install is migrated: the new compose file drops watchtower and `up --remove-orphans` removes it.
+  MIGRATING_WATCHTOWER=0
+  if [ -f "$COMPOSE_FILE" ] && as_root grep -q '^  watchtower:' "$COMPOSE_FILE" 2>/dev/null; then MIGRATING_WATCHTOWER=1; fi
 }
 
-# stable channel = pin to the current MAJOR.MINOR line so Watchtower only applies patch releases.
+# stable channel = pin to the current MAJOR.MINOR line so the updater only applies patch releases.
 resolve_stable_tag() { # resolve_stable_tag <previous tag>
   local prev=$1 repo json tag
   if printf '%s' "$prev" | grep -Eq '^[0-9]+\.[0-9]+$' && [ "$(env_get AI_PANEL_CHANNEL)" = stable ]; then
@@ -337,21 +350,25 @@ AI_PANEL_DEMO_SEED=${DEMO_SEED}
 AI_PANEL_DEMO_CHAT=${DEMO_CHAT}
 AI_PANEL_UPDATE_CHECK=${UPDATE_CHECK}
 
-# --- automatic upgrades (Watchtower); interval in seconds ---
-AI_PANEL_WATCHTOWER=${WATCHTOWER}
+# --- automatic upgrades (AI Panel updater: health-gated, rolls back a bad version); interval in seconds ---
+# Optional knobs (add to this file to change): AI_PANEL_UPDATE_POLICY=auto|off  AI_PANEL_UPDATE_BACKUP=1|0
+#   AI_PANEL_UPDATE_HEALTH_TIMEOUT=120  AI_PANEL_UPDATE_STABLE_SECONDS=15
+AI_PANEL_UPDATER=${UPDATER}
+AI_PANEL_UPDATER_IMAGE=${UPDATER_IMAGE}
+AI_PANEL_INSTALL_DIR=${INSTALL_DIR}
 AI_PANEL_UPDATE_INTERVAL=${UPDATE_INTERVAL}
 EOF
-  if [ "$WATCHTOWER" = 1 ]; then
+  if [ "$UPDATER" = 1 ]; then
     cat <<EOF
-WATCHTOWER_HTTP_API_TOKEN=${WT_TOKEN}
-WATCHTOWER_HTTP_API_URL=http://watchtower:8080/v1/update
+AI_PANEL_UPDATER_TOKEN=${UPD_TOKEN}
+AI_PANEL_UPDATER_URL=http://updater:8080
 EOF
   fi
   # carry over any keys the installer does not manage (custom settings survive re-runs)
   local extra=""
   if [ -f "$ENV_FILE" ]; then
     extra=$(as_root cat "$ENV_FILE" 2>/dev/null | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' \
-      | grep -Ev '^(AI_PANEL_IMAGE|AI_PANEL_VERSION|AI_PANEL_CHANNEL|AI_PANEL_DOMAIN|AI_PANEL_ACME_EMAIL|AI_PANEL_HTTP_PORT|JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_DEMO_SEED|AI_PANEL_DEMO_CHAT|AI_PANEL_UPDATE_CHECK|AI_PANEL_WATCHTOWER|AI_PANEL_UPDATE_INTERVAL|WATCHTOWER_HTTP_API_TOKEN|WATCHTOWER_HTTP_API_URL)=' || true)
+      | grep -Ev '^(AI_PANEL_IMAGE|AI_PANEL_VERSION|AI_PANEL_CHANNEL|AI_PANEL_DOMAIN|AI_PANEL_ACME_EMAIL|AI_PANEL_HTTP_PORT|JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_DEMO_SEED|AI_PANEL_DEMO_CHAT|AI_PANEL_UPDATE_CHECK|AI_PANEL_WATCHTOWER|AI_PANEL_UPDATER|AI_PANEL_UPDATER_IMAGE|AI_PANEL_UPDATER_TOKEN|AI_PANEL_UPDATER_URL|AI_PANEL_INSTALL_DIR|AI_PANEL_UPDATE_INTERVAL|WATCHTOWER_HTTP_API_TOKEN|WATCHTOWER_HTTP_API_URL)=' || true)
   fi
   if [ -n "$extra" ]; then
     printf '\n# --- custom (preserved from previous .env) ---\n%s\n' "$extra"
@@ -396,8 +413,8 @@ services:
       AI_PANEL_DEMO_CHAT: ${AI_PANEL_DEMO_CHAT:-0}
       AI_PANEL_UPDATE_CHECK: ${AI_PANEL_UPDATE_CHECK:-1}
       AI_PANEL_UPDATE_REPO: ${AI_PANEL_UPDATE_REPO:-ai-dashboad/ai-panel}
-      WATCHTOWER_HTTP_API_URL: ${WATCHTOWER_HTTP_API_URL:-}
-      WATCHTOWER_HTTP_API_TOKEN: ${WATCHTOWER_HTTP_API_TOKEN:-}
+      AI_PANEL_UPDATER_URL: ${AI_PANEL_UPDATER_URL:-}
+      AI_PANEL_UPDATER_TOKEN: ${AI_PANEL_UPDATER_TOKEN:-}
     volumes:
       - gateway_data:/data
     healthcheck:
@@ -406,12 +423,12 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
+    # time for in-flight streaming responses to finish when the container is replaced (SIGTERM → drain → exit)
+    stop_grace_period: 45s
     networks:
       - edge
 EOF
-  if [ "$WATCHTOWER" = 1 ]; then
+  if [ "$UPDATER" = 1 ]; then
     printf '      - wtapi\n'
   fi
   cat <<'EOF'
@@ -445,29 +462,32 @@ EOF
     networks:
       - edge
 EOF
-  if [ "$WATCHTOWER" = 1 ]; then
+  if [ "$UPDATER" = 1 ]; then
     cat <<'EOF'
 
-  # Auto-upgrades. Only containers labelled com.centurylinklabs.watchtower.enable=true are touched.
-  # The HTTP API (used by the console "Upgrade now" button) lives on the internal-only `wtapi`
-  # network that is shared with the gateway and nothing else; it is never published to the host.
-  watchtower:
-    image: nickfedor/watchtower:latest
-    container_name: ai-panel-watchtower
+  # Upgrades with a health gate and automatic rollback (docs/UPGRADE.md). It recreates ONLY the gateway
+  # via `docker compose`, so it needs the docker socket and this directory at the same path as on the host.
+  # Its HTTP API (console "Upgrade now" button) lives on the internal-only `wtapi` network that is shared
+  # with the gateway and nothing else; it is never published to the host.
+  updater:
+    image: ${AI_PANEL_UPDATER_IMAGE:-ghcr.io/ai-dashboad/ai-panel-updater}:${AI_PANEL_UPDATER_TAG:-latest}
+    container_name: ai-panel-updater
     restart: unless-stopped
+    stop_grace_period: 190s
     environment:
-      WATCHTOWER_LABEL_ENABLE: "true"
-      WATCHTOWER_CLEANUP: "true"
-      WATCHTOWER_ROLLING_RESTART: "true"
-      WATCHTOWER_POLL_INTERVAL: ${AI_PANEL_UPDATE_INTERVAL:-21600}
-      WATCHTOWER_HTTP_API_UPDATE: "true"
-      WATCHTOWER_HTTP_API_PERIODIC_POLLS: "true"
-      WATCHTOWER_HTTP_API_TOKEN: ${WATCHTOWER_HTTP_API_TOKEN:?WATCHTOWER_HTTP_API_TOKEN missing from .env}
+      AI_PANEL_UPDATER_TOKEN: ${AI_PANEL_UPDATER_TOKEN:?AI_PANEL_UPDATER_TOKEN missing from .env}
+      AI_PANEL_UPDATER_PROJECT_DIR: ${AI_PANEL_INSTALL_DIR:?AI_PANEL_INSTALL_DIR missing from .env}
+      AI_PANEL_UPDATE_INTERVAL: ${AI_PANEL_UPDATE_INTERVAL:-21600}
+      AI_PANEL_UPDATE_POLICY: ${AI_PANEL_UPDATE_POLICY:-auto}
+      AI_PANEL_UPDATE_BACKUP: ${AI_PANEL_UPDATE_BACKUP:-1}
+      AI_PANEL_UPDATE_HEALTH_TIMEOUT: ${AI_PANEL_UPDATE_HEALTH_TIMEOUT:-120}
+      AI_PANEL_UPDATE_STABLE_SECONDS: ${AI_PANEL_UPDATE_STABLE_SECONDS:-15}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ${AI_PANEL_INSTALL_DIR}:${AI_PANEL_INSTALL_DIR}
+      - updater_data:/state
     networks:
       - wtapi
-      - egress
 EOF
   fi
   cat <<'EOF'
@@ -476,15 +496,19 @@ volumes:
   gateway_data:
   caddy_data:
   caddy_config:
+EOF
+  if [ "$UPDATER" = 1 ]; then
+    printf '  updater_data:\n'
+  fi
+  cat <<'EOF'
 
 networks:
   edge: {}
 EOF
-  if [ "$WATCHTOWER" = 1 ]; then
+  if [ "$UPDATER" = 1 ]; then
     cat <<'EOF'
   wtapi:
     internal: true
-  egress: {}
 EOF
   fi
 }
@@ -535,6 +559,10 @@ cmd_status() {
   cmd_version
 }
 cmd_logs() { dc logs -f --tail 200 "$@"; }
+cmd_update_status() {
+  docker exec ai-panel-updater /usr/local/bin/ai-panel-updater status 2>/dev/null \
+    || { echo "the updater is not running (install without --no-updater, or: ai-panel logs updater)" >&2; exit 1; }
+}
 cmd_version() {
   docker exec "$GATEWAY" /app/gateway version 2>/dev/null || echo "gateway not running"
 }
@@ -589,8 +617,14 @@ cmd_upgrade() {
     echo "pinning image tag to AI_PANEL_VERSION=$AI_PANEL_VERSION"
     env_set AI_PANEL_VERSION "$AI_PANEL_VERSION"
   fi
+  local -a services=(gateway caddy)
+  if dc config --services 2>/dev/null | grep -qx updater; then services+=(updater); fi
+  if grep -q '^  watchtower:' "$INSTALL_DIR/docker-compose.yml" 2>/dev/null; then
+    echo "note: this install still uses Watchtower. Re-run the installer to switch to the AI Panel updater" >&2
+    echo "      (health-gated upgrades with automatic rollback): curl -fsSL $INSTALL_URL | bash" >&2
+  fi
   echo "pulling images..."
-  dc pull gateway caddy
+  dc pull "${services[@]}"
   if [ "$backup" = 1 ]; then do_backup --keep-stopped; fi
   dc up -d --remove-orphans
   docker image prune -f >/dev/null 2>&1 || true
@@ -632,9 +666,11 @@ cmd_help() {
 ai-panel — manage your AI Panel install ($INSTALL_DIR)
 
   status              containers, health, version
-  logs [service]      follow logs (gateway|caddy|watchtower)
+  logs [service]      follow logs (gateway|caddy|updater)
   version             running gateway version
-  upgrade [--no-backup]  pull newest image for the configured tag, back up data, restart
+  update-status       last console / automatic upgrade result of the updater (state, rollback reason, log)
+  upgrade [--no-backup]  pull newest images for the configured tag, back up data, restart (no health gate:
+                      the console button / automatic upgrades use the updater, which rolls a bad version back)
                       pin / roll back:  AI_PANEL_VERSION=v0.2.0 ai-panel upgrade
   backup [--hot]      tar the data volume into $INSTALL_DIR/backups (brief gateway stop unless --hot)
   restore <file> [--yes]  replace data with a backup
@@ -654,6 +690,7 @@ case "$sub" in
   status) cmd_status ;;
   logs) cmd_logs "$@" ;;
   version) cmd_version ;;
+  update-status) cmd_update_status ;;
   upgrade) cmd_upgrade "$@" ;;
   backup) cmd_backup "$@" ;;
   restore) cmd_restore "$@" ;;
@@ -675,7 +712,7 @@ write_file() {
   if [ "$DRY_RUN" = 1 ]; then
     printf '  [dry-run] would write %s (mode %s, %s bytes)\n' "$dest" "$mode" "$(wc -c <"$tmp" | tr -d ' ')"
     case "$dest" in
-      *.env) sed -E 's/^((JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|WATCHTOWER_HTTP_API_TOKEN)=).*/\1********/' "$tmp" | sed 's/^/      | /' ;;
+      *.env) sed -E 's/^((JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_UPDATER_TOKEN|WATCHTOWER_HTTP_API_TOKEN)=).*/\1********/' "$tmp" | sed 's/^/      | /' ;;
       *) sed 's/^/      | /' "$tmp" ;;
     esac
   else
@@ -737,7 +774,7 @@ do_install() {
   info "Install dir: $INSTALL_DIR"
   info "Image: $IMAGE:$AI_PANEL_VERSION_TAG (channel: $CHANNEL)"
   if [ -n "$DOMAIN" ]; then info "Endpoint: https://$DOMAIN (automatic HTTPS)"; else info "Endpoint: http://<server-ip>:$HTTP_PORT (no TLS — use --domain for HTTPS)"; fi
-  if [ "$WATCHTOWER" = 1 ]; then info "Auto-upgrade: Watchtower enabled"; else info "Auto-upgrade: disabled (upgrade manually with: ai-panel upgrade)"; fi
+  if [ "$UPDATER" = 1 ]; then info "Auto-upgrade: AI Panel updater enabled ($UPDATER_IMAGE)"; else info "Auto-upgrade: disabled (upgrade manually with: ai-panel upgrade)"; fi
 
   if [ "$DRY_RUN" = 0 ]; then
     for p in $([ -n "$DOMAIN" ] && echo "80 443" || echo "$HTTP_PORT"); do
@@ -757,14 +794,20 @@ do_install() {
   if [ "$DRY_RUN" = 1 ]; then
     printf '  [dry-run] docker compose --project-directory %s pull\n' "$INSTALL_DIR"
   elif ! dc pull; then
-    die "image pull failed. If $IMAGE:$AI_PANEL_VERSION_TAG is not public yet, the owner must publish a release and set the GHCR package to public (see docs/DEPLOY.md)."
+    die "image pull failed. If $IMAGE:$AI_PANEL_VERSION_TAG (or the updater image $UPDATER_IMAGE) is not public yet, the owner must publish a release and set the GHCR packages to public (see docs/DEPLOY.md)."
   fi
 
   info "Starting services"
   if [ "$DRY_RUN" = 1 ]; then
     printf '  [dry-run] docker compose --project-directory %s up -d --remove-orphans\n' "$INSTALL_DIR"
   else
+    if [ "$MIGRATING_WATCHTOWER" = 1 ]; then
+      info "Migrating from Watchtower to the AI Panel updater (the old watchtower container is removed; data and secrets are kept)"
+    fi
     dc up -d --remove-orphans
+    # Only Watchtower used this network. Best-effort and unconditional: a first, failed migration attempt
+    # rewrites .env, so a re-run no longer knows it is a migration.
+    as_root docker network rm ai-panel_egress >/dev/null 2>&1 || true
   fi
   wait_for_gateway
   install_cli
@@ -802,8 +845,9 @@ do_install() {
   else
     printf '  2. Make sure DNS for %s resolves here and ports 80/443 are open; first HTTPS cert can take ~1 min.\n' "$DOMAIN"
   fi
-  if [ "$WATCHTOWER" = 1 ]; then
+  if [ "$UPDATER" = 1 ]; then
     printf '  3. Updates: checked every %ss automatically, or click "Upgrade now" in the console update notice.\n' "$UPDATE_INTERVAL"
+    printf '     A new version that fails its health check is rolled back automatically (ai-panel update-status).\n'
   else
     printf '  3. Updates: run  ai-panel upgrade  when a new version is announced.\n'
   fi
