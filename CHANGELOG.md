@@ -3,8 +3,8 @@
 All notable changes to AI Panel are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: [SemVer](https://semver.org/).
 
-Releases are cut with `make release VERSION=x.y.z` (see [docs/UPGRADE.md](docs/UPGRADE.md)); the
-`## [x.y.z]` section below becomes the GitHub Release body.
+Releases are automatic: a commit to `main` that changes `VERSION` is tagged and published
+(see [docs/RELEASING.md](docs/RELEASING.md)); the `## [x.y.z]` section below becomes the GitHub Release body.
 
 ## [Unreleased]
 

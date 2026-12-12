@@ -8,6 +8,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # started by auto-release.yml with --ref vX.Y.Z (tags pushed with GITHUB_TOKEN do not trigger push events)
+  workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}

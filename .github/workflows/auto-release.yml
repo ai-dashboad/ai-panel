@@ -1,0 +1,65 @@
+name: Auto Release
+
+# Releasing = merging a commit to main that changes VERSION (see docs/RELEASING.md).
+# This workflow tags that commit as vX.Y.Z and starts release.yml (tests -> multi-arch images -> GitHub Release).
+# Tags pushed with GITHUB_TOKEN do not trigger other workflows, so release.yml is started explicitly.
+# Pushing a vX.Y.Z tag by hand still works: the tag then already exists and this workflow does nothing.
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tag:
+    name: Tag and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decide
+        id: v
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < VERSION)"
+          tag="v$version"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::VERSION '$version' is not semver"; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "Tag $tag already exists - nothing to release."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! grep -Eq "^## \[$version\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [$version]' section - run scripts/bump-version.sh"; exit 1
+          fi
+          latest="$(git tag -l 'v[0-9]*' | grep -Ev -- '-' | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1 || true)"
+          if [ -n "$latest" ] && ! printf '%s' "$version" | grep -q -- '-'; then
+            top="$(printf '%s\n%s\n' "$latest" "$version" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
+            if [ "$top" != "$version" ]; then
+              echo "::error::$version is not newer than the latest release $latest"; exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Tag
+        if: steps.v.outputs.skip != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.v.outputs.tag }}" -m "AI Panel ${{ steps.v.outputs.tag }}"
+          git push origin "${{ steps.v.outputs.tag }}"
+      - name: Start Release workflow
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --ref "${{ steps.v.outputs.tag }}"
