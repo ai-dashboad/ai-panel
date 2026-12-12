@@ -154,6 +154,8 @@ detect_platform() {
 setup_privileges() {
   if [ "$OS_KIND" = macos ]; then SUDO=""; return 0; fi
   if [ "$(id -u)" -eq 0 ]; then SUDO=""; return 0; fi
+  # Used by deploy/test-install.sh so a fake `docker` on PATH is not bypassed by sudo's secure_path.
+  if [ "${AI_PANEL_INSTALL_NO_SUDO:-0}" = 1 ]; then SUDO=""; return 0; fi
   if have sudo; then
     SUDO="sudo"
     if [ "$DRY_RUN" = 0 ]; then

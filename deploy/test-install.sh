@@ -176,7 +176,7 @@ exit 0
 SHIM
 chmod +x "$FAKE/docker"
 RUNDIR="$TMP/real"; export FAKE_DOCKER_LOG="$TMP/docker.log"; : >"$FAKE_DOCKER_LOG"
-run_installer() { PATH="$FAKE:$PATH" AI_PANEL_CLI_PATH="$TMP/bin-ai-panel" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dir "$RUNDIR" "$@"; }
+run_installer() { PATH="$FAKE:$PATH" AI_PANEL_INSTALL_NO_SUDO=1 AI_PANEL_CLI_PATH="$TMP/bin-ai-panel" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dir "$RUNDIR" "$@"; }
 if run_installer --domain example.com --email me@x.com >"$TMP/run1.out" 2>&1; then ok "first install exits 0"; else bad "first install"; cat "$TMP/run1.out"; fi
 [ -f "$RUNDIR/.env" ] && [ -f "$RUNDIR/docker-compose.yml" ] && [ -f "$RUNDIR/Caddyfile" ] && ok "files written" || bad "files missing"
 [ "$(stat -f %Lp "$RUNDIR/.env" 2>/dev/null || stat -c %a "$RUNDIR/.env")" = 600 ] && ok ".env is mode 600" || bad ".env permissions"
