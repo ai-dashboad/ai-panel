@@ -168,14 +168,14 @@ func (PoolAccount) TableName() string { return "t_pool_account" }
 
 // QuotaLedger records pool top-ups and employee allocations.
 type QuotaLedger struct {
-	ID         int64     `gorm:"primaryKey"`
-	Kind       string    `gorm:"size:32;not null;index"` // pool_topup | allocate | revoke | adjust
-	UserID     int64     `gorm:"index"`                 // 0 for pool-only ops
-	AdminID    int64     `gorm:"index"`
-	Amount     float64   `gorm:"not null"`
-	BalanceAfter float64
-	Note       string    `gorm:"size:512"`
-	CreatedAt  time.Time `gorm:"index"`
+	ID           int64     `gorm:"primaryKey" json:"id"`
+	Kind         string    `gorm:"size:32;not null;index" json:"kind"` // pool_topup | allocate | revoke | adjust
+	UserID       int64     `gorm:"index" json:"userId"`                // 0 for pool-only ops
+	AdminID      int64     `gorm:"index" json:"adminId"`
+	Amount       float64   `gorm:"not null" json:"amount"`
+	BalanceAfter float64   `json:"balanceAfter"`
+	Note         string    `gorm:"size:512" json:"note"`
+	CreatedAt    time.Time `gorm:"index" json:"createdAt"`
 }
 
 func (QuotaLedger) TableName() string { return "t_quota_ledger" }
