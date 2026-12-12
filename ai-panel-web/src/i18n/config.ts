@@ -67,7 +67,6 @@ export function initI18n(initialLng?: AppLanguage) {
       lng,
       fallbackLng: DEFAULT_LANGUAGE,
       supportedLngs: [...SUPPORTED_LANGUAGES],
-      nonExplicitSupportedLngs: true,
       load: 'currentOnly',
       defaultNS: 'common',
       ns: [...PRELOAD_NAMESPACES],
