@@ -1,0 +1,30 @@
+---
+import EditLink from 'virtual:starlight/components/EditLink';
+import LastUpdated from 'virtual:starlight/components/LastUpdated';
+import Pagination from 'virtual:starlight/components/Pagination';
+const isZh = Astro.locals.starlightRoute.lang?.startsWith('zh');
+const gh = 'https://github.com/ai-dashboad/ai-panel';
+const links = isZh
+  ? [['交付状态', `${gh}/blob/main/docs/DELIVERY.md`], ['反馈问题', `${gh}/issues`], ['MIT 许可', `${gh}/blob/main/LICENSE`]]
+  : [['Delivery status', `${gh}/blob/main/docs/DELIVERY.md`], ['Report an issue', `${gh}/issues`], ['MIT license', `${gh}/blob/main/LICENSE`]];
+---
+
+<footer class="sl-flex">
+  <div class="meta sl-flex">
+    <EditLink />
+    <LastUpdated />
+  </div>
+  <Pagination />
+  <div class="docs-footer">
+    <span>© AI Panel</span>
+    {links.map(([label, href]) => <a href={href} rel="noopener">{label}</a>)}
+  </div>
+</footer>
+
+<style>
+  @layer starlight.core {
+    footer { flex-direction: column; gap: 1.5rem; }
+    .meta { gap: 0.75rem 3rem; justify-content: space-between; flex-wrap: wrap; margin-top: 3rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+    .meta > :global(p:only-child) { margin-inline-start: auto; }
+  }
+</style>

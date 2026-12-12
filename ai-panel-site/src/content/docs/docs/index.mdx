@@ -1,0 +1,39 @@
+---
+title: AI Panel documentation
+description: Deploy AI Panel, connect Claude Code / Cursor / Codex / OpenAI SDKs, configure providers, keys, billing rates and operate it safely.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+AI Panel is a **self-hosted AI API gateway and console**. Your tools talk to one OpenAI- / Anthropic-compatible base URL; you plug in your own upstream providers (BYOK) and hand out Panel-issued `sk-…` keys with quota and billing rates.
+
+:::note[Honest scope]
+AI Panel ships the **software**. It does not include model capacity: you bring upstream provider API keys and allocate quota to users. See the project's [delivery status](https://github.com/ai-dashboad/ai-panel/blob/main/docs/DELIVERY.md) for what is shipped and what is not.
+:::
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Quick start" href="/docs/quick-start/" description="From a blank VPS to your first successful API call." />
+  <LinkCard title="Deploy" href="/docs/deploy/" description="Installer, Docker Compose, Caddy / nginx, Coolify." />
+  <LinkCard title="Configuration" href="/docs/configuration/" description="Every environment variable the gateway reads." />
+  <LinkCard title="Security checklist" href="/docs/security/" description="What to change before real traffic arrives." />
+</CardGrid>
+
+## Connect your tools
+
+<CardGrid>
+  <LinkCard title="Claude Code" href="/docs/claude-code/" />
+  <LinkCard title="Cursor" href="/docs/cursor/" />
+  <LinkCard title="Codex CLI" href="/docs/codex/" />
+  <LinkCard title="OpenAI SDK" href="/docs/openai-sdk/" />
+  <LinkCard title="curl" href="/docs/curl/" />
+</CardGrid>
+
+## How the pieces fit
+
+1. **Providers** hold your real upstream keys (OpenAI, Anthropic, DeepSeek, OpenRouter, any compatible API).
+2. **Models & groups** define the catalog, prices and group multipliers.
+3. **Users & quota** allocate balance from the model pool and set a per-user billing rate.
+4. **API keys** are the `sk-…` credentials your team uses against `https://YOUR_HOST/v1`.
+5. **Usage** records each call and the amount charged: `employee_charge = model_cost × group_price_multiplier × user_billing_rate`.

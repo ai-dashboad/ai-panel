@@ -1,0 +1,46 @@
+name: Site Deploy (docs.ai.dtok.io)
+
+# Redeploys the static docs/marketing site (ai-panel-site/) on Coolify.
+# Coolify app: same repo, base directory /ai-panel-site, Dockerfile build, domain docs.ai.dtok.io.
+# Required repository secrets: COOLIFY_SITE_DEPLOY_URL, COOLIFY_API_TOKEN.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ai-panel-site/**'
+      - 'deploy/install.sh'
+      - '.github/workflows/site-deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: coolify-ai-panel-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger Coolify deploy (site)
+        env:
+          COOLIFY_SITE_DEPLOY_URL: ${{ secrets.COOLIFY_SITE_DEPLOY_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COOLIFY_SITE_DEPLOY_URL:-}" ] || [ -z "${COOLIFY_API_TOKEN:-}" ]; then
+            echo "Missing COOLIFY_SITE_DEPLOY_URL or COOLIFY_API_TOKEN secrets"
+            exit 1
+          fi
+          # Coolify v4 deploy endpoint requires POST + Bearer token
+          code=$(curl -sS -o /tmp/coolify-site-deploy.json -w "%{http_code}" \
+            -X POST "$COOLIFY_SITE_DEPLOY_URL" \
+            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
+            -H "Accept: application/json")
+          echo "Coolify HTTP $code"
+          cat /tmp/coolify-site-deploy.json || true
+          echo
+          case "$code" in
+            200|201|202) exit 0 ;;
+            *) exit 1 ;;
+          esac

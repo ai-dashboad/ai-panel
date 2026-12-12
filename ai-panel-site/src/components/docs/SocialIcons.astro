@@ -1,0 +1,15 @@
+---
+import config from 'virtual:starlight/user-config';
+const isZh = Astro.locals.starlightRoute.lang?.startsWith('zh');
+const base = isZh ? '/zh/' : '/';
+const L = isZh
+  ? { home: '首页', demo: '在线演示', gh: 'GitHub' }
+  : { home: 'Home', demo: 'Live demo', gh: 'GitHub' };
+const gh = config.social?.find((s: any) => s.icon === 'github')?.href ?? 'https://github.com/ai-dashboad/ai-panel';
+---
+
+<nav class="docs-nav" aria-label="Site">
+  <a href={base}>{L.home}</a>
+  <a href={gh} rel="noopener">{L.gh}</a>
+  <a class="demo" href="https://demo.ai.dtok.io" rel="noopener">{L.demo}</a>
+</nav>

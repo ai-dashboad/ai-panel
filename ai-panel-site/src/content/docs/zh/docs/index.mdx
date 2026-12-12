@@ -1,0 +1,39 @@
+---
+title: AI Panel 文档
+description: 部署 AI Panel，接入 Claude Code / Cursor / Codex / OpenAI SDK，配置上游渠道、密钥、计费倍率，并安全地运维。
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+AI Panel 是**自托管的 AI API 网关 + 控制台**。你的工具只连一个 OpenAI / Anthropic 兼容的 Base URL；上游服务商用你自己的密钥（BYOK）；员工拿 Panel 签发的 `sk-…` 密钥，带额度和计费倍率。
+
+:::note[如实说明范围]
+AI Panel 交付的是**软件**，不含模型额度：你需要自备上游服务商 API 密钥，并给用户划拨额度。已交付与未交付的内容，请以项目的[交付状态](https://github.com/ai-dashboad/ai-panel/blob/main/docs/DELIVERY.md)为准。
+:::
+
+## 从这里开始
+
+<CardGrid>
+  <LinkCard title="快速上手" href="/zh/docs/quick-start/" description="从空白 VPS 到第一次成功的 API 调用。" />
+  <LinkCard title="部署" href="/zh/docs/deploy/" description="安装脚本、Docker Compose、Caddy / nginx、Coolify。" />
+  <LinkCard title="配置" href="/zh/docs/configuration/" description="网关读取的全部环境变量。" />
+  <LinkCard title="安全加固清单" href="/zh/docs/security/" description="真实流量进来之前该改什么。" />
+</CardGrid>
+
+## 接入你的工具
+
+<CardGrid>
+  <LinkCard title="Claude Code" href="/zh/docs/claude-code/" />
+  <LinkCard title="Cursor" href="/zh/docs/cursor/" />
+  <LinkCard title="Codex CLI" href="/zh/docs/codex/" />
+  <LinkCard title="OpenAI SDK" href="/zh/docs/openai-sdk/" />
+  <LinkCard title="curl" href="/zh/docs/curl/" />
+</CardGrid>
+
+## 各部分如何配合
+
+1. **Providers** 存放你真实的上游密钥（OpenAI、Anthropic、DeepSeek、OpenRouter 或任意兼容 API）。
+2. **模型与分组** 定义模型目录、价格与分组倍率。
+3. **用户与额度** 从模型池划拨余额，并设置每个用户的计费倍率。
+4. **API 密钥** 是团队访问 `https://YOUR_HOST/v1` 用的 `sk-…` 凭据。
+5. **用量** 记录每次调用与扣费金额：`员工扣费 = 模型成本 × 分组倍率 × 用户计费倍率`。

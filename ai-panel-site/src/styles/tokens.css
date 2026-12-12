@@ -1,0 +1,51 @@
+/* Shared design tokens (landing + docs). Brand: blurple #5865f2 on a Discord-like dark UI. */
+:root {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --brand-300: #aab1ff;
+  --brand-400: #8b93ff;
+  --brand-500: #5865f2;
+  --brand-600: #4752c4;
+  --brand-700: #3c45a5;
+  --ok: #23a55a;
+  --warn: #f0b132;
+
+  /* dark (default) */
+  --bg: #17181b;
+  --bg-elev: #1e1f22;
+  --bg-card: #232428;
+  --bg-card-2: #2b2d31;
+  --line: #34363c;
+  --line-soft: #2a2c31;
+  --text: #f2f3f5;
+  --text-2: #b5bac1;
+  --text-3: #949ba4;
+  --accent: var(--brand-500);
+  --accent-text: var(--brand-300);
+  --accent-soft: rgba(88, 101, 242, 0.14);
+  --glow: rgba(88, 101, 242, 0.35);
+  --code-bg: #111214;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 50px -20px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #ffffff;
+  --bg-elev: #f6f7f9;
+  --bg-card: #ffffff;
+  --bg-card-2: #f2f3f5;
+  --line: #dfe1e6;
+  --line-soft: #eceef2;
+  --text: #14161a;
+  --text-2: #3b3f48;
+  --text-3: #5b6068;
+  --accent: var(--brand-500);
+  --accent-text: var(--brand-600);
+  --accent-soft: rgba(88, 101, 242, 0.1);
+  --glow: rgba(88, 101, 242, 0.22);
+  --code-bg: #f6f7f9;
+  --shadow: 0 1px 2px rgba(20, 22, 26, 0.05), 0 18px 40px -22px rgba(30, 40, 90, 0.28);
+  color-scheme: light;
+}
