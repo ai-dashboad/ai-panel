@@ -325,23 +325,6 @@ func TestAlipayPagePayAndNotify(t *testing.T) {
 	}
 }
 
-func TestAlipayPrecreateQR(t *testing.T) {
-	merchPriv, _, _ := rsaKeyPair(t)
-	_, alipayPub, _ := rsaKeyPair(t)
-	var gotMethod string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = r.ParseForm()
-		gotMethod = r.Form.Get("method")
-		_, _ = w.Write([]byte(`{"alipay_trade_precreate_response":{"code":"10000","msg":"Success","qr_code":"https://qr.alipay.com/abc"}}`))
-	}))
-	defer srv.Close()
-	p := newAlipay(Config{"appId": "1", "privateKey": merchPriv, "alipayPublicKey": alipayPub, "gateway": srv.URL, "mode": "qr"}, &Deps{})
-	res, err := p.CreatePayment(context.Background(), testOrder(), CreateEnv{NotifyURL: "n", Subject: "s"})
-	if err != nil || res.QRCode != "https://qr.alipay.com/abc" || gotMethod != "alipay.trade.precreate" {
-		t.Fatalf("%+v %v %s", res, err, gotMethod)
-	}
-}
-
 func TestParseRSAKeyFormats(t *testing.T) {
 	k, _ := rsa.GenerateKey(rand.Reader, 2048)
 	pkcs1 := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(k)})
@@ -363,52 +346,6 @@ func wechatEncrypt(t *testing.T, key, nonce, aad string, plain []byte) string {
 	block, _ := aes.NewCipher([]byte(key))
 	gcm, _ := cipher.NewGCM(block)
 	return base64.StdEncoding.EncodeToString(gcm.Seal(nil, []byte(nonce), plain, []byte(aad)))
-}
-
-func TestWechatNotifyDecryptAndVerify(t *testing.T) {
-	priv, _, _ := rsaKeyPair(t)
-	key := "0123456789abcdef0123456789abcdef"
-	cfg := Config{"mchId": "1900000", "appId": "wx1", "serialNo": "SERIAL", "privateKey": priv, "apiV3Key": key}
-	p := newWechat(cfg, &Deps{})
-	plain, _ := json.Marshal(map[string]interface{}{
-		"mchid": "1900000", "appid": "wx1", "out_trade_no": "ORD9", "transaction_id": "4200X",
-		"trade_state": "SUCCESS", "amount": map[string]interface{}{"total": 7200, "currency": "CNY"},
-	})
-	nonce := "abcdef123456"
-	mk := func(ct, k string) *http.Request {
-		_ = k
-		b, _ := json.Marshal(map[string]interface{}{
-			"id": "n1", "event_type": "TRANSACTION.SUCCESS",
-			"resource": map[string]interface{}{"algorithm": "AEAD_AES_256_GCM", "ciphertext": ct, "associated_data": "transaction", "nonce": nonce},
-		})
-		return httptest.NewRequest("POST", "/n", bytes.NewReader(b))
-	}
-	ct := wechatEncrypt(t, key, nonce, "transaction", plain)
-	res, err := p.VerifyNotify(mk(ct, key))
-	if err != nil || !res.Paid || res.OrderNo != "ORD9" || res.TradeNo != "4200X" || res.Amount != 72 {
-		t.Fatalf("%+v %v", res, err)
-	}
-	// ciphertext tampering -> GCM auth failure
-	raw, _ := base64.StdEncoding.DecodeString(ct)
-	raw[0] ^= 0xff
-	if _, err := p.VerifyNotify(mk(base64.StdEncoding.EncodeToString(raw), key)); err == nil {
-		t.Fatal("tampered ciphertext accepted")
-	}
-	// encrypted with a different key (forgery)
-	forged := wechatEncrypt(t, "ffffffffffffffffffffffffffffffff", nonce, "transaction", plain)
-	if _, err := p.VerifyNotify(mk(forged, key)); err == nil {
-		t.Fatal("forged notify accepted")
-	}
-	// mchid mismatch
-	other, _ := json.Marshal(map[string]interface{}{"mchid": "666", "out_trade_no": "O", "trade_state": "SUCCESS", "amount": map[string]interface{}{"total": 1}})
-	if _, err := p.VerifyNotify(mk(wechatEncrypt(t, key, nonce, "transaction", other), key)); err == nil {
-		t.Fatal("mchid mismatch accepted")
-	}
-	rec := httptest.NewRecorder()
-	p.AckSuccess(rec)
-	if !strings.Contains(rec.Body.String(), `"SUCCESS"`) {
-		t.Fatalf("ack %s", rec.Body.String())
-	}
 }
 
 func TestWechatRequestSigningAndNative(t *testing.T) {

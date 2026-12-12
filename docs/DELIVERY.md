@@ -60,8 +60,9 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 |---|---|---|
 | Stripe Checkout + webhook | ✅ HMAC signature/tolerance, event parsing, form encoding, idempotent credit, amount tamper | ❌ no live/test-mode account run |
 | Epay (MD5) | ✅ sign vectors, notify GET/POST, tamper, idempotent credit | ❌ |
-| Alipay RSA2 (page / precreate) | ✅ own-key sign/verify, notify forgery/tamper, precreate parsing (mock server) | ❌ no sandbox run |
-| WeChat Pay v3 Native | ✅ request signature, AES-256-GCM notify decrypt/forgery | ❌; platform-cert signature header **not** verified |
+| Alipay RSA2 (page / precreate) | ✅ own-key sign/verify, notify forgery/tamper/app_id/amount, precreate response signature (forged/unsigned/tampered rejected; mock server) | ❌ no sandbox run |
+| WeChat Pay v3 Native | ✅ request signature, notify platform-cert signature + 5-min timestamp + fail-closed, cert download/decrypt/cache/rotation (locally generated keys + httptest), AES-256-GCM decrypt/forgery | ❌ never run against real WeChat (real cert chain/serial format unverified) |
+| Payment secrets at rest | ✅ AES-256-GCM (`enc:v1:`), key from `AI_PANEL_SECRET_KEY`/`JWT_SECRET`, startup migration idempotent, admin API masked | ⚠️ plaintext (+WARN) if no key is set; no key rotation tool |
 | USDT TRC20 (TronGrid poll / Epusdt) | ✅ unique-amount allocation, transfer matching, poller settle, Epusdt MD5 | ❌ no real chain/gateway run |
 | Core (idempotent settle, SKU server-side price, masked secrets, admin mark-paid) | ✅ incl. concurrent settle | — |
 

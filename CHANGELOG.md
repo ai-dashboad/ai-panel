@@ -11,6 +11,20 @@ Releases are cut with `make release VERSION=x.y.z` (see [docs/UPGRADE.md](docs/U
 ### Added
 - _Nothing yet._
 
+## [0.2.1] - 2026-12-12
+
+Payment security hardening.
+
+### Security
+- **WeChat Pay v3 notify**: callbacks are now verified against the WeChat platform certificate
+  (RSA-SHA256 over `timestamp\nnonce\nbody\n`, 5-minute timestamp window, certificates fetched via signed
+  `GET /v3/certificates` and decrypted with the APIv3 key). Verification fails closed; `mchid` must match.
+- **Alipay**: the `alipay.trade.precreate` synchronous response signature is verified before the QR code is trusted;
+  async notifies now require a strict `app_id` match, a non-empty `out_trade_no` and a parseable `total_amount`.
+- **Secrets at rest**: payment credentials are encrypted with AES-256-GCM (`enc:v1:`), key derived from
+  `AI_PANEL_SECRET_KEY` (falls back to `JWT_SECRET`); existing plaintext rows are migrated on startup.
+  Set `AI_PANEL_SECRET_KEY` explicitly so rotating `JWT_SECRET` does not invalidate stored credentials.
+
 ## [0.2.0] - 2026-12-12
 
 First release of the Go/Kratos rewrite with a turnkey self-hosting story.

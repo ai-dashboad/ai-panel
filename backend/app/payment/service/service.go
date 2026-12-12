@@ -61,6 +61,9 @@ func (s *PaymentService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/admin/payment/orders", s.adminListOrders)
 	mux.HandleFunc("POST /api/v1/admin/payment/orders/{orderNo}/mark-paid", s.adminMarkPaid)
 
+	// Encrypt any legacy plaintext secrets at rest (idempotent) and warn when no key is configured.
+	InitSecrets(s.DB)
+
 	if !s.DisableBackground {
 		s.once.Do(func() { go s.backgroundLoop(context.Background()) })
 	}

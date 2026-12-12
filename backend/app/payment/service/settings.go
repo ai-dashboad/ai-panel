@@ -148,7 +148,18 @@ func loadProvider(db *gorm.DB, code string) ProviderSettings {
 	if ps.Fields == nil {
 		ps.Fields = map[string]string{}
 	}
+	// Secret values are encrypted at rest (see secrets.go); callers always see plaintext.
+	ps.Fields = decryptProviderFields(code, ps.Fields)
 	return ps
+}
+
+// saveProvider persists a provider config, encrypting its secret fields when a key is configured.
+func saveProvider(db *gorm.DB, code string, ps ProviderSettings) error {
+	enc, err := encryptProviderFields(code, ps.Fields)
+	if err != nil {
+		return err
+	}
+	return saveSetting(db, code, ProviderSettings{Enabled: ps.Enabled, Fields: enc})
 }
 
 // ---- admin view / update ----
@@ -223,6 +234,8 @@ func applySettingsUpdate(db *gorm.DB, up settingsUpdate) error {
 			v = strings.TrimSpace(v)
 			if f.Secret && v == MaskedSecret {
 				v = old.Fields[f.Key]
+			} else if f.Secret && isEncryptedSecret(v) {
+				return errors.New("invalid value for " + f.Key)
 			}
 			if len(v) > 8192 {
 				return errors.New("field too long: " + f.Key)
@@ -240,7 +253,7 @@ func applySettingsUpdate(db *gorm.DB, up settingsUpdate) error {
 			}
 			next.Fields[f.Key] = v
 		}
-		if err := saveSetting(db, code, next); err != nil {
+		if err := saveProvider(db, code, next); err != nil {
 			return err
 		}
 	}

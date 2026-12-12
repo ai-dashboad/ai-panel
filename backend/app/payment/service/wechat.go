@@ -25,9 +25,11 @@ import (
 const wechatAPIBase = "https://api.mch.weixin.qq.com"
 
 // WeChat Pay v3 Native (code_url).
-// Request signing: RSA-SHA256 with the merchant key. Notify authenticity: the resource is
-// AES-256-GCM encrypted with the APIv3 key, so a successful authenticated decryption proves the
-// sender knows the key. (Platform-certificate signature verification is not implemented.)
+// Request signing: RSA-SHA256 with the merchant key. Notify authenticity: the Wechatpay-Signature
+// header is verified (RSA-SHA256 over "timestamp\nnonce\nbody\n") against the platform certificate
+// named by Wechatpay-Serial (downloaded from GET /v3/certificates, cached, see wechat_cert.go), the
+// timestamp must be within 5 minutes, and only then is the resource decrypted with the APIv3 key
+// (AES-256-GCM). Any failure rejects the notify (fail closed).
 type wechatProvider struct {
 	mchID    string
 	appID    string
@@ -37,6 +39,10 @@ type wechatProvider struct {
 	priv     *rsa.PrivateKey
 	privErr  error
 	deps     *Deps
+	// fetchCerts overrides the platform-certificate source (tests); nil = GET /v3/certificates.
+	fetchCerts wechatCertFetcher
+	// certCache overrides the shared certificate cache (tests); nil = process-wide cache.
+	certCache *wechatCertCache
 }
 
 func wechatSpec() Spec {
@@ -162,6 +168,9 @@ func (p *wechatProvider) VerifyNotify(r *http.Request) (*NotifyResult, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := p.verifyNotifySignature(r.Context(), r.Header, body); err != nil {
+		return nil, err
+	}
 	var env struct {
 		EventType string `json:"event_type"`
 		Resource  struct {
@@ -195,7 +204,7 @@ func (p *wechatProvider) VerifyNotify(r *http.Request) (*NotifyResult, error) {
 	if err := json.Unmarshal(plain, &tx); err != nil {
 		return nil, errors.New("wechat: bad resource json")
 	}
-	if tx.MchID != "" && tx.MchID != p.mchID {
+	if tx.MchID != p.mchID {
 		return nil, errors.New("wechat: mchid mismatch")
 	}
 	return &NotifyResult{
