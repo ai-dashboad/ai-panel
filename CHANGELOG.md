@@ -11,6 +11,13 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.3] - 2026-12-13
+
+### Changed
+- Sign-in, registration and password-reset pages now have an illustrated background (floating crystal islands, a
+  gateway portal, clouds, stars and a village skyline) in both dark and light themes. Animations respect the
+  reduced-motion setting. No API or configuration changes.
+
 ## [0.6.2] - 2026-12-13
 
 ### Changed
