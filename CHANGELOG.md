@@ -11,6 +11,28 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.0] - 2026-12-13
+
+### Added
+- **New sign-in experience** (Discord-style, dark and light): the login page is driven by `GET /api/v1/auth/config` and
+  shows only what the server has enabled. Password sign-in with brute-force lock-out (429 countdown) and optional
+  Cloudflare Turnstile; two-factor sign-in with TOTP and recovery codes; forgot / reset password by e-mail; passkeys
+  (WebAuthn, user verification required); QR sign-in (approve from a signed-in device at `/qr-login`); OAuth sign-in
+  and account linking (GitHub, Google, Discord). Available in English, Simplified Chinese and Japanese.
+- **Account security page** (Settings > Security): set up / disable TOTP, regenerate recovery codes, manage passkeys,
+  link or unlink OAuth accounts, and review recent sign-in events. Removing the last sign-in method is refused.
+- New optional environment variables for the above: `AI_PANEL_PUBLIC_URL` (required for password reset, passkeys and
+  OAuth), `AI_PANEL_SMTP_*`, `AI_PANEL_TURNSTILE_SITE_KEY` / `_SECRET`, `AI_PANEL_LOGIN_*`,
+  `AI_PANEL_TRUSTED_PROXY_HOPS`, `AI_PANEL_OAUTH_<GITHUB|GOOGLE|DISCORD>_CLIENT_ID` / `_CLIENT_SECRET`. Nothing is
+  required: with no configuration you get password sign-in, lock-out, optional TOTP and a login history. See
+  docs/AUTH.md and docs/AUTH_PROVIDERS.md.
+- **Schema migrations 2 and 3** (additive): login events, recovery tokens, TOTP, recovery codes, passkeys, QR sign-in
+  and OAuth identities. Back up the database before upgrading; **rolling back restores the program, not the data.**
+
+### Fixed
+- The console's "latest version" no longer stays on the previous release for up to 6 h after the gateway itself is
+  upgraded: a cached latest older than the running build is re-checked (at most every 10 min).
+
 ## [0.5.1] - 2026-12-12
 
 ### Changed
