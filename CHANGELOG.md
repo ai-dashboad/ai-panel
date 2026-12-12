@@ -11,6 +11,12 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.5.1] - 2026-12-12
+
+### Changed
+- Release pipeline verification build: first release cut by the automatic release workflow
+  (docs/RELEASING.md). No runtime behaviour change.
+
 ## [0.5.0] - 2026-12-12
 
 Shared-state foundation for multi-node deployments, PostgreSQL support, and an upgrade path with health gate and
