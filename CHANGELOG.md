@@ -11,6 +11,13 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.5] - 2026-12-13
+
+### Changed
+- The provider cards in the sign-in page background now show your real enabled providers and how many enabled models
+  each has (from the public model catalog), instead of fixed example names. The fake "online" status is gone; if the
+  catalog is empty or unavailable no cards are shown.
+
 ## [0.6.4] - 2026-12-13
 
 ### Fixed
