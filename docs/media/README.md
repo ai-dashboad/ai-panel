@@ -1,18 +1,13 @@
 # Promo media
 
-Generated from `ai-panel-promo/` (Remotion + HyperFrames TTS).
-
-Visual direction: **Swiss Pulse** (OpenMontage `hyperframes-creative`) — near-black, `#0066FF`, grid + registration marks, no teal/particle spam.
-Voice: Edge TTS `zh-CN-XiaoxiaoNeural` (switch with `EDGE_TTS_VOICE=zh-CN-XiaoyiNeural`).
+Generated from `ai-panel-promo/` (Remotion). Screenshots are the real console running on the built-in **demo seed**
+(`AI_PANEL_MODE=demo`), shot by `ai-panel-promo/scripts/shoot.mjs`; no real customer data is shown.
 
 | File | Use |
 |------|-----|
-| `ai-panel-demo.gif` | README animated preview (~6s) |
-| `ai-panel-promo.mp4` | Voiced explainer (~50s, 1080p, AAC) — `ResaleExplainer` |
-| `hero.png` / `features.png` / `og.png` | Stills |
+| `ai-panel-promo.mp4` / `ai-panel-promo-zh.mp4` | Voiced promo, 1080p, ~68 s / ~63 s (Edge TTS Jenny / Xiaoxiao) |
+| `ai-panel-demo.gif` / `ai-panel-demo-zh.gif` | README preview, cut from the promo |
+| `hero-*.png` `features-*.png` `og-*.png` | Stills (README, social preview 1200x630) |
+| `mark.svg` | Logo mark |
 
-```bash
-cd ai-panel-promo
-npm run voice
-npx remotion render ResaleExplainer ../docs/media/ai-panel-promo.mp4
-```
+Regenerate: see [`ai-panel-promo/PRODUCTION.md`](../../ai-panel-promo/PRODUCTION.md).

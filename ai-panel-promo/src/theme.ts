@@ -1,24 +1,26 @@
-/** Swiss Pulse — clinical SaaS / API aesthetic (OpenMontage hyperframes-creative). */
+/** AI Panel promo palette: near-black, indigo → violet → pink accent (matches the console and the README badges). */
 export const colors = {
-  bg: "#0A0A0A",
-  bgSoft: "#111111",
-  panel: "#141414",
-  panelBorder: "rgba(255,255,255,0.14)",
-  text: "#FFFFFF",
-  muted: "#A3A3A3",
-  accent: "#0066FF",
-  accentSoft: "rgba(0,102,255,0.14)",
-  warn: "#F5A524",
-  danger: "#FF4D4F",
-  ok: "#22C55E",
-  card: "#1A1A1A",
-  hairline: "rgba(255,255,255,0.22)",
+  bg: "#06060c",
+  panel: "rgba(255,255,255,0.045)",
+  panelBorder: "rgba(255,255,255,0.11)",
+  text: "#f8fafc",
+  muted: "#9aa4b8",
+  dim: "#5d6577",
+  indigo: "#6366f1",
+  violet: "#a855f7",
+  pink: "#ec4899",
+  cyan: "#22d3ee",
+  ok: "#34d399",
+  warn: "#fbbf24",
 };
 
+export const gradient = `linear-gradient(90deg, ${colors.indigo}, ${colors.violet} 55%, ${colors.pink})`;
+
 export const fonts = {
-  /** Display / headlines — condensed Swiss feel */
-  display:
-    '"Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif',
-  sans: '"Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif',
-  mono: '"IBM Plex Mono", "SF Mono", "JetBrains Mono", ui-monospace, monospace',
+  sans: '"Helvetica Neue", "SF Pro Display", Helvetica, Arial, "PingFang SC", "Noto Sans SC", sans-serif',
+  mono: '"SF Mono", "JetBrains Mono", "IBM Plex Mono", Menlo, ui-monospace, monospace',
 };
+
+export const FPS = 30;
+export const WIDTH = 1920;
+export const HEIGHT = 1080;

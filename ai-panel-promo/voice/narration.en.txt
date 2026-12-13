@@ -1,19 +1,17 @@
-Enterprises need many models, but nobody should chase vendor keys alone.
+Run your own AI token relay. Open source, and ready to resell.
 
-Keys scatter, bills fragment, and team cost is impossible to share.
+One endpoint, compatible with OpenAI and Anthropic. Claude Code, Cursor and your SDKs only change the base URL.
 
-So we built AI Panel: one endpoint, one employee key.
+Bring your own upstream keys. Pool several providers, and traffic fails over when one goes down.
 
-The console shows a real catalog — providers, groups, and sell prices.
+You set the sell price. Model cost, times a group multiplier, times a rate for each customer. Your margin is always visible.
 
-Billing is clear: cost times group multiplier, times user rate.
+Every customer gets their own key, with their own balance and limits. Revoke it any time.
 
-Bring your own upstream keys. Paste them in Providers.
+Sell top-up packs. Fulfil orders by hand, or switch on a payment channel when you are ready.
 
-Issue employee keys. Claude and Cursor configs download in one click.
+Each call is metered and billed once, streaming included. See who used what, and what it cost.
 
-Each request: auth, route, fallback, bill — closed loop.
+Install with one command on your own server. Offline bundles work inside an intranet, too.
 
-Usage shows who called what, and how much it cost.
-
-Self-host it. Bring your upstream. Open the console and start.
+AI Panel. Open source under the MIT license. Star it on GitHub, and start your token business.

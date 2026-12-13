@@ -1,7 +1,7 @@
 {
   "name": "ai-panel-promo",
   "version": "1.0.0",
-  "description": "AI Panel enterprise promo video (Remotion)",
+  "description": "AI Panel promo video, stills and console screenshots (Remotion)",
   "repository": {},
   "license": "UNLICENSED",
   "private": true,
@@ -23,13 +23,14 @@
   "scripts": {
     "dev": "remotion studio",
     "build": "remotion bundle",
-    "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "voice:zh": "LOCALE=zh TTS_PROVIDER=edge EDGE_TTS_VOICE=zh-CN-XiaoxiaoNeural node scripts/build-voice.mjs",
     "voice:en": "LOCALE=en TTS_PROVIDER=edge EDGE_TTS_VOICE=en-US-JennyNeural node scripts/build-voice.mjs",
-    "voice:kokoro": "TTS_PROVIDER=kokoro HYPERFRAMES_PYTHON=${HYPERFRAMES_PYTHON:-./.venv-tts/bin/python} node scripts/build-voice.mjs",
-    "voice:transcribe": "npx hyperframes transcribe public/audio/narration.wav -o public/audio/transcript.json",
-    "voice:beats": "node scripts/build-beats.mjs",
-    "voice": "npm run voice:zh && npm run voice:en"
+    "voice": "npm run voice:zh && npm run voice:en",
+    "shoot": "node scripts/shoot.mjs",
+    "render": "npm run render:en && npm run render:zh && npm run stills",
+    "render:en": "remotion render PromoEn ../docs/media/ai-panel-promo.mp4",
+    "render:zh": "remotion render PromoZh ../docs/media/ai-panel-promo-zh.mp4",
+    "stills": "for l in En Zh; do lc=$(echo $l | tr A-Z a-z); remotion still Hero$l ../docs/media/hero-$lc.png; remotion still Og$l ../docs/media/og-$lc.png; remotion still Features$l ../docs/media/features-$lc.png; done"
   }
 }

@@ -150,5 +150,6 @@
     "alipay": "サンドボックス：サンドボックスの App ID／キーを使い、ゲートウェイを https://openapi-sandbox.dl.alipaydev.com/gateway.do に設定し、サンドボックス購入者アカウントで支払います。",
     "wechat": "WeChat Pay に公開サンドボックスはありません。本番の加盟店アカウントで最小額を実際に試してください。",
     "usdt": "メインネットで少額（例：¥1）を試すか、TronGrid URL を Shasta/Nile テストネットとテスト用 USDT コントラクトに向けてください。"
-  }
+  },
+  "maskedDemo": "公開デモでは決済設定は非表示です。ご自身のインスタンスでは設定と注文がここに表示されます。"
 }

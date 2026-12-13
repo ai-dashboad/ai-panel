@@ -150,5 +150,6 @@
     "alipay": "Sandbox: use the sandbox App ID/keys and set the gateway to https://openapi-sandbox.dl.alipaydev.com/gateway.do, then pay with the sandbox buyer account.",
     "wechat": "WeChat Pay has no public sandbox; test with the smallest real amount on a live merchant account.",
     "usdt": "Test with a small amount (e.g. ¥1) on mainnet, or point the TronGrid URL to the Shasta/Nile testnet together with a test USDT contract."
-  }
+  },
+  "maskedDemo": "Payment credentials are hidden on the public demo. Settings and orders appear here on your own instance."
 }

@@ -60,6 +60,7 @@ export default function PaymentSettingsPage() {
   const [providers, setProviders] = useState<PaymentProviderSettings[]>([])
   const [drafts, setDrafts] = useState<Record<string, ProviderDraft>>({})
   const [global, setGlobal] = useState<PaymentGlobalSettings | null>(null)
+  const [masked, setMasked] = useState(false)
 
   const [orders, setOrders] = useState<AdminPaymentOrder[]>([])
   const [total, setTotal] = useState(0)
@@ -73,11 +74,14 @@ export default function PaymentSettingsPage() {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
 
   const applySettings = useCallback(
-    (data: { global: PaymentGlobalSettings; providers: PaymentProviderSettings[] }) => {
-      setGlobal(data.global)
-      setProviders(data.providers)
+    (data: { global?: PaymentGlobalSettings; providers?: PaymentProviderSettings[]; masked?: boolean }) => {
+      // The public demo answers { masked: true } instead of the settings (no secrets, no providers).
+      setMasked(!!data.masked || !data.providers)
+      setGlobal(data.global ?? null)
+      const list = data.providers ?? []
+      setProviders(list)
       const d: Record<string, ProviderDraft> = {}
-      for (const p of data.providers) {
+      for (const p of list) {
         const fields: Record<string, string> = {}
         for (const f of p.fields) fields[f.key] = f.value
         d[p.code] = { enabled: p.enabled, fields }
@@ -248,6 +252,9 @@ export default function PaymentSettingsPage() {
       </div>
 
       <Alert type="info" showIcon message={t('payment.secretsNote')} style={{ marginBottom: 16 }} />
+      {masked && (
+        <Alert type="warning" showIcon message={t('payment.maskedDemo')} style={{ marginBottom: 16 }} data-testid="payment-masked" />
+      )}
 
       <Card loading={loading} title={t('payment.globalTitle')} className="paycfg-card">
         {global && (

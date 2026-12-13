@@ -1,37 +1,48 @@
-# AI Panel Explainer Production Pipeline
+# Production pipeline
 
-## Voice (required)
+Output: two 1080p promos (`PromoEn`, `PromoZh`), README stills and an animated GIF, all written to `../docs/media/`.
+
+## 1. Console screenshots (real UI, demo seed)
+
+The chapters show the real console. Start a demo instance, then shoot (needs the web build in `ai-panel-web/dist`):
+
+```bash
+(cd ../ai-panel-web && npm run build)
+cd ../backend && go build -o /tmp/gw ./cmd/gateway
+DATABASE_DRIVER=sqlite DATABASE_DSN="file:/tmp/demo-shot.db?cache=shared&_fk=1" AI_PANEL_MODE=demo \
+  HTTP_ADDR=:18080 WEB_ROOT=$PWD/../ai-panel-web/dist JWT_SECRET=anything-long-enough-for-a-demo /tmp/gw &
+cd ../ai-panel-promo && npm run shoot      # writes public/shots/{en,zh}/NN-name.jpg
+```
+
+The script maps the page to `ai.example.com`, so no local address shows in the Connect page. Copy the shots you want in
+the README to `../docs/screenshots/{en,zh}` (1600 px wide).
+
+## 2. Voice (Edge TTS, required)
 
 | Locale | Voice | Command |
 | --- | --- | --- |
-| Chinese | Edge `zh-CN-XiaoxiaoNeural` | `npm run voice:zh` |
-| English | Edge `en-US-JennyNeural` | `npm run voice:en` |
-| Both | | `npm run voice` |
-
-Do not ship Kokoro VO unless explicitly requested (`npm run voice:kokoro`).
-
-## Live console footage
-
-Record against **https://ai.dtok.io** after demo seed is live (`AI_PANEL_DEMO_SEED=1`):
+| Chinese | `zh-CN-XiaoxiaoNeural` | `npm run voice:zh` |
+| English | `en-US-JennyNeural` | `npm run voice:en` |
 
 ```bash
-cd ai-panel-web
-PLAYWRIGHT_BASE_URL=https://ai.dtok.io PROMO_RECORD=1 LOCALE=zh-cn \
-  npx playwright test e2e/promo-record.spec.ts --project=chromium
-PLAYWRIGHT_BASE_URL=https://ai.dtok.io PROMO_RECORD=1 LOCALE=en \
-  npx playwright test e2e/promo-record.spec.ts --project=chromium
+python3 -m venv .venv-tts && .venv-tts/bin/pip install edge-tts
+EDGE_TTS_PYTHON=$PWD/.venv-tts/bin/python npm run voice
 ```
 
-Writes `ai-panel-promo/public/footage/{zh,en}/*.webm`. Re-run `npm run voice` so beats pick up footage paths.
+`build-voice.mjs` synthesises one clip per paragraph of `voice/narration*.txt`, concatenates them into
+`public/audio/narration.<locale>.wav` and writes `src/data/beats.<locale>.json`; every scene lasts exactly as long as its
+sentence. Do not ship Kokoro voice. Edit wording in `voice/narration*.txt` and `src/copy.ts` together.
 
-## Render
+## 3. Render
 
 ```bash
-cd ai-panel-promo
-npx remotion render ResaleExplainerZh ../docs/media/ai-panel-promo-zh.mp4
-npx remotion render ResaleExplainer ../docs/media/ai-panel-promo.mp4
+npm run dev          # studio at http://localhost:3000
+npm run render       # both videos + stills
 ```
+
+GIF for the README: cut ~2 s from each chapter of the rendered mp4 with ffmpeg (`fps=10,scale=800`, palettegen /
+paletteuse) and concatenate.
 
 ## Gate
 
-Do not ship footage that shows `Request failed: 500` or empty Keys/Usage. Prefer graphic fallback (automatic when files missing).
+No error toasts or empty tables in a shot; no secrets or real hostnames; claims match `docs/DELIVERY.md`.

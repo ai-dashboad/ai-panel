@@ -1,114 +1,205 @@
 <p align="center">
-  <strong>AI Panel</strong>
+  <img src="docs/media/mark.svg" alt="AI Panel" width="72"/>
 </p>
 
-<h1 align="center">Self-hosted AI API gateway</h1>
+<h1 align="center">AI Panel</h1>
 
 <p align="center">
-  <strong>One OpenAI / Anthropic-compatible endpoint for your team.</strong><br/>
-  Issue your own <code>sk-…</code> keys · route many upstream providers · quota, billing rate &amp; delivery ops — in one console.
+  <strong>Open-source token relay &amp; resale platform.</strong><br/>
+  One OpenAI / Anthropic-compatible endpoint → your upstream keys → your sell price → a key, a balance and a bill for every customer.<br/>
+  Self-host it with one command, online or offline.
 </p>
 
 <p align="center">
-  <a href="https://ai.dtok.io/"><img src="https://img.shields.io/badge/live-ai.dtok.io-22c55e?style=flat-square" alt="Live" /></a>
+  <a href="https://ai.dtok.io/"><img src="https://img.shields.io/badge/live%20demo-ai.dtok.io-22c55e?style=flat-square" alt="Live demo" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-A78BFA?style=flat-square" alt="License: MIT" /></a>
   <a href="https://github.com/ai-dashboad/ai-panel/releases"><img src="https://img.shields.io/github/v/release/ai-dashboad/ai-panel?style=flat-square&color=EC4899" alt="Release" /></a>
+  <a href="https://github.com/ai-dashboad/ai-panel/stargazers"><img src="https://img.shields.io/github/stars/ai-dashboad/ai-panel?style=flat-square&color=6366F1" alt="GitHub stars" /></a>
   <img src="https://img.shields.io/badge/Go-Kratos-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/React-Ant%20Design-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React" />
-  <img src="https://img.shields.io/badge/API-OpenAI%20%2F%20Anthropic-7C3AED?style=flat-square" alt="API" />
+  <img src="https://img.shields.io/badge/Docker-one--command%20install-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
 </p>
 
 <p align="center">
-  <sub>Docker / Coolify one container · after boot open the app → login · paste <b>upstream</b> keys in Providers · allocate quota · issue employee keys</sub>
+  <img src="docs/media/hero-en.png" alt="AI Panel: open-source token relay and resale" width="880" />
 </p>
 
 <p align="center">⭐ If this is useful, a star helps others find it.</p>
 
 <p align="center"><b>English</b> · <a href="README_zh-CN.md">简体中文</a></p>
 
----
-
-## Live
+## Demo
 
 <p align="center">
-  <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel promo: unified gateway, BYOK providers, billing rate, Claude/Cursor config" width="880" /></a>
+  <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel demo: one endpoint, bring your own upstream keys, set the sell price, customer keys, top-up packs, metering, one-command install" width="880" /></a>
 </p>
-<p align="center">
-  <em>Live English console · Edge Jenny VO · BYOK · Panel Key · billing rate</em>
-</p>
+<p align="center"><em>One endpoint → upstream pool → sell price → customer keys → top-up packs → metering → one-command install (clips from the promo video).</em></p>
 
 <p align="center">
-  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch full promo (1080p · EN UI · Jenny · ~51s)</b></a> ·
+  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch the full promo (1080p, 1:08)</b></a> ·
+  <a href="docs/media/ai-panel-promo-zh.mp4">中文版 (1:03)</a> ·
   🌐 <a href="https://ai.dtok.io/"><b>Try the live demo</b></a> ·
-  🖼 <a href="docs/media/hero.png">Hero</a> ·
-  <a href="docs/media/features.png">Features</a> ·
-  <a href="docs/media/og.png">OG</a>
+  📖 <a href="https://ai.dtok.io/docs">Docs</a>
 </p>
+<p align="center"><sub>Self-host with Docker · bring your own upstream keys · sell price = cost × group × customer rate · MIT</sub></p>
 
-<p align="center">
-  <a href="https://ai.dtok.io/pricing"><b>Model pricing</b></a> ·
-  <a href="https://ai.dtok.io/docs"><b>Docs</b></a> ·
-  <a href="https://ai.dtok.io/login"><b>Console</b></a> ·
-  <a href="docs/DELIVERY.md">Delivery status</a>
-</p>
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/en/01-dashboard.jpg" alt="Dashboard"/><br/><sub>Dashboard: traffic, spend, model mix</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/03-providers.jpg" alt="Providers"/><br/><sub>Upstream providers, key pool, failover</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/05-users.jpg" alt="Users and quota"/><br/><sub>Customers: balance and per-customer rate</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/en/04-keys.jpg" alt="API keys"/><br/><sub>A Panel key per customer</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/09-skus.jpg" alt="Product SKUs"/><br/><sub>Top-up packs (SKUs)</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/10-orders.jpg" alt="Orders"/><br/><sub>Orders and fulfilment</sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  <sub>
-    Self-host with Docker · <b>bring your own upstream LLM keys</b> ·
-    employees only need a Panel <code>sk-…</code> ·
-    Claude Code / Cursor one-click config ·
-    MIT
-  </sub>
-</p>
+<p align="center"><sub>Screenshots show the built-in demo data (<code>AI_PANEL_MODE=demo</code>), not real customers.</sub></p>
 
 ---
 
 ## What it is
 
-AI Panel is a **self-hosted AI gateway and ops console**. Apps and IDEs talk to **one** base URL; you plug in OpenAI, Anthropic, DeepSeek, OpenRouter, and other upstreams behind the scenes. Staff get Panel-issued keys, group pricing, per-user billing rates, and usage history — without each person holding a vendor key.
+AI Panel is a **self-hosted token relay with everything you need to resell access**. Apps, IDEs and SDKs talk to one
+base URL; behind it you plug in the upstream providers you already pay for. You decide what each model costs your
+customers, hand every customer their own `sk-…` key and balance, sell top-up packs, and read the usage and the margin
+in one console.
 
-- **Bring your own upstream keys.** Real model traffic needs keys in **Providers**. The gateway does not invent free Claude/GPT capacity.
-- **One key for clients.** Claude Code, Cursor, Codex and OpenAI SDKs use your Panel `sk-…` plus the Panel base URL. Console can download Claude `settings.json`, an install script, or Cursor snippets.
-- **Charge what you show.**  
-  `employee_charge = model_cost × group_multiplier × user_billing_rate`  
-  Usage and catalog sell prices include the rate; the model pool tracks raw cost.
+- **One endpoint.** `POST /v1/chat/completions`, `/v1/messages`, `/v1/responses`, embeddings, images, `GET /v1/models`.
+  Streaming, tools and cross-protocol conversion (an OpenAI client can be served by an Anthropic upstream and back).
+- **Bring your own upstream keys.** OpenAI, Anthropic, Google, DeepSeek, OpenRouter and any OpenAI-compatible
+  vendor. Key pool, cooldown / circuit breaker, health checks, model mapping, failover before the first byte.
+  Upstream keys are encrypted at rest. The gateway does **not** ship free model capacity.
+- **Your sell price.**  
+  `charge = model_cost × group_multiplier × customer_billing_rate`  
+  Peak / off-peak and cache prices are supported; the model pool tracks the raw cost, the customer sees the marked-up price.
+- **A key, a balance, limits per customer.** Prepaid balance with a hold during in-flight calls, RPM / TPM /
+  concurrency limits, revoke any time, one-click Claude Code / Cursor / Codex config download.
+- **Sell top-up packs.** SKU catalogue, orders and a fulfilment console work out of the box (manual delivery);
+  online payment channels (Stripe, Epay, Alipay, WeChat Native, USDT-TRC20) are implemented behind a switch.
+- **Run it anywhere.** One-command VPS install with automatic HTTPS, Coolify, plain Docker, or an **offline / intranet
+  bundle** for servers with no internet. Health-gated upgrades with automatic rollback.
 
-Hosted demo: **[ai.dtok.io](https://ai.dtok.io/)** · Honest handoff: [`docs/DELIVERY.md`](docs/DELIVERY.md) · Coolify notes: [`deploy/coolify/README.md`](deploy/coolify/README.md)
+Hosted demo: **[ai.dtok.io](https://ai.dtok.io/)** · What is shipped and what is not, honestly: [`docs/DELIVERY.md`](docs/DELIVERY.md)
 
----
+## How the resale math works
 
-## What you get (shipped)
+| Step | Example |
+|:---|---:|
+| Model cost (raw, from the model pool) | `$0.0030` |
+| × group multiplier (e.g. a "premium" group) | `× 1.20` |
+| × customer billing rate (e.g. a reseller tier) | `× 1.50` |
+| **= price your customer is charged** | **`$0.0054`** (+80 %) |
+
+Both multipliers are plain settings in the console. Usage, catalogue prices and the public `/pricing` page show the
+customer price; the admin side keeps the raw cost. See [`docs/LIMITS_AND_BILLING.md`](docs/LIMITS_AND_BILLING.md).
+
+## From zero to selling tokens
+
+| # | Step | What happens |
+|:-:|:---|:---|
+| 1 | **Install** | One command on a VPS (or an offline bundle). The admin password is generated and shown once. |
+| 2 | **Upstream** | Paste your provider keys in **Providers**; pool several, set the failover chain. |
+| 3 | **Prices** | Pick models, group multipliers and peak / cache prices in **Models**. |
+| 4 | **Customers** | Create users, allocate balance from the **Model Pool**, set each customer's billing rate. |
+| 5 | **Keys** | Each customer creates (or you issue) a Panel key; they paste the base URL and key into their tool. |
+| 6 | **Top-up** | Publish SKUs; customers apply or pay, you fulfil in **Delivery → Orders** (or let a payment channel do it). |
+| 7 | **Operate** | Watch usage, spend and alerts; upgrade from the console. |
+
+## Platform modules
 
 | Module | What it does |
 |:---|:---|
-| Unified API | `POST /v1/chat/completions`, `/v1/messages`, embeddings, images / WAND, `GET /v1/models` |
-| API Keys | Create / revoke Panel keys; one-click Claude Code & Cursor config download |
-| Providers | Upstream channels, key pool, routing / failover |
-| Models & groups | Catalog, peak/off-peak & cache prices, group multipliers |
-| Users & Quota | Allocate pool balance; set per-user **billing rate** (e.g. 2×) |
-| Usage | Balance, spent totals, call history (amounts include rate) |
-| Top-up | CNY SKU apply → admin **Delivery** fulfillment (**no** payment gateway) |
-| Public site | `/pricing`, `/docs` for catalog and client setup |
+| Unified API | OpenAI chat / responses, Anthropic messages, embeddings, images; true SSE streaming; protocol conversion |
+| Providers & channels | Upstream channels, key pool, health, circuit breaker, model mapping, failover |
+| Models & groups | Catalogue, peak / off-peak and cache prices, group multipliers, public `/pricing` and `/docs` |
+| Users & quota | Allocate pool balance, per-customer billing rate, reset a customer's password |
+| API keys & Connect | Create / revoke keys, per-key limits, Claude Code / Cursor / Codex / Gemini CLI snippets |
+| Usage & billing | Exactly-once settlement (stream and non-stream), call history, low-balance alerts |
+| Top-up & delivery | SKUs, orders, manual fulfilment, optional online payment channels |
+| Sign-in security | Password lock-out, TOTP, passkeys, QR sign-in, OAuth (GitHub / Google / Discord), e-mail reset |
+| Customer communication | Live-chat widget, Telegram / e-mail / webhook notifications for top-ups and low balance |
+| Operations | Demo mode, one-command install, offline bundles, console upgrade with rollback, English / 简体中文 / 日本語 UI |
 
----
+<details>
+<summary><b>More screenshots</b></summary>
 
-## Requirements (read before you call it “live”)
+Models & groups
+![Models](docs/screenshots/en/02-models.jpg)
+
+Model pool
+![Model pool](docs/screenshots/en/06-pool.jpg)
+
+Usage
+![Usage](docs/screenshots/en/07-usage.jpg)
+
+Top-up
+![Top-up](docs/screenshots/en/08-recharge.jpg)
+
+Connect (Claude Code / Cursor / SDK snippets)
+![Connect](docs/screenshots/en/11-connect.jpg)
+
+Public pricing page
+![Pricing](docs/screenshots/en/12-pricing.jpg)
+
+</details>
+
+## Architecture
+
+```text
+  Claude Code · Cursor · Codex · OpenAI / Anthropic SDKs · curl
+                        │  Panel sk-… key
+                        ▼
+        ┌───────────────────────────────┐
+        │  AI Panel gateway  (Go/Kratos)│ ── React console (Ant Design)
+        │  auth · limits · pricing ·    │
+        │  routing · failover · billing │ ──▶ SQLite (default) / PostgreSQL
+        └──────────────┬────────────────┘
+                       │  your upstream keys
+        OpenAI · Anthropic · Google · DeepSeek · OpenRouter · …
+```
+
+| Path | Contents |
+|:---|:---|
+| `backend/` | Go / Kratos gateway (`cmd/gateway`, `cmd/apiserver`), dispatch, billing, channels, payments |
+| `ai-panel-web/` | React + Ant Design console and public pages |
+| `deploy/` | `install.sh`, compose files, Caddy, updater, offline bundle tooling |
+| `ai-panel-promo/` | Remotion project that renders the promo video and stills |
+| `docs/` | Delivery status, deploy, auth, payments, limits and billing, upgrade |
+
+## Requirements (read before you call it "live")
 
 | | Included in this repo / image? |
 |:---|:---|
 | Gateway + React console (single Docker image) | ✅ |
-| SQLite by default (MySQL optional) | ✅ |
-| Auth, keys, catalog, billing, delivery console | ✅ |
-| Upstream OpenAI / Anthropic / DeepSeek / … API keys | ❌ **you provide** in Providers |
-| Employee quota (balance) | ❌ **you allocate** from Model Pool |
-| Alipay / WeChat / Stripe | ❌ not shipped — top-up is manual Delivery |
-| Taobao auto-ship webhooks | ❌ roadmap only |
+| SQLite by default (PostgreSQL supported) | ✅ |
+| Auth, keys, catalogue, billing, top-up and delivery console | ✅ |
+| Upstream OpenAI / Anthropic / DeepSeek / … API keys | ❌ **you provide** them in Providers |
+| Customer balance | ❌ **you allocate** it from the Model Pool (or customers pay) |
+| Online payments (Stripe, Epay, Alipay, WeChat, USDT) | ⚠️ implemented and unit-tested, **not yet exercised against live accounts**; test with a small real payment first |
+| Taobao-style auto-ship webhooks | ❌ roadmap only |
 
-Compose / image boots the **software**. Paste upstream keys and allocate quota when you want real completions. Until then, chat returns “no upstream key” (demo chat is off unless `AI_PANEL_DEMO_CHAT=1`).
-
----
+The software boots without any upstream key; until you add one, chat calls answer "no upstream key" (demo chat is off
+unless `AI_PANEL_DEMO_CHAT=1`). Be sure the way you resell complies with your upstream providers' terms and local rules.
 
 ## Quick start
+
+### One command (Linux VPS)
+
+```bash
+# plain HTTP on :80, evaluate first
+curl -fsSL https://docs.ai.dtok.io/install.sh | sudo bash
+
+# production: automatic HTTPS
+curl -fsSL https://docs.ai.dtok.io/install.sh | sudo bash -s -- --domain panel.example.com --email you@example.com
+```
+
+Installs Docker if missing, generates secrets and a random admin password (shown once), starts the gateway behind Caddy
+and installs the `ai-panel` helper (`status`, `logs`, `upgrade`, `backup`, `restore`, `passwd`, …).
+**No internet on the server?** Use the offline bundle attached to every release:
+`sudo bash install.sh --offline` ([DEPLOY.md §5](docs/DEPLOY.md#5-offline--intranet-install)).
 
 ### Docker
 
@@ -116,11 +207,12 @@ Compose / image boots the **software**. Paste upstream keys and allocate quota w
 cp .env.example .env
 docker build -t ai-panel .
 docker run --rm -p 8080:8080 --env-file .env ai-panel
-# open http://localhost:8080 → login
+# open http://localhost:8080 → sign in
 # health: GET http://localhost:8080/healthz
 ```
 
-Coolify: point the app at this repo; see [`deploy/coolify/README.md`](deploy/coolify/README.md).
+Coolify: point the app at this repo, see [`deploy/coolify/README.md`](deploy/coolify/README.md). All paths:
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ### Local development
 
@@ -130,47 +222,27 @@ make run-backend                 # :8080
 cd ai-panel-web && npm run dev   # Vite proxies /api → :8080
 ```
 
-Seeded admin: `admin` / `password123` — **change immediately**.
+Seeded dev admin: `admin` / `password123` (**change it**; installs from `install.sh` get a random password).
 
-After boot:
+Then: **Providers** → add an upstream key · **Users & Quota** → allocate balance / set the rate · **API Keys** → create a
+key → copy the Claude Code / Cursor config · call `https://your-host/v1/chat/completions` with it.
 
-1. **Providers** → add at least one upstream API key  
-2. **Users & Quota** → allocate balance (and set billing rate if needed)  
-3. **API Keys** → create a key → download Claude / Cursor config  
-4. Call `https://your-host/v1/chat/completions` with that key  
+## Documentation
 
----
-
-## Layout
-
-```text
-ai-panel/
-├── backend/          # Go/Kratos gateway (cmd/gateway, cmd/apiserver)
-├── ai-panel-web/     # React + Ant Design console + public pages
-├── deploy/           # Coolify helpers
-├── docs/             # Delivery status, roadmap, migration
-└── Dockerfile        # UI + gateway one image
-```
-
-Java Spring / Eureka trees are removed — see [`docs/JAVA_REMOVED.md`](docs/JAVA_REMOVED.md).
-
-## Response envelope
-
-```json
-{ "code": 200, "message": "Success", "data": {}, "timestamp": 0, "requestId": "" }
-```
+[Deploy](docs/DEPLOY.md) · [Delivery status](docs/DELIVERY.md) · [Billing & limits](docs/LIMITS_AND_BILLING.md) ·
+[Channels](docs/CHANNELS.md) · [Payments](docs/PAYMENTS.md) · [Sign-in security](docs/AUTH.md) ·
+[Upgrade](docs/UPGRADE.md) · [Support & notifications](docs/SUPPORT.md) · [Changelog](CHANGELOG.md)
 
 ## Testing
 
 ```bash
 make -C backend test
-cd ai-panel-web && npm run build
-# optional: PLAYWRIGHT_BASE_URL=https://ai.dtok.io npm run test:e2e
+cd ai-panel-web && npm run test:e2e
 ```
 
 ## Tech stack
 
-Go · Kratos · GORM (SQLite / MySQL) · React · Vite · Ant Design · Docker / Coolify
+Go · Kratos · GORM (SQLite / PostgreSQL) · React · Vite · Ant Design · Caddy · Docker · Remotion (promo)
 
 ## License
 

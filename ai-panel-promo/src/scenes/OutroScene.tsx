@@ -1,95 +1,67 @@
 import React from "react";
-import { interpolate, useCurrentFrame } from "remotion";
-import { SceneShell } from "../components/SceneShell";
-import { FadeUp, ScaleIn } from "../components/motion";
-import { colors, fonts } from "../theme";
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Mark } from "../components/Brand";
+import { Caption } from "../components/Caption";
+import { COPY, type Locale } from "../copy";
+import { colors, fonts, gradient } from "../theme";
 
-export const OutroScene: React.FC = () => {
-  const frame = useCurrentFrame();
-  const rule = interpolate(frame, [10, 30], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
+const Pill: React.FC<{ text: string; delay: number }> = ({ text, delay }) => {
+  const f = useCurrentFrame();
+  const o = interpolate(f - delay, [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <SceneShell mark="10 / CTA">
+    <div
+      style={{
+        opacity: o,
+        transform: `translateY(${(1 - o) * 18}px)`,
+        fontFamily: fonts.mono,
+        fontSize: 30,
+        color: colors.text,
+        padding: "16px 34px",
+        borderRadius: 16,
+        background: "rgba(255,255,255,0.06)",
+        border: `1px solid ${colors.panelBorder}`,
+      }}
+    >
+      {text}
+    </div>
+  );
+};
+
+export const OutroScene: React.FC<{ locale: Locale }> = ({ locale }) => {
+  const c = COPY[locale].close;
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const s = spring({ frame: f, fps, config: { damping: 14, stiffness: 110 } });
+  const star = interpolate(f, [40, 56], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const glow = 0.5 + 0.5 * Math.sin(f / 9);
+  return (
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", fontFamily: fonts.sans, textAlign: "center" }}>
+      <div style={{ transform: `scale(${0.6 + 0.4 * s})`, opacity: Math.min(1, s * 1.4) }}>
+        <Mark size={150} />
+      </div>
+      <div style={{ marginTop: 30, fontSize: 112, fontWeight: 800, letterSpacing: -3, color: colors.text, opacity: Math.min(1, s * 1.4) }}>{c.title}</div>
+      <div style={{ marginTop: 6, fontSize: 44, fontWeight: 600, backgroundImage: gradient, WebkitBackgroundClip: "text", color: "transparent" }}>{c.sub}</div>
+      <div style={{ marginTop: 50, display: "flex", gap: 24 }}>
+        <Pill text="github.com/ai-dashboad/ai-panel" delay={24} />
+        <Pill text="ai.dtok.io" delay={32} />
+      </div>
       <div
         style={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          maxWidth: 1400,
+          marginTop: 38,
+          opacity: star,
+          transform: `scale(${0.9 + 0.1 * star})`,
+          padding: "16px 40px",
+          borderRadius: 999,
+          fontSize: 30,
+          fontWeight: 700,
+          color: "#fff",
+          backgroundImage: gradient,
+          boxShadow: `0 0 ${40 + 40 * glow}px rgba(168,85,247,${0.35 + 0.25 * glow})`,
         }}
       >
-        <ScaleIn>
-          <div
-            style={{
-              fontFamily: fonts.mono,
-              fontSize: 18,
-              letterSpacing: 4,
-              color: colors.accent,
-              marginBottom: 24,
-              fontWeight: 700,
-            }}
-          >
-            START HERE
-          </div>
-        </ScaleIn>
-        <FadeUp delay={4}>
-          <div
-            style={{
-              fontSize: 80,
-              fontWeight: 800,
-              letterSpacing: -2,
-              lineHeight: 1.05,
-            }}
-          >
-            自托管 · 自备上游
-            <br />
-            <span style={{ color: colors.accent }}>员工一把 sk-</span>
-          </div>
-        </FadeUp>
-        <div
-          style={{
-            marginTop: 32,
-            height: 3,
-            width: `${rule * 240}px`,
-            background: colors.accent,
-          }}
-        />
-        <FadeUp delay={18}>
-          <div
-            style={{
-              marginTop: 28,
-              fontSize: 30,
-              color: colors.muted,
-              lineHeight: 1.45,
-            }}
-          >
-            ai.dtok.io · Docker / Coolify · MIT
-          </div>
-        </FadeUp>
-        <FadeUp delay={28}>
-          <div style={{ marginTop: 36, display: "flex", gap: 12 }}>
-            {["OpenAI / Anthropic", "Billing rate", "Claude · Cursor"].map((t) => (
-              <div
-                key={t}
-                style={{
-                  padding: "12px 18px",
-                  borderRadius: 2,
-                  border: `2px solid ${colors.panelBorder}`,
-                  background: colors.panel,
-                  fontSize: 20,
-                  fontWeight: 600,
-                }}
-              >
-                {t}
-              </div>
-            ))}
-          </div>
-        </FadeUp>
+        ★ {c.star}
       </div>
-    </SceneShell>
+      <Caption text={c.caption} zh={locale === "zh"} />
+    </AbsoluteFill>
   );
 };

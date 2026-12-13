@@ -8,6 +8,10 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 
 ## [Unreleased]
 
+### Fixed
+- Admin → Payments no longer crashes on the public demo (it answered a masked placeholder the page did not expect);
+  it now explains that payment settings are hidden there.
+
 ### Added
 - _Nothing yet._
 

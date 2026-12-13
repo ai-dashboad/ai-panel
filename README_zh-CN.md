@@ -1,126 +1,247 @@
 <p align="center">
-  <strong>AI Panel</strong>
+  <img src="docs/media/mark.svg" alt="AI Panel" width="72"/>
 </p>
 
-<h1 align="center">自托管 AI API 网关</h1>
+<h1 align="center">AI Panel</h1>
 
 <p align="center">
-  <strong>给团队一个 OpenAI / Anthropic 兼容入口。</strong><br/>
-  自建 <code>sk-…</code> 密钥 · 多上游路由 · 配额、计费倍率与履约运营 —— 一个控制台搞定。
+  <strong>开源的 Token 中转与转卖平台。</strong><br/>
+  一个兼容 OpenAI / Anthropic 的入口 → 你自备的上游密钥 → 你自己定的卖价 → 每个客户一把密钥、一份余额、一张账单。<br/>
+  一条命令自建部署，支持联网与内网离线。
 </p>
 
 <p align="center">
-  <a href="https://ai.dtok.io/"><img src="https://img.shields.io/badge/live-ai.dtok.io-22c55e?style=flat-square" alt="线上" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-A78BFA?style=flat-square" alt="License" /></a>
+  <a href="https://ai.dtok.io/"><img src="https://img.shields.io/badge/在线演示-ai.dtok.io-22c55e?style=flat-square" alt="在线演示" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-A78BFA?style=flat-square" alt="License: MIT" /></a>
+  <a href="https://github.com/ai-dashboad/ai-panel/releases"><img src="https://img.shields.io/github/v/release/ai-dashboad/ai-panel?style=flat-square&color=EC4899" alt="Release" /></a>
+  <a href="https://github.com/ai-dashboad/ai-panel/stargazers"><img src="https://img.shields.io/github/stars/ai-dashboad/ai-panel?style=flat-square&color=6366F1" alt="GitHub stars" /></a>
   <img src="https://img.shields.io/badge/Go-Kratos-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/React-Ant%20Design-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/Docker-一条命令安装-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
 </p>
 
 <p align="center">
-  <sub>Docker / Coolify 单容器 · 启动后登录 → 在 Providers 粘贴<strong>上游</strong> Key → 划拨额度 → 给员工发 Panel Key</sub>
+  <img src="docs/media/hero-zh.png" alt="AI Panel：开源 Token 中转与转卖" width="880" />
 </p>
+
+<p align="center">⭐ 觉得有用的话，点个 Star 让更多人看到。</p>
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
 
----
-
-## 线上
+## 演示
 
 <p align="center">
-  <a href="docs/media/ai-panel-promo-zh.mp4"><img src="docs/media/ai-panel-demo-zh.gif" alt="AI Panel 宣传片预览" width="880" /></a>
+  <a href="docs/media/ai-panel-promo-zh.mp4"><img src="docs/media/ai-panel-demo-zh.gif" alt="AI Panel 演示：一个入口、上游自备、自定卖价、客户密钥、充值套餐、用量计量、一条命令安装" width="880" /></a>
 </p>
-<p align="center">
-  ▶️ <a href="docs/media/ai-panel-promo-zh.mp4"><b>完整有声宣传片（约 51 秒 · 中文界面 · 晓晓旁白）</b></a> ·
-  🌐 <a href="https://ai.dtok.io/"><b>在线演示</b></a> ·
-  🖼 <a href="docs/media/hero.png">主视觉</a> ·
-  <a href="docs/media/features.png">能力卡</a>
-</p>
+<p align="center"><em>一个入口 → 上游号池 → 自定卖价 → 客户密钥 → 充值套餐 → 用量计量 → 一条命令安装（节选自宣传片）。</em></p>
 
 <p align="center">
-  <a href="https://ai.dtok.io/pricing"><b>模型价格</b></a> ·
-  <a href="https://ai.dtok.io/docs"><b>接入文档</b></a> ·
-  <a href="https://ai.dtok.io/login"><b>控制台</b></a> ·
-  <a href="docs/DELIVERY.md">实际交付说明</a>
+  ▶️ <a href="docs/media/ai-panel-promo-zh.mp4"><b>观看完整宣传片（1080p，1:03，中文旁白）</b></a> ·
+  <a href="docs/media/ai-panel-promo.mp4">English (1:08)</a> ·
+  🌐 <a href="https://ai.dtok.io/"><b>在线体验</b></a> ·
+  📖 <a href="https://ai.dtok.io/docs">接入文档</a>
 </p>
+<p align="center"><sub>Docker 自建 · 上游密钥自备 · 卖价 = 成本 × 分组倍率 × 客户倍率 · MIT 协议</sub></p>
 
-<p align="center">
-  <sub>
-    自托管 · <b>上游大模型 Key 需自备</b> ·
-    员工只用 Panel 的 <code>sk-…</code> ·
-    支持 Claude Code / Cursor 一键配置 ·
-    MIT
-  </sub>
-</p>
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/01-dashboard.jpg" alt="仪表盘"/><br/><sub>仪表盘：流量、消耗、模型占比</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/03-providers.jpg" alt="上游渠道"/><br/><sub>上游渠道、号池与自动切换</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/05-users.jpg" alt="用户与额度"/><br/><sub>客户：余额与单独倍率</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/04-keys.jpg" alt="API 密钥"/><br/><sub>每个客户一把 Panel 密钥</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/09-skus.jpg" alt="产品 SKU"/><br/><sub>充值套餐（SKU）</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/10-orders.jpg" alt="订单"/><br/><sub>订单与发货</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>截图使用内置演示数据（<code>AI_PANEL_MODE=demo</code>），不是真实客户。</sub></p>
 
 ---
 
 ## 这是什么
 
-AI Panel 是**自托管的 AI 网关 + 运营控制台**。业务与 IDE 只连**一个** Base URL；背后由你接入 OpenAI、Anthropic、DeepSeek、OpenRouter 等。员工拿 Panel 发放的密钥、分组定价、用户计费倍率和用量明细 —— 不必每人持有厂商 Key。
+AI Panel 是一个**自托管的 Token 中转站，并自带转卖所需的全部运营能力**。应用、IDE 和 SDK 只连一个 Base URL；
+后面接你已经在付费的上游。每个模型卖多少钱由你定，每个客户拿到自己的 `sk-…` 密钥和余额，你可以上架充值套餐，
+并在同一个控制台里看用量和利润。
 
-- **上游 Key 自备。** 真要出字，必须在 **Providers** 配置上游密钥。网关不会凭空提供免费 Claude/GPT 额度。
-- **客户端一把 Panel Key。** Claude Code、Cursor、Codex、OpenAI SDK 使用 Panel 的 `sk-…` 与本站地址。控制台可下载 Claude `settings.json`、安装脚本或 Cursor 配置。
-- **显示多少就扣多少。**  
-  `员工扣费 = 模型成本 × 分组倍率 × 用户计费倍率`  
-  用量与售价按加价后金额展示；模型池按成本记账。
+- **一个入口。** `POST /v1/chat/completions`、`/v1/messages`、`/v1/responses`、embeddings、图片、`GET /v1/models`。
+  支持流式、工具调用和跨协议转换（OpenAI 客户端可以用 Anthropic 上游，反之亦然）。
+- **上游密钥自备。** OpenAI、Anthropic、Google、DeepSeek、OpenRouter 以及任何 OpenAI 兼容的厂商。
+  号池、冷却 / 熔断、健康检查、模型映射，首字节之前自动切换渠道，上游密钥加密存储。
+  网关**不会**附赠任何免费模型额度。
+- **卖价自己定。**  
+  `扣费 = 模型成本 × 分组倍率 × 客户倍率`  
+  支持高峰 / 低谷与缓存价格；模型池记录原始成本，客户看到的是加价后的价格。
+- **每个客户独立密钥、余额与限速。** 预付余额，调用进行中会冻结额度，RPM / TPM / 并发限制，
+  随时撤销，Claude Code / Cursor / Codex 配置一键下载。
+- **上架充值套餐。** SKU 目录、订单和发货控制台开箱即用（手动发货）；
+  在线支付渠道（Stripe、易支付、支付宝、微信 Native、USDT-TRC20）已实现，按开关启用。
+- **随处部署。** VPS 一条命令安装并自动 HTTPS，也支持 Coolify、纯 Docker，
+  以及无外网服务器使用的**内网离线安装包**。升级带健康检查，失败自动回滚。
 
-演示站：**[ai.dtok.io](https://ai.dtok.io/)** · 完成度说明：[`docs/DELIVERY.md`](docs/DELIVERY.md)
+在线演示：**[ai.dtok.io](https://ai.dtok.io/)** · 实际交付了什么、没交付什么：[`docs/DELIVERY.md`](docs/DELIVERY.md)
 
----
+## 转卖的账怎么算
 
-## 已交付能力
+| 步骤 | 示例 |
+|:---|---:|
+| 模型成本（原始成本，来自模型池） | `$0.0030` |
+| × 分组倍率（例如“高级”分组） | `× 1.20` |
+| × 客户倍率（例如分销商等级） | `× 1.50` |
+| **= 客户被扣的价格** | **`$0.0054`**（+80%） |
+
+两个倍率都是控制台里的普通设置。用量、目录价和公开的 `/pricing` 页面展示客户价格，管理侧保留原始成本。
+详见 [`docs/LIMITS_AND_BILLING.md`](docs/LIMITS_AND_BILLING.md)。
+
+## 从零开始卖 Token
+
+| # | 步骤 | 做什么 |
+|:-:|:---|:---|
+| 1 | **安装** | VPS 一条命令（或离线包）。管理员密码自动生成，只显示一次。 |
+| 2 | **上游** | 在 **Providers** 粘贴上游密钥，多个渠道组成号池并设置切换顺序。 |
+| 3 | **价格** | 在 **Models** 选模型、设分组倍率和高峰 / 缓存价格。 |
+| 4 | **客户** | 创建用户，从**模型池**划拨余额，设置每个客户的倍率。 |
+| 5 | **密钥** | 客户自己创建（或由你签发）Panel 密钥，把 Base URL 和密钥填进工具里。 |
+| 6 | **充值** | 上架 SKU，客户申请或支付，你在 **Delivery → Orders** 发货（或交给支付渠道）。 |
+| 7 | **运营** | 看用量、消耗和告警，在控制台里升级。 |
+
+## 平台模块
 
 | 模块 | 作用 |
 |:---|:---|
-| 统一 API | `chat/completions`、`messages`、embeddings、图像/WAND、`/v1/models` |
-| API Keys | 签发/作废；Claude Code / Cursor 一键下载配置 |
-| Providers | 上游渠道、Key 池、路由与故障切换 |
-| 模型与分组 | 目录、峰谷/缓存价、分组倍率 |
-| 用户与配额 | 从模型池划拨余额；设置用户 **billing rate**（如 2×） |
-| 用量 | 余额、消费、调用记录（金额含倍率） |
-| 代充 Top-up | CNY SKU 申请 → 管理员 **Delivery** 履约（**无**在线支付） |
-| 公开站 | `/pricing`、`/docs` |
+| 统一 API | OpenAI chat / responses、Anthropic messages、embeddings、图片；真实 SSE 流式；协议转换 |
+| 渠道与上游 | 上游渠道、号池、健康检查、熔断、模型映射、自动切换 |
+| 模型与分组 | 目录、高峰 / 低谷与缓存价、分组倍率、公开 `/pricing` 与 `/docs` |
+| 用户与额度 | 划拨模型池余额、单独客户倍率、重置客户密码 |
+| 密钥与接入 | 创建 / 撤销密钥、单密钥限速、Claude Code / Cursor / Codex / Gemini CLI 配置 |
+| 用量与计费 | 流式与非流式都只结算一次、调用明细、低余额告警 |
+| 充值与发货 | SKU、订单、手动发货、可选在线支付 |
+| 登录安全 | 防暴力破解、TOTP、Passkey、扫码登录、OAuth（GitHub / Google / Discord）、邮件找回 |
+| 客户沟通 | 在线客服挂件，充值到账与低余额的 Telegram / 邮件 / Webhook 通知 |
+| 运维 | 演示模式、一条命令安装、离线包、控制台升级与回滚、中 / 英 / 日界面 |
 
----
+<details>
+<summary><b>更多截图</b></summary>
 
-## 上线前必读（真实可交付边界）
+模型与分组
+![模型](docs/screenshots/zh/02-models.jpg)
 
-| | 本仓库 / 镜像是否包含 |
+模型池
+![模型池](docs/screenshots/zh/06-pool.jpg)
+
+用量
+![用量](docs/screenshots/zh/07-usage.jpg)
+
+充值
+![充值](docs/screenshots/zh/08-recharge.jpg)
+
+接入（Claude Code / Cursor / SDK 配置）
+![接入](docs/screenshots/zh/11-connect.jpg)
+
+公开价格页
+![价格](docs/screenshots/zh/12-pricing.jpg)
+
+</details>
+
+## 架构
+
+```text
+  Claude Code · Cursor · Codex · OpenAI / Anthropic SDK · curl
+                        │  Panel sk-… 密钥
+                        ▼
+        ┌───────────────────────────────┐
+        │  AI Panel 网关  (Go/Kratos)    │ ── React 控制台 (Ant Design)
+        │  鉴权 · 限速 · 定价 ·          │
+        │  路由 · 切换 · 计费            │ ──▶ SQLite（默认）/ PostgreSQL
+        └──────────────┬────────────────┘
+                       │  你自备的上游密钥
+        OpenAI · Anthropic · Google · DeepSeek · OpenRouter · …
+```
+
+| 路径 | 内容 |
 |:---|:---|
-| 网关 + React 控制台（单镜像） | ✅ |
-| 默认 SQLite（可选 MySQL） | ✅ |
-| 登录、密钥、目录、计费、履约控制台 | ✅ |
-| 上游厂商 API Key | ❌ **需自备**，配在 Providers |
-| 员工余额 | ❌ **需划拨**，来自 Model Pool |
-| 支付宝 / 微信 / Stripe | ❌ 未交付，代充为人工履约 |
-| 淘宝自动发货 Webhook | ❌ 仅在路线图 |
+| `backend/` | Go / Kratos 网关（`cmd/gateway`、`cmd/apiserver`）、分发、计费、渠道、支付 |
+| `ai-panel-web/` | React + Ant Design 控制台与公开页面 |
+| `deploy/` | `install.sh`、compose 文件、Caddy、更新器、离线包工具 |
+| `ai-panel-promo/` | 渲染宣传片与海报的 Remotion 工程 |
+| `docs/` | 交付状态、部署、登录安全、支付、限速与计费、升级 |
 
-镜像启动的是**软件**。要真实补全对话，请配置上游 Key 并划拨额度。未配置时接口返回无上游 Key（除非开发环境设置 `AI_PANEL_DEMO_CHAT=1`）。
+## 前置说明（上线前请读）
 
----
+| | 仓库 / 镜像是否已包含？ |
+|:---|:---|
+| 网关 + React 控制台（单个 Docker 镜像） | ✅ |
+| 默认 SQLite（支持 PostgreSQL） | ✅ |
+| 登录、密钥、目录、计费、充值与发货控制台 | ✅ |
+| 上游 OpenAI / Anthropic / DeepSeek … 的 API 密钥 | ❌ **需要你自己在 Providers 里提供** |
+| 客户余额 | ❌ **由你从模型池划拨**（或让客户付费） |
+| 在线支付（Stripe、易支付、支付宝、微信、USDT） | ⚠️ 已实现并有单元测试，**尚未对真实账号验证**；上线前请先用小额真实支付测试 |
+| 淘宝类自动发货回调 | ❌ 仅在路线图 |
+
+没有上游密钥时软件也能启动，只是聊天调用会返回“没有上游密钥”（演示聊天默认关闭，需 `AI_PANEL_DEMO_CHAT=1`）。
+请确认你的转卖方式符合上游服务商的条款以及当地法规。
 
 ## 快速开始
+
+### 一条命令（Linux VPS）
+
+```bash
+# 先用 :80 的 HTTP 体验
+curl -fsSL https://docs.ai.dtok.io/install.sh | sudo bash
+
+# 生产环境：自动 HTTPS
+curl -fsSL https://docs.ai.dtok.io/install.sh | sudo bash -s -- --domain panel.example.com --email you@example.com
+```
+
+缺少 Docker 时自动安装，生成密钥和随机管理员密码（只显示一次），在 Caddy 后启动网关，
+并安装 `ai-panel` 管理命令（`status`、`logs`、`upgrade`、`backup`、`restore`、`passwd` …）。
+**服务器没有外网？** 使用每个版本附带的离线包：
+`sudo bash install.sh --offline`（[DEPLOY.md §5](docs/DEPLOY.md#5-offline--intranet-install)）。
+
+### Docker
 
 ```bash
 cp .env.example .env
 docker build -t ai-panel .
 docker run --rm -p 8080:8080 --env-file .env ai-panel
-# 打开 http://localhost:8080
+# 打开 http://localhost:8080 → 登录
+# 健康检查：GET http://localhost:8080/healthz
 ```
 
-本地开发：
+Coolify：把应用指向本仓库，见 [`deploy/coolify/README.md`](deploy/coolify/README.md)。全部方式：[`docs/DEPLOY.md`](docs/DEPLOY.md)。
+
+### 本地开发
 
 ```bash
-make run-backend
-cd ai-panel-web && npm run dev
+cp .env.example .env
+make run-backend                 # :8080
+cd ai-panel-web && npm run dev   # Vite 把 /api 代理到 :8080
 ```
 
-默认管理员：`admin` / `password123` —— **立刻改密**。
+开发用管理员：`admin` / `password123`（**请立即修改**；通过 `install.sh` 安装的实例是随机密码）。
 
-启动后四步：Providers 加上游 Key → Users & Quota 划拨余额 → 创建 API Key 并下载客户端配置 → 用该 Key 调 `/v1/chat/completions`。
+然后：**Providers** 添加上游密钥 · **Users & Quota** 划拨余额并设置倍率 · **API Keys** 创建密钥并复制
+Claude Code / Cursor 配置 · 用它调用 `https://your-host/v1/chat/completions`。
 
----
+## 文档
+
+[部署](docs/DEPLOY.md) · [交付状态](docs/DELIVERY.md) · [计费与限速](docs/LIMITS_AND_BILLING.md) ·
+[渠道](docs/CHANNELS.md) · [支付](docs/PAYMENTS.md) · [登录安全](docs/AUTH.md) ·
+[升级](docs/UPGRADE.md) · [客服与通知](docs/SUPPORT.md) · [更新日志](CHANGELOG.md)
+
+## 测试
+
+```bash
+make -C backend test
+cd ai-panel-web && npm run test:e2e
+```
+
+## 技术栈
+
+Go · Kratos · GORM（SQLite / PostgreSQL）· React · Vite · Ant Design · Caddy · Docker · Remotion（宣传片）
 
 ## 许可证
 
-[MIT License](LICENSE)。Copyright (c) 2026 ai-dashboad.
+基于 [MIT License](LICENSE) 发布。Copyright (c) 2026 ai-dashboad。

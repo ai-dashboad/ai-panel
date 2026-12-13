@@ -150,5 +150,6 @@
     "alipay": "沙箱：使用沙箱 App ID 与密钥，网关设为 https://openapi-sandbox.dl.alipaydev.com/gateway.do，并使用沙箱买家账号支付。",
     "wechat": "微信支付无公开沙箱：请在正式商户号上以最小金额真实测试。",
     "usdt": "可在主网以小额（如 ¥1）测试，或将 TronGrid 地址指向 Shasta/Nile 测试网并配置测试 USDT 合约。"
-  }
+  },
+  "maskedDemo": "公开演示环境隐藏支付配置。部署自己的实例后，这里会显示收款设置与订单。"
 }
