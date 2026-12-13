@@ -29,7 +29,7 @@ func TestStatusAndUpOnSQLite(t *testing.T) {
 	if code != 3 || !strings.Contains(out, "EMPTY database") || !strings.Contains(out, "pending  v1") {
 		t.Fatalf("status on empty db: code=%d\n%s", code, out)
 	}
-	if code, out, errs := run(t, "up"); code != 0 || !strings.Contains(out, "applied [1 2 3]") {
+	if code, out, errs := run(t, "up"); code != 0 || !strings.Contains(out, "applied [1 2 3 4]") {
 		t.Fatalf("up: code=%d out=%s err=%s", code, out, errs)
 	}
 	code, out, _ = run(t, "status")

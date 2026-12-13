@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/eventbus"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	"gorm.io/gorm"
 )
@@ -74,6 +75,13 @@ func RunAlertCheck(db *gorm.DB) []data.AlertEvent {
 		if db.First(&u, acc.UserID).Error != nil {
 			continue
 		}
+		// tell the customer too, at most once a day (docs/SUPPORT.md)
+		eventbus.Publish(eventbus.Event{
+			Name: eventbus.BalanceLow, UserID: u.ID,
+			Vars:        map[string]string{"balance": fmt.Sprintf("%.2f", acc.Balance)},
+			DedupKey:    fmt.Sprintf("balance_low:%d", u.ID),
+			DedupWindow: 24 * time.Hour,
+		})
 		events = append(events, data.AlertEvent{
 			Level: "info", Source: "employee", Title: "Employee quota low: " + u.Username,
 			Message:   fmt.Sprintf("%s balance=%.2f (threshold %.2f)", u.Username, acc.Balance, cfg.EmployeeThreshold),

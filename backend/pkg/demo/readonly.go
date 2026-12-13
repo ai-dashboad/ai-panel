@@ -109,8 +109,8 @@ func IsMaskedPath(cleaned string) bool {
 	if strings.Contains(p, "/reveal") || strings.HasSuffix(p, "/secret") || strings.Contains(p, "/secrets") {
 		return true
 	}
-	// Admin-side payment configuration only (public checkout config stays readable).
-	if strings.HasPrefix(p, "/api/v1/admin/") && strings.Contains(p, "payment") {
+	// Admin-side payment / support (helpdesk, bot) configuration only (public checkout config stays readable).
+	if strings.HasPrefix(p, "/api/v1/admin/") && (strings.Contains(p, "payment") || strings.Contains(p, "support")) {
 		for _, k := range []string{"setting", "config", "secret", "credential", "key"} {
 			if strings.Contains(p, k) {
 				return true

@@ -36,6 +36,7 @@ import (
 	session "github.com/ai-dashboad/ai-panel/backend/app/session/service"
 	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
 	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
+	support "github.com/ai-dashboad/ai-panel/backend/app/support/service"
 	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
@@ -64,6 +65,9 @@ var publicRoutes = map[string]string{
 	"GET /api/v1/auth/qr/status":                 "QR login: poll with code + secret pollToken",
 	"GET /api/v1/auth/oauth/{provider}/start":    "OAuth: browser redirect to the provider",
 	"GET /api/v1/auth/oauth/{provider}/callback": "OAuth: provider redirect back, state cookie + single-use state row",
+	// support: both are gated by a server-side secret and rate limited (see app/support/service)
+	"POST /api/v1/support/telegram/webhook": "support: Telegram secret_token header, constant-time compared; 403 otherwise",
+	"GET /api/v1/support/context":           "support: Chatwoot Dashboard App, admin-generated key, constant-time compared, 403 otherwise",
 	// public catalog / pricing page
 	"GET /api/v1/models":              "public model catalog",
 	"GET /api/v1/models/{modelId}":    "public model detail",
@@ -167,6 +171,7 @@ func TestAnonymousRequestsAreRejected(t *testing.T) {
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
 	(&payment.PaymentService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
+	(&support.SupportService{DB: db, DisableSubscribe: true}).RegisterRoutes(mux)
 	system.NewDemoInfoService().RegisterRoutes(mux)
 	system.NewVersionService(db, system.BuildInfo{Version: "test"}).RegisterRoutes(mux)
 

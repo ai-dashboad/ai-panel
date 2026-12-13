@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/eventbus"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -75,6 +76,16 @@ func (s *PaymentService) Settle(orderNo, tradeNo, raw string) (*SettleResult, er
 	})
 	if err != nil {
 		return nil, err
+	}
+	if res.Credited && res.Order.Purpose == data.PaymentPurposeBalance {
+		// tell the customer (docs/SUPPORT.md); asynchronous and best effort, never affects the settlement
+		eventbus.Publish(eventbus.Event{
+			Name: eventbus.TopupSuccess, UserID: res.Order.UserID,
+			Vars: map[string]string{
+				"amount":  fmt.Sprintf("%.2f", res.Order.CreditUSD),
+				"orderNo": res.Order.OrderNo,
+			},
+		})
 	}
 	return res, nil
 }

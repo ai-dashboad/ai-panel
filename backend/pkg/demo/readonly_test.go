@@ -100,6 +100,7 @@ func TestReadOnlyMasksSecretGETs(t *testing.T) {
 	for _, p := range []string{
 		"/api/v1/admin/payment/settings",
 		"/api/v1/admin/payments/config",
+		"/api/v1/admin/support/settings",
 		"/api/v1/providers/keys/3/reveal",
 	} {
 		rec := do(h, "GET", p, "")

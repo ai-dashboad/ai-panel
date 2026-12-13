@@ -45,5 +45,6 @@ func AllModels() []interface{} {
 	// auth feature groups own their model lists (and migrations v2 / v3) in separate files
 	ms = append(ms, authCoreModels()...)
 	ms = append(ms, authAltModels()...)
+	ms = append(ms, supportModels()...)
 	return ms
 }

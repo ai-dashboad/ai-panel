@@ -30,6 +30,7 @@ import (
 	session "github.com/ai-dashboad/ai-panel/backend/app/session/service"
 	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
 	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
+	support "github.com/ai-dashboad/ai-panel/backend/app/support/service"
 	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
@@ -118,7 +119,8 @@ func main() {
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
 	(&payment.PaymentService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
-	if !demo.Enabled() { // demo alerts are seeded data; never post webhooks
+	(&support.SupportService{DB: db, DisableSubscribe: demo.Enabled()}).RegisterRoutes(mux) // demo: never send messages
+	if !demo.Enabled() {                                                                    // demo alerts are seeded data; never post webhooks
 		admin.StartAlertTicker(db, 5*time.Minute)
 		// active upstream health probes (opt-in per provider; AI_PANEL_HEALTH_INTERVAL, 0 = off). Never in demo.
 		keypool.StartHealthLoop(context.Background(), keypool.For(db))
