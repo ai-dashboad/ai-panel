@@ -1,0 +1,79 @@
+name: Offline bundle
+
+# Build (or rebuild) the offline install bundles for an EXISTING release and attach them to it.
+# The normal release already does this; use this to repair a missing bundle or to add bundles to an older release.
+# Actions → "Offline bundle" → Run workflow → version, e.g. 0.8.1
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without "v" (e.g. 0.8.1)'
+        required: true
+
+permissions:
+  contents: write
+  packages: read
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+jobs:
+  bundle:
+    name: Bundle (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$' || { echo "bad version"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ inputs.version }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build bundle
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          image=$(printf '%s' "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')
+          docker version --format '{{.Server.Version}}'
+          # use the script from main so fixes apply to older releases too
+          git fetch origin main --depth=1 -q
+          git show origin/main:scripts/make-offline-bundle.sh > /tmp/make-offline-bundle.sh
+          chmod +x /tmp/make-offline-bundle.sh
+          cp /tmp/make-offline-bundle.sh scripts/make-offline-bundle.sh
+          scripts/make-offline-bundle.sh --version "$VERSION" --arch "${{ matrix.arch }}" --image "$image" --out dist/offline
+          ls -lh dist/offline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-${{ matrix.arch }}
+          path: dist/offline/*
+          if-no-files-found: error
+
+  attach:
+    name: Attach to release
+    needs: bundle
+    if: ${{ !cancelled() && needs.bundle.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: offline-*
+          merge-multiple: true
+          path: dist/offline
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          ls -lh dist/offline
+          gh release upload "v$VERSION" dist/offline/* --clobber --repo "$GITHUB_REPOSITORY"

@@ -101,9 +101,11 @@ printf '%s' "$out" | grep -q 'not found' && ok "CLI reports missing install dir"
 echo "== static analysis of installer"
 check "install.sh bash -n" bash -n deploy/install.sh
 check "entrypoint.sh bash -n" bash -n deploy/docker/entrypoint.sh
+check "make-offline-bundle.sh bash -n" bash -n scripts/make-offline-bundle.sh
 if have shellcheck; then
   check "install.sh shellcheck" shellcheck -x deploy/install.sh
   check "entrypoint.sh shellcheck" shellcheck deploy/docker/entrypoint.sh
+  check "make-offline-bundle.sh shellcheck" shellcheck scripts/make-offline-bundle.sh
   check "test-install.sh shellcheck" shellcheck -x deploy/test-install.sh
 fi
 

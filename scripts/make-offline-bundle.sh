@@ -55,7 +55,13 @@ docker pull --platform "linux/$ARCH" "$IMAGE:$VERSION"
 docker pull --platform "linux/$ARCH" "$CADDY"
 
 echo "==> saving images"
-docker save -o "$WORK/$NAME/images.tar" "$IMAGE:$VERSION" "$CADDY"
+# With the containerd image store, saving a multi-arch image that was pulled for one platform needs --platform
+# (Docker 28+); older engines (classic store) do not know the flag and do not need it.
+if ! docker save --platform "linux/$ARCH" -o "$WORK/$NAME/images.tar" "$IMAGE:$VERSION" "$CADDY" 2>/dev/null; then
+  rm -f "$WORK/$NAME/images.tar"
+  docker save -o "$WORK/$NAME/images.tar" "$IMAGE:$VERSION" "$CADDY"
+fi
+[ -s "$WORK/$NAME/images.tar" ] || die "docker save produced no output"
 
 cp deploy/install.sh "$WORK/$NAME/install.sh"
 chmod +x "$WORK/$NAME/install.sh"
