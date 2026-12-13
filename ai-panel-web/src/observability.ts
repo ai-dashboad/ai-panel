@@ -22,11 +22,13 @@ import { WebTracerProvider } from '@opentelemetry/sdk-trace-web'
 
 const SERVICE_NAME = 'ai-panel-web'
 const RUM_SERVICE_NAME = 'ai-panel-web-rum'
-const DEFAULT_ENDPOINT = 'https://otel.dtok.io'
+// Off unless the image is built with VITE_OTEL_ENDPOINT. Self-hosted installs must never send browser
+// traces to a third party (intranet / air-gapped deployments, privacy); the hosted site sets it at build time.
 const DEFAULT_SAMPLE_RATE = 0.1
 
 function resolveTracesUrl(): string {
-  const raw = (import.meta.env.VITE_OTEL_ENDPOINT as string | undefined)?.trim() || DEFAULT_ENDPOINT
+  const raw = (import.meta.env.VITE_OTEL_ENDPOINT as string | undefined)?.trim() || ''
+  if (!raw) return ''
   const base = raw.replace(/\/+$/, '')
   return base.endsWith('/v1/traces') ? base : `${base}/v1/traces`
 }
@@ -42,10 +44,11 @@ let forcedTracer: Tracer | null = null
 export function initObservability(): void {
   if (started || typeof window === 'undefined') return
   if (String(import.meta.env.VITE_OTEL_ENABLED).toLowerCase() === 'false') return
+  const tracesUrl = resolveTracesUrl()
+  if (!tracesUrl) return
   started = true
 
   try {
-    const tracesUrl = resolveTracesUrl()
     const version = (import.meta.env.VITE_APP_VERSION as string | undefined) || '0.0.0'
     const envName = import.meta.env.MODE
     const exporter = () => new OTLPTraceExporter({ url: tracesUrl })

@@ -5,6 +5,10 @@ WORKDIR /ui
 COPY ai-panel-web/package.json ai-panel-web/package-lock.json* ./
 RUN npm ci
 COPY ai-panel-web/ ./
+# Browser tracing is OFF unless an endpoint is given at build time (the hosted site sets it; self-hosted images
+# stay silent so intranet / air-gapped installs make no outbound calls from the browser).
+ARG VITE_OTEL_ENDPOINT=
+ENV VITE_OTEL_ENDPOINT=$VITE_OTEL_ENDPOINT
 RUN npm run build
 
 FROM golang:1.26-alpine AS build

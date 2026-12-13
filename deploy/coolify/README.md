@@ -24,7 +24,9 @@ Each `greatbear-dtok-*` image embeds the OpenTelemetry Java agent (`JAVA_TOOL_OP
 
 ## Frontends
 
-Browser OTLP/HTTP → `https://otel.dtok.io` (CORS + Basic Auth injected by 宝塔 nginx):
+Browser OTLP/HTTP → `https://otel.dtok.io` (CORS + Basic Auth injected by 宝塔 nginx).
+**Off by default**: set the Coolify *build* variable `VITE_OTEL_ENDPOINT=https://otel.dtok.io` on the hosted site
+(the `Dockerfile` has a matching `ARG`). Images built without it — including every self-hosted release — send nothing:
 
 - `dtok-admin-web`, `ai-panel-web`, `dtok-web` (document-load / fetch / uncaught errors)
 - Flutter `dtok-app` → same endpoint via Dart OTEL (`OTEL_ENDPOINT` dart-define)
