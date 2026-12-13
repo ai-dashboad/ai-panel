@@ -11,6 +11,11 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.6] - 2026-12-13
+
+### Added
+- _Nothing yet._
+
 ### Changed
 - Console UI now follows the same Discord-style look as the sign-in page: the 404 page and the first-run setup page
   use the illustrated background, the console logo is the new brand mark, empty tables/charts show an illustrated
