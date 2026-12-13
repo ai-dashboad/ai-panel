@@ -251,6 +251,108 @@ run_installer --uninstall >"$TMP/un2.out" 2>&1 && [ -d "$RUNDIR" ] && [ ! -e "$T
 run_installer --uninstall --purge --yes >"$TMP/un3.out" 2>&1 && [ ! -e "$RUNDIR" ] && ok "uninstall --purge removes install dir" || bad "purge"
 grep -q 'down -v' "$FAKE_DOCKER_LOG" && ok "purge runs compose down -v" || bad "purge did not drop volumes"
 
+echo "== offline / intranet install"
+# generators: own certificate
+gen_variant "$TMP/tls" panel.corp.example 0 ""
+(
+  TLS_CUSTOM=1; DOMAIN=panel.corp.example; UPDATER=0
+  gen_caddyfile >"$TMP/tls/Caddyfile"; gen_compose >"$TMP/tls/docker-compose.yml"
+  grep -q 'tls /certs/server.crt /certs/server.key' "$TMP/tls/Caddyfile" || exit 1
+  grep -q './certs:/certs:ro' "$TMP/tls/docker-compose.yml" || exit 2
+  DOMAIN=""; gen_caddyfile >"$TMP/tls/Caddyfile.plain"; gen_compose >"$TMP/tls/compose.plain"
+  grep -q 'tls ' "$TMP/tls/Caddyfile.plain" && exit 3
+  grep -q '/certs' "$TMP/tls/compose.plain" && exit 4
+  exit 0
+) && ok "own-certificate mode mounts /certs and sets Caddy 'tls' (only with a domain)" || bad "tls generators (exit $?)"
+grep -q 'tls ' "$TMP/full/Caddyfile" && bad "default Caddyfile must use ACME, not a fixed certificate" || ok "default Caddyfile still uses automatic HTTPS"
+if have docker && docker compose version >/dev/null 2>&1; then
+  (cd "$TMP/tls" && docker compose --env-file .env -f docker-compose.yml config -q) 2>"$TMP/err" && ok "docker compose config (own certificate)" || bad "docker compose config (own certificate): $(cat "$TMP/err")"
+fi
+
+# a fake bundle
+mk_bundle() { # mk_bundle <dir> <version> <arch>
+  local d=$1
+  mkdir -p "$d"
+  printf 'fake-images-%s' "$2" >"$d/images.tar"
+  printf 'BUNDLE_FORMAT=1\nBUNDLE_VERSION=%s\nBUNDLE_ARCH=%s\nGATEWAY_IMAGE=ghcr.io/ai-dashboad/ai-panel\nCADDY_IMAGE=caddy:2-alpine\n' "$2" "$3" >"$d/bundle.env"
+  cp deploy/install.sh "$d/install.sh"
+  ( cd "$d" && if have sha256sum; then sha256sum images.tar install.sh bundle.env; else shasum -a 256 images.tar install.sh bundle.env; fi >SHA256SUMS )
+}
+case "$(uname -m)" in x86_64|amd64) HOSTARCH=amd64; OTHERARCH=arm64 ;; *) HOSTARCH=arm64; OTHERARCH=amd64 ;; esac
+mk_bundle "$TMP/b071" 0.7.1 "$HOSTARCH"
+mk_bundle "$TMP/b072" 0.7.2 "$HOSTARCH"
+mk_bundle "$TMP/bwrong" 0.7.1 "$OTHERARCH"
+tar -C "$TMP" -czf "$TMP/b071.tar.gz" b071
+
+# any attempt to reach the internet shows up here (curl is what the installer uses for Docker + GitHub)
+cat >"$FAKE/curl" <<'SHIM'
+#!/bin/sh
+echo "curl $*" >>"${FAKE_CURL_LOG:?}"
+exit 22
+SHIM
+chmod +x "$FAKE/curl"
+export FAKE_CURL_LOG="$TMP/curl.log"; : >"$FAKE_CURL_LOG"
+OFFDIR="$TMP/off"; OFFCLI="$TMP/bin-off"
+off_installer() { PATH="$FAKE:$PATH" AI_PANEL_INSTALL_NO_SUDO=1 AI_PANEL_CLI_PATH="$OFFCLI" env -u AI_PANEL_INSTALL_SOURCED bash "$1/install.sh" --dir "$OFFDIR" "${@:2}"; }
+: >"$FAKE_DOCKER_LOG"
+if off_installer "$TMP/b071" --offline >"$TMP/off1.out" 2>&1; then ok "offline install from an unpacked bundle exits 0"; else bad "offline install"; cat "$TMP/off1.out"; fi
+grep -q 'docker load -i '"$TMP"'/b071/images.tar' "$FAKE_DOCKER_LOG" && ok "offline: images loaded from the bundle" || bad "offline: docker load missing"
+grep -Eq 'compose .* pull( |$)' "$FAKE_DOCKER_LOG" && bad "offline must never pull" || ok "offline: no 'docker compose pull'"
+grep -q 'up -d --remove-orphans --pull never' "$FAKE_DOCKER_LOG" && ok "offline: compose up uses --pull never" || bad "offline: --pull never missing"
+[ ! -s "$FAKE_CURL_LOG" ] && ok "offline: the installer made no network request" || { bad "offline: installer called curl: $(cat "$FAKE_CURL_LOG")"; }
+grep -q '^AI_PANEL_OFFLINE=1$' "$OFFDIR/.env" && grep -q '^AI_PANEL_VERSION=0.7.1$' "$OFFDIR/.env" && ok "offline: .env pins the bundle version and records offline mode" || bad "offline .env"
+grep -q '^AI_PANEL_UPDATE_CHECK=0$' "$OFFDIR/.env" && grep -q '^AI_PANEL_UPDATER=0$' "$OFFDIR/.env" && ok "offline: GitHub update check and updater are off" || bad "offline update settings"
+grep -q '^  updater:' "$OFFDIR/docker-compose.yml" && bad "offline compose still has the updater" || ok "offline: no updater service"
+bash -n "$OFFCLI" && ok "offline: helper CLI installed" || bad "offline: CLI"
+
+# the same install via the .tar.gz
+: >"$FAKE_DOCKER_LOG"
+rm -rf "$OFFDIR" "$OFFCLI"
+off_installer "$TMP/b071" --bundle "$TMP/b071.tar.gz" >"$TMP/off1b.out" 2>&1 && grep -q 'docker load -i ' "$FAKE_DOCKER_LOG" && ok "offline: --bundle <tar.gz> is unpacked and loaded" || { bad "offline --bundle tar.gz"; cat "$TMP/off1b.out"; }
+
+# upgrade by a newer bundle: data is backed up first, version moves, secrets stay
+JWT_OFF=$(sed -n 's/^JWT_SECRET=//p' "$OFFDIR/.env")
+: >"$FAKE_DOCKER_LOG"; rm -f "$OFFDIR"/backups/*.tar.gz
+off_installer "$TMP/b072" --offline >"$TMP/off2.out" 2>&1 && ok "offline upgrade with a newer bundle exits 0" || { bad "offline upgrade"; cat "$TMP/off2.out"; }
+ls "$OFFDIR"/backups/ai-panel-data-*.tar.gz >/dev/null 2>&1 && ok "offline upgrade backs up the data first" || bad "offline upgrade: no backup"
+grep -q '^AI_PANEL_VERSION=0.7.2$' "$OFFDIR/.env" && [ "$(sed -n 's/^JWT_SECRET=//p' "$OFFDIR/.env")" = "$JWT_OFF" ] && ok "offline upgrade moves the version, keeps secrets" || bad "offline upgrade .env"
+# reconfigure without a bundle (keeps offline + version)
+: >"$FAKE_DOCKER_LOG"
+off_installer "$TMP/b072" --offline --bundle "$TMP/nonexistent" >/dev/null 2>&1 && bad "missing --bundle path accepted" || ok "offline: a missing bundle path is rejected"
+PATH="$FAKE:$PATH" AI_PANEL_INSTALL_NO_SUDO=1 AI_PANEL_CLI_PATH="$OFFCLI" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dir "$OFFDIR" --port 8081 >"$TMP/off3.out" 2>&1 \
+  && grep -q '^AI_PANEL_OFFLINE=1$' "$OFFDIR/.env" && grep -q '^AI_PANEL_VERSION=0.7.2$' "$OFFDIR/.env" && grep -q '^AI_PANEL_HTTP_PORT=8081$' "$OFFDIR/.env" \
+  && ! grep -Eq 'compose .* pull( |$)' "$FAKE_DOCKER_LOG" && ok "an offline install stays offline when re-run without flags (no pull, version kept)" || { bad "offline re-run"; cat "$TMP/off3.out"; }
+PATH="$FAKE:$PATH" bash "$OFFCLI" upgrade >"$TMP/off-up.out" 2>&1 && bad "cli upgrade must refuse on an offline install" || { grep -q 'offline' "$TMP/off-up.out" && ok "cli upgrade explains the offline upgrade path"; }
+PATH="$FAKE:$PATH" AI_PANEL_INSTALL_NO_SUDO=1 AI_PANEL_CLI_PATH="$OFFCLI" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dir "$OFFDIR" --online --version v0.7.2 >"$TMP/off4.out" 2>&1 \
+  && ! grep -q '^AI_PANEL_OFFLINE' "$OFFDIR/.env" && grep -Eq 'compose .* pull( |$)' "$FAKE_DOCKER_LOG" && ok "--online switches back to registry pulls" || { bad "--online"; cat "$TMP/off4.out"; }
+
+# rejections
+rm -rf "$OFFDIR"
+expect_fail "offline: wrong CPU architecture bundle rejected" off_installer "$TMP/bwrong" --offline
+printf 'tampered' >>"$TMP/b071/images.tar"
+expect_fail "offline: corrupted bundle (checksum) rejected" off_installer "$TMP/b071" --offline
+expect_fail "offline: fresh install with no bundle rejected" env -u AI_PANEL_INSTALL_SOURCED PATH="$FAKE:$PATH" AI_PANEL_INSTALL_NO_SUDO=1 AI_PANEL_CLI_PATH="$OFFCLI" bash deploy/install.sh --dir "$OFFDIR" --offline
+expect_fail "offline: --domain without a certificate rejected (no Let's Encrypt offline)" off_installer "$TMP/b072" --offline --domain panel.corp.example
+expect_fail "offline: --version different from the bundle rejected" off_installer "$TMP/b072" --offline --version 9.9.9
+expect_fail "--cert without --key rejected" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --domain a.example.com --cert /etc/hostname
+expect_fail "--cert without --domain rejected" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --cert /etc/hostname --key /etc/hostname
+[ ! -s "$FAKE_CURL_LOG" ] && ok "offline rejections made no network request either" || bad "curl used: $(cat "$FAKE_CURL_LOG")"
+
+# own certificate offline
+if have openssl; then
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$TMP/s.key" -out "$TMP/s.crt" -days 2 -subj "/CN=panel.corp.example" >/dev/null 2>&1
+  rm -rf "$OFFDIR"
+  if off_installer "$TMP/b072" --offline --domain panel.corp.example --cert "$TMP/s.crt" --key "$TMP/s.key" >"$TMP/off5.out" 2>&1; then ok "offline + own certificate installs"; else bad "offline + cert"; cat "$TMP/off5.out"; fi
+  [ -f "$OFFDIR/certs/server.crt" ] && [ "$(stat -c %a "$OFFDIR/certs/server.key" 2>/dev/null || stat -f %Lp "$OFFDIR/certs/server.key")" = 600 ] && ok "certificate copied, private key is mode 600" || bad "certificate files"
+  grep -q 'tls /certs/server.crt /certs/server.key' "$OFFDIR/Caddyfile" && grep -q './certs:/certs:ro' "$OFFDIR/docker-compose.yml" && ok "Caddyfile + compose use the supplied certificate" || bad "cert wiring"
+  grep -q 'restart caddy' "$FAKE_DOCKER_LOG" && ok "installing a certificate restarts Caddy to load it" || bad "caddy restart"
+  PATH="$FAKE:$PATH" AI_PANEL_INSTALL_NO_SUDO=1 AI_PANEL_CLI_PATH="$OFFCLI" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dir "$OFFDIR" >/dev/null 2>&1 \
+    && grep -q 'tls /certs/server.crt' "$OFFDIR/Caddyfile" && ok "re-run keeps serving the installed certificate" || bad "cert lost on re-run"
+  printf 'not a cert' >"$TMP/bad.crt"
+  expect_fail "garbage --cert rejected" env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --domain a.example.com --cert "$TMP/bad.crt" --key "$TMP/s.key"
+fi
+env -u AI_PANEL_INSTALL_SOURCED bash deploy/install.sh --dry-run --offline --bundle "$TMP/b072" --dir "$TMP/dry-off" >"$TMP/dry-off.out" 2>&1 && grep -q 'docker load' "$TMP/dry-off.out" && [ ! -e "$TMP/dry-off" ] && ok "offline --dry-run plans the load and changes nothing" || { bad "offline dry-run"; cat "$TMP/dry-off.out"; }
+
 echo
 echo "passed: $PASS  failed: $FAIL"
 [ "$FAIL" = 0 ]

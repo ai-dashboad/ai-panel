@@ -1,10 +1,11 @@
 # Deploying AI Panel
 
-Three supported paths:
+Four supported paths:
 
 | Path | Best for | HTTPS | Auto-upgrade |
 |---|---|---|---|
 | [**VPS one-click** (`install.sh`)](#1-vps-one-click) | a fresh Linux VPS | automatic (Caddy + Let's Encrypt) | AI Panel updater (health gate + auto rollback) + console button |
+| [**Offline / intranet** (`install.sh --offline`)](#5-offline--intranet-install) | servers with no internet access | your own certificate (`--cert/--key`) or plain HTTP | unpack a newer bundle, re-run (data backed up first) |
 | [**Coolify**](#3-coolify) | you already run Coolify | Coolify / Traefik | Coolify redeploy |
 | [Docker Compose (build from source)](#4-docker-compose-from-source) | hacking / air-gapped | bring your own proxy | manual |
 
@@ -117,7 +118,8 @@ Set these in `<install dir>/.env` (then `ai-panel upgrade` or `docker compose up
 | `AI_PANEL_DEMO_SEED` | `0` | `1` fills demo data. **Never on a real install** |
 | `AI_PANEL_DEMO_CHAT` | `0` | `1` fakes chat replies without upstream keys. **Never in production** |
 | `AI_PANEL_MODE` | unset | `demo` = public read-only demo host; also disables the upgrade endpoint |
-| `AI_PANEL_UPDATE_CHECK` | `1` | `0` disables GitHub release lookups (air-gapped) |
+| `AI_PANEL_UPDATE_CHECK` | `1` | `0` disables GitHub release lookups (air-gapped; `--offline` sets it) |
+| `AI_PANEL_OFFLINE` | unset | `1` = offline install (written by `install.sh --offline`; re-runs stay offline until `--online`) |
 | `AI_PANEL_UPDATE_REPO` | `ai-dashboad/ai-panel` | `owner/repo` queried for releases (forks) |
 | `AI_PANEL_UPDATE_API_BASE` | `https://api.github.com` | GitHub API base (Enterprise / mirror) |
 | `AI_PANEL_UPDATE_INTERVAL` | `21600` | updater check interval, seconds (6 h). More knobs (`AI_PANEL_UPDATE_POLICY`, `_BACKUP`, `_HEALTH_TIMEOUT`, `_STABLE_SECONDS`): [UPGRADE.md](UPGRADE.md) |
@@ -179,3 +181,58 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 It publishes `:8080` plain HTTP — put your own TLS proxy in front. See also [UPGRADE.md](UPGRADE.md).
+
+---
+
+## 5. Offline / intranet install
+
+For companies that do not allow servers to reach the internet. The server needs **no** access to `ghcr.io`,
+`get.docker.com`, `api.github.com`, Google Fonts or Let's Encrypt. You prepare a bundle on a machine that *does* have
+access, copy it over (USB, jump host, internal file share) and install from it.
+
+**What you need on the isolated server:** Linux (amd64 or arm64), root/`sudo`, and **Docker Engine with the compose
+plugin already installed** (from your own package mirror — the installer never downloads Docker in offline mode).
+
+### 1. Get the bundle (on a connected machine)
+
+Every GitHub Release carries `ai-panel-offline-<version>-amd64.tar.gz` and `…-arm64.tar.gz` (≈ 45 MB each) plus a
+`.sha256` file. Check the hash after copying. Or build one yourself (also from a private registry / mirror):
+
+```bash
+scripts/make-offline-bundle.sh --arch amd64                      # newest VERSION
+scripts/make-offline-bundle.sh --version 0.7.1 --arch arm64 --image registry.corp/ai-panel
+```
+
+### 2. Install (on the isolated server)
+
+```bash
+tar xzf ai-panel-offline-0.7.1-amd64.tar.gz
+cd ai-panel-offline-0.7.1-amd64
+sudo bash install.sh --offline                                   # plain HTTP on :80
+sudo bash install.sh --offline --port 8080                       # another port, e.g. behind your own proxy
+sudo bash install.sh --offline --domain panel.corp.example \
+     --cert /path/server.crt --key /path/server.key              # HTTPS with your own / internal-CA certificate
+```
+
+`--offline` means: images are loaded from the bundle (`docker load`), nothing is pulled, no GitHub/Let's Encrypt call
+is made, the auto-upgrade service is not installed and the console's GitHub update check is off. `--domain` offline
+requires `--cert/--key` (Let's Encrypt cannot work); the certificate should include the host name in its SAN and its CA must
+be trusted by the users' browsers. Rotate it by re-running with new files. The first-boot admin password is printed once, as usual.
+
+### 3. Upgrade
+
+Copy the newer bundle, unpack it and run `sudo bash install.sh --offline` from its directory (or `--bundle <file>`).
+The installer verifies checksums, loads the new images, **backs up the data volume**, switches the version and keeps
+your secrets, domain and certificate. `ai-panel upgrade` on an offline install tells you this instead of trying to
+reach a registry. Roll back by installing the previous bundle; the data backup is in `<install dir>/backups`.
+`--online` turns an offline install back into a normal one.
+
+### What still talks to the outside (and how to avoid it)
+
+- **Browser:** the console loads no external fonts, scripts or telemetry (verified by an end-to-end test that fails on any request
+  to another host). The "docs" and "GitHub" links in the UI only open when clicked.
+- **Gateway:** only the endpoints *you* configure — upstream model providers, payment providers, SMTP, Telegram/Chatwoot/webhooks.
+  For a fully closed network point providers at internal model servers ([self-hosted-models.md](self-hosted-models.md)) and leave
+  external integrations unconfigured. Optional login features that need the internet (OAuth, Cloudflare Turnstile) are off until configured.
+- **Image sources:** the bundle contains the gateway and the `caddy:2-alpine` reverse proxy for one CPU architecture.
+

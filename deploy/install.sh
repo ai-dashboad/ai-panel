@@ -4,6 +4,7 @@
 #   curl -fsSL https://docs.ai.dtok.io/install.sh | bash
 #   curl -fsSL https://docs.ai.dtok.io/install.sh | bash -s -- --domain example.com --email me@x.com
 #   bash install.sh --domain example.com --email me@x.com --dir /opt/ai-panel --channel stable
+#   bash install.sh --offline            # from an unpacked offline bundle (no internet needed), see docs/DEPLOY.md
 #
 # Idempotent: re-running upgrades / reconfigures and never touches an existing .env secret or the data volume.
 # See docs/DEPLOY.md and docs/UPGRADE.md.
@@ -43,6 +44,16 @@ Usage: install.sh [options]
                         (--no-watchtower is accepted as an alias; Watchtower is no longer used.)
   --image <repo>        Override image repository (default ghcr.io/ai-dashboad/ai-panel).
   --no-docker-install   Fail instead of installing Docker when it is missing.
+  --offline             Intranet / air-gapped install: never contact the internet (no image pull, no GitHub
+                        lookup, no Docker download, no automatic updates). Images come from an offline bundle
+                        built by scripts/make-offline-bundle.sh (or downloaded from the GitHub release).
+                        Run this script from the unpacked bundle, or add --bundle. Re-running with a newer
+                        bundle upgrades (data is backed up first). Docker must already be installed.
+  --online              Switch an offline install back to normal (registry pulls, auto-upgrade).
+  --bundle <path>       Offline bundle (ai-panel-offline-*.tar.gz or its unpacked directory).
+  --cert <file> --key <file>
+                        Serve HTTPS with your own certificate (needs --domain). Required for HTTPS offline,
+                        where Let's Encrypt is unreachable. Re-run with new files to rotate.
   --dry-run             Print what would be done; change nothing.
   --uninstall           Stop and remove containers + helper CLI. Keeps data unless --purge.
   --purge               With --uninstall: also delete volumes (database!) and the install dir.
@@ -58,6 +69,8 @@ OS_KIND=""; OS_ID=""; ARCH=""; SUDO=""
 JWT_SECRET=""; ADMIN_PASSWORD=""; UPD_TOKEN=""; ADMIN_PASSWORD_NEW=0; MIGRATING_WATCHTOWER=0
 AI_PANEL_VERSION_TAG=""
 UPDATE_INTERVAL=""; UPDATE_CHECK=""; DEMO_SEED=""; DEMO_CHAT=""
+OFFLINE=""; BUNDLE=""; BUNDLE_DIR=""; BUNDLE_TMP=""; PREV_TAG=""
+TLS_CERT_SRC=""; TLS_KEY_SRC=""; TLS_CUSTOM=0; TLS_UPDATED=0
 
 parse_args() {
   while [ $# -gt 0 ]; do
@@ -79,6 +92,14 @@ parse_args() {
       --no-updater|--no-watchtower) UPDATER=0; shift ;;
       --updater|--watchtower)       UPDATER=1; shift ;;
       --no-docker-install) DOCKER_INSTALL=0; shift ;;
+      --offline)  OFFLINE=1; shift ;;
+      --online)   OFFLINE=0; shift ;;
+      --bundle)   [ $# -ge 2 ] || die "--bundle needs a value"; BUNDLE="$2"; OFFLINE=1; shift 2 ;;
+      --bundle=*) BUNDLE="${1#*=}"; OFFLINE=1; shift ;;
+      --cert)     [ $# -ge 2 ] || die "--cert needs a value"; TLS_CERT_SRC="$2"; shift 2 ;;
+      --cert=*)   TLS_CERT_SRC="${1#*=}"; shift ;;
+      --key)      [ $# -ge 2 ] || die "--key needs a value"; TLS_KEY_SRC="$2"; shift 2 ;;
+      --key=*)    TLS_KEY_SRC="${1#*=}"; shift ;;
       --dry-run)  DRY_RUN=1; shift ;;
       --uninstall) UNINSTALL=1; shift ;;
       --purge)    PURGE=1; shift ;;
@@ -176,6 +197,7 @@ install_docker() {
     return 0
   fi
   [ "$DOCKER_INSTALL" = 1 ] || die "Docker with the compose plugin is required (--no-docker-install given)"
+  [ "$OFFLINE" != 1 ] || die "Docker Engine with the compose plugin is required and --offline never downloads it. Install it from your own package mirror (docker-ce + docker-compose-plugin, or your distribution's docker + docker compose v2) and re-run."
   [ "$OS_KIND" = linux ] || die "Docker Desktop with compose is required on macOS; install it and re-run."
   info "Installing Docker Engine + compose plugin"
   case "$OS_ID" in
@@ -240,6 +262,10 @@ resolve_config() {
   [ -n "$UPDATER" ] || UPDATER=$(env_get AI_PANEL_UPDATER)
   [ -n "$UPDATER" ] || UPDATER=$(env_get AI_PANEL_WATCHTOWER)   # installs created before the updater (Watchtower era)
   [ -n "$UPDATER" ] || UPDATER=1
+  if [ "$OFFLINE" = 1 ]; then
+    # the updater pulls from a registry and checks GitHub; neither exists here
+    UPDATER=0
+  fi
   local image_flag=$IMAGE
   [ -n "$IMAGE" ]     || IMAGE=$(env_get AI_PANEL_IMAGE)
   [ -n "$IMAGE" ]     || IMAGE="${AI_PANEL_IMAGE:-$DEFAULT_IMAGE}"
@@ -252,6 +278,7 @@ resolve_config() {
   [ -n "$CHANNEL" ]   || CHANNEL=latest
   UPDATE_INTERVAL=$(env_get AI_PANEL_UPDATE_INTERVAL); [ -n "$UPDATE_INTERVAL" ] || UPDATE_INTERVAL=21600
   UPDATE_CHECK=$(env_get AI_PANEL_UPDATE_CHECK);       [ -n "$UPDATE_CHECK" ]    || UPDATE_CHECK=1
+  if [ "$OFFLINE" = 1 ]; then UPDATE_CHECK=0; fi
   DEMO_SEED=$(env_get AI_PANEL_DEMO_SEED);             [ -n "$DEMO_SEED" ]       || DEMO_SEED=0
   DEMO_CHAT=$(env_get AI_PANEL_DEMO_CHAT);             [ -n "$DEMO_CHAT" ]       || DEMO_CHAT=0
   printf '%s' "$UPDATE_INTERVAL" | grep -Eq '^[0-9]+$' || die "AI_PANEL_UPDATE_INTERVAL must be seconds"
@@ -269,10 +296,29 @@ resolve_config() {
   fi
   [ -z "$PIN_VERSION" ] || valid_tag "$PIN_VERSION" || die "invalid --version '$PIN_VERSION'"
 
+  # HTTPS with the operator's own certificate
+  if [ -n "$TLS_CERT_SRC$TLS_KEY_SRC" ]; then
+    [ -n "$TLS_CERT_SRC" ] && [ -n "$TLS_KEY_SRC" ] || die "--cert and --key must be given together"
+    [ -n "$DOMAIN" ] || die "--cert/--key need --domain (the host name the certificate was issued for)"
+    [ -r "$TLS_CERT_SRC" ] || die "cannot read --cert '$TLS_CERT_SRC'"
+    [ -r "$TLS_KEY_SRC" ] || die "cannot read --key '$TLS_KEY_SRC'"
+    if have openssl; then openssl x509 -noout -in "$TLS_CERT_SRC" >/dev/null 2>&1 || die "--cert is not a PEM certificate"; fi
+    TLS_CUSTOM=1
+  elif [ -n "$DOMAIN" ] && as_root test -f "$INSTALL_DIR/certs/server.crt" 2>/dev/null; then
+    TLS_CUSTOM=1   # keep serving the certificate installed earlier
+  fi
+  if [ "$OFFLINE" = 1 ] && [ -n "$DOMAIN" ] && [ "$TLS_CUSTOM" != 1 ]; then
+    die "--offline with --domain needs your own certificate (--cert <file> --key <file>): Let's Encrypt cannot reach this server. Or omit --domain for plain HTTP / terminate TLS on your own proxy."
+  fi
+
   # Image tag
   local prev_tag; prev_tag=$(env_get AI_PANEL_VERSION)
+  PREV_TAG=$prev_tag
   if [ -n "$PIN_VERSION" ]; then
     AI_PANEL_VERSION_TAG="$PIN_VERSION"
+  elif [ "$OFFLINE" = 1 ]; then
+    [ -n "$prev_tag" ] || die "offline install without a bundle: run install.sh from the unpacked offline bundle or pass --bundle <file>"
+    AI_PANEL_VERSION_TAG="$prev_tag"
   elif [ -n "${AI_PANEL_VERSION:-}" ]; then
     valid_tag "$AI_PANEL_VERSION" || die "invalid AI_PANEL_VERSION '$AI_PANEL_VERSION'"
     AI_PANEL_VERSION_TAG="$AI_PANEL_VERSION"
@@ -327,6 +373,7 @@ gen_env() {
 AI_PANEL_IMAGE=${IMAGE}
 AI_PANEL_VERSION=${AI_PANEL_VERSION_TAG}
 AI_PANEL_CHANNEL=${CHANNEL}
+$(if [ "$OFFLINE" = 1 ]; then printf '# Offline install: no registry / GitHub access. Upgrade with: sudo bash <new bundle>/install.sh --offline\nAI_PANEL_OFFLINE=1\n'; fi)
 
 # --- public endpoint ---
 AI_PANEL_DOMAIN=${DOMAIN}
@@ -368,7 +415,7 @@ EOF
   local extra=""
   if [ -f "$ENV_FILE" ]; then
     extra=$(as_root cat "$ENV_FILE" 2>/dev/null | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' \
-      | grep -Ev '^(AI_PANEL_IMAGE|AI_PANEL_VERSION|AI_PANEL_CHANNEL|AI_PANEL_DOMAIN|AI_PANEL_ACME_EMAIL|AI_PANEL_HTTP_PORT|JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_DEMO_SEED|AI_PANEL_DEMO_CHAT|AI_PANEL_UPDATE_CHECK|AI_PANEL_WATCHTOWER|AI_PANEL_UPDATER|AI_PANEL_UPDATER_IMAGE|AI_PANEL_UPDATER_TOKEN|AI_PANEL_UPDATER_URL|AI_PANEL_INSTALL_DIR|AI_PANEL_UPDATE_INTERVAL|WATCHTOWER_HTTP_API_TOKEN|WATCHTOWER_HTTP_API_URL)=' || true)
+      | grep -Ev '^(AI_PANEL_IMAGE|AI_PANEL_VERSION|AI_PANEL_CHANNEL|AI_PANEL_OFFLINE|AI_PANEL_DOMAIN|AI_PANEL_ACME_EMAIL|AI_PANEL_HTTP_PORT|JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_DEMO_SEED|AI_PANEL_DEMO_CHAT|AI_PANEL_UPDATE_CHECK|AI_PANEL_WATCHTOWER|AI_PANEL_UPDATER|AI_PANEL_UPDATER_IMAGE|AI_PANEL_UPDATER_TOKEN|AI_PANEL_UPDATER_URL|AI_PANEL_INSTALL_DIR|AI_PANEL_UPDATE_INTERVAL|WATCHTOWER_HTTP_API_TOKEN|WATCHTOWER_HTTP_API_URL)=' || true)
   fi
   if [ -n "$extra" ]; then
     printf '\n# --- custom (preserved from previous .env) ---\n%s\n' "$extra"
@@ -384,6 +431,10 @@ gen_caddyfile() {
   else
     printf '{\n\tauto_https off\n}\n\n'
     printf ':80 {\n'
+  fi
+  if [ -n "$DOMAIN" ] && [ "$TLS_CUSTOM" = 1 ]; then
+    printf '\t# certificate supplied by the operator (install.sh --cert/--key); no ACME\n'
+    printf '\ttls /certs/server.crt /certs/server.key\n\n'
   fi
   cat <<'EOF'
 	# flush_interval -1: stream SSE / chat completions without buffering
@@ -459,6 +510,11 @@ EOF
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+EOF
+  if [ -n "$DOMAIN" ] && [ "$TLS_CUSTOM" = 1 ]; then
+    printf '      - ./certs:/certs:ro\n'
+  fi
+  cat <<'EOF'
     networks:
       - edge
 EOF
@@ -612,6 +668,11 @@ cmd_restore() {
 
 cmd_upgrade() {
   local backup=1 a
+  if [ "$(env_get AI_PANEL_OFFLINE)" = 1 ]; then
+    echo "this is an offline install (no registry access). To upgrade: unpack the newer ai-panel-offline-* bundle and run" >&2
+    echo "  sudo bash <bundle>/install.sh --offline        (data is backed up first)" >&2
+    exit 1
+  fi
   for a in "$@"; do case "$a" in --no-backup) backup=0 ;; esac; done
   if [ -n "${AI_PANEL_VERSION:-}" ]; then
     echo "pinning image tag to AI_PANEL_VERSION=$AI_PANEL_VERSION"
@@ -669,7 +730,7 @@ ai-panel — manage your AI Panel install ($INSTALL_DIR)
   logs [service]      follow logs (gateway|caddy|updater)
   version             running gateway version
   update-status       last console / automatic upgrade result of the updater (state, rollback reason, log)
-  upgrade [--no-backup]  pull newest images for the configured tag, back up data, restart (no health gate:
+  upgrade [--no-backup]  (offline installs: see \`install.sh --offline\`) pull newest images for the configured tag, back up data, restart (no health gate:
                       the console button / automatic upgrades use the updater, which rolls a bad version back)
                       pin / roll back:  AI_PANEL_VERSION=v0.2.0 ai-panel upgrade
   backup [--hot]      tar the data volume into $INSTALL_DIR/backups (brief gateway stop unless --hot)
@@ -767,14 +828,97 @@ wait_for_gateway() {
   die "installation incomplete — fix the cause above and re-run this installer (data and .env are preserved)"
 }
 
+# ------------------------------------------------------- offline bundle ---
+bundle_get() { # bundle_get <KEY>  (reads bundle.env without sourcing it)
+  sed -n "s/^$1=//p" "$BUNDLE_DIR/bundle.env" | tail -n 1
+}
+
+verify_bundle_checksums() { # verify_bundle_checksums <dir>
+  local dir=$1
+  if [ ! -f "$dir/SHA256SUMS" ]; then warn "bundle has no SHA256SUMS; integrity not checked"; return 0; fi
+  if have sha256sum; then
+    (cd "$dir" && sha256sum -c SHA256SUMS >/dev/null 2>&1) || die "bundle checksum mismatch: the files are corrupted or were modified. Copy the bundle again (and compare the .sha256 published with the release)."
+  elif have shasum; then
+    (cd "$dir" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1) || die "bundle checksum mismatch: the files are corrupted or were modified."
+  else
+    warn "neither sha256sum nor shasum found; bundle integrity not checked"
+  fi
+}
+
+# Locate + validate the bundle and derive image / version from it. Sets BUNDLE_DIR, PIN_VERSION, IMAGE.
+prepare_offline() {
+  [ "$OFFLINE" = 1 ] || return 0
+  local src=$BUNDLE self
+  self="${BASH_SOURCE[0]:-}"
+  if [ -z "$src" ] && [ -n "$self" ] && [ -f "$(dirname "$self")/images.tar" ]; then
+    src=$(cd "$(dirname "$self")" && pwd)
+  fi
+  if [ -z "$src" ]; then
+    # reconfigure an existing offline install (domain, port, certificate) with the images already on the host
+    [ -n "$(env_get AI_PANEL_VERSION)" ] || die "--offline needs the offline bundle: run install.sh from the unpacked ai-panel-offline-* directory, or pass --bundle <ai-panel-offline-*.tar.gz>"
+    info "Offline: no bundle given, reusing the images already on this host"
+    return 0
+  fi
+  if [ -f "$src" ]; then
+    case "$src" in *.tar.gz|*.tgz) ;; *) die "--bundle must be an ai-panel-offline-*.tar.gz file or an unpacked directory" ;; esac
+    BUNDLE_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ai-panel-bundle.XXXXXX")
+    trap 'rm -rf "$BUNDLE_TMP"' EXIT
+    info "Unpacking $src"
+    tar -xzf "$src" -C "$BUNDLE_TMP" || die "could not unpack $src"
+    local f; f=$(find "$BUNDLE_TMP" -maxdepth 2 -name bundle.env | head -n 1)
+    [ -n "$f" ] || die "$src is not an AI Panel offline bundle (no bundle.env)"
+    src=$(dirname "$f")
+  fi
+  [ -d "$src" ] && [ -f "$src/bundle.env" ] && [ -f "$src/images.tar" ] || die "'$src' is not an AI Panel offline bundle (needs bundle.env and images.tar)"
+  BUNDLE_DIR=$src
+  [ "$(bundle_get BUNDLE_FORMAT)" = 1 ] || die "unsupported bundle format '$(bundle_get BUNDLE_FORMAT)': use the install.sh that ships inside the bundle"
+  local bver barch bimg
+  bver=$(bundle_get BUNDLE_VERSION); barch=$(bundle_get BUNDLE_ARCH); bimg=$(bundle_get GATEWAY_IMAGE)
+  valid_tag "$bver" || die "bundle has an invalid version '$bver'"
+  valid_image "$bimg" || die "bundle has an invalid image '$bimg'"
+  [ "$barch" = "$ARCH" ] || die "this bundle is for $barch but the server is $ARCH: build or download the $ARCH bundle"
+  if [ -n "$PIN_VERSION" ] && [ "$PIN_VERSION" != "$bver" ]; then die "--version $PIN_VERSION does not match the bundle ($bver)"; fi
+  verify_bundle_checksums "$BUNDLE_DIR"
+  PIN_VERSION=$bver
+  [ -n "$IMAGE" ] || IMAGE=$bimg
+  info "Offline bundle: AI Panel $bver ($barch)"
+}
+
+load_bundle_images() {
+  [ -n "$BUNDLE_DIR" ] || return 0
+  info "Loading images from the bundle (no network)"
+  if [ "$DRY_RUN" = 1 ]; then
+    printf '  [dry-run] docker load -i %s/images.tar\n' "$BUNDLE_DIR"
+    return 0
+  fi
+  as_root docker load -i "$BUNDLE_DIR/images.tar" >/dev/null || die "docker load failed (disk full? corrupted bundle?)"
+  as_root docker image inspect "$IMAGE:$AI_PANEL_VERSION_TAG" >/dev/null 2>&1 \
+    || die "image $IMAGE:$AI_PANEL_VERSION_TAG is not in the bundle (was --image changed?)"
+}
+
+# Install / rotate the operator's TLS certificate (--cert/--key).
+install_tls_files() {
+  [ -n "$TLS_CERT_SRC" ] || return 0
+  run_root mkdir -p "$INSTALL_DIR/certs"
+  if [ "$DRY_RUN" = 1 ]; then
+    printf '  [dry-run] install %s -> %s/certs/server.crt, %s -> %s/certs/server.key (mode 600)\n' "$TLS_CERT_SRC" "$INSTALL_DIR" "$TLS_KEY_SRC" "$INSTALL_DIR"
+    return 0
+  fi
+  as_root install -m 644 "$TLS_CERT_SRC" "$INSTALL_DIR/certs/server.crt"
+  as_root install -m 600 "$TLS_KEY_SRC" "$INSTALL_DIR/certs/server.key"
+  TLS_UPDATED=1
+}
+
 # ------------------------------------------------------------------ main ---
 do_install() {
+  prepare_offline
   resolve_config
 
   info "Install dir: $INSTALL_DIR"
   info "Image: $IMAGE:$AI_PANEL_VERSION_TAG (channel: $CHANNEL)"
   if [ -n "$DOMAIN" ]; then info "Endpoint: https://$DOMAIN (automatic HTTPS)"; else info "Endpoint: http://<server-ip>:$HTTP_PORT (no TLS — use --domain for HTTPS)"; fi
-  if [ "$UPDATER" = 1 ]; then info "Auto-upgrade: AI Panel updater enabled ($UPDATER_IMAGE)"; else info "Auto-upgrade: disabled (upgrade manually with: ai-panel upgrade)"; fi
+  if [ "$OFFLINE" = 1 ]; then info "Mode: offline (no registry, GitHub or Let's Encrypt access needed)"; fi
+  if [ "$UPDATER" = 1 ]; then info "Auto-upgrade: AI Panel updater enabled ($UPDATER_IMAGE)"; elif [ "$OFFLINE" = 1 ]; then info "Auto-upgrade: not available offline (unpack a newer bundle and re-run this installer)"; else info "Auto-upgrade: disabled (upgrade manually with: ai-panel upgrade)"; fi
 
   if [ "$DRY_RUN" = 0 ]; then
     for p in $([ -n "$DOMAIN" ] && echo "80 443" || echo "$HTTP_PORT"); do
@@ -784,27 +928,47 @@ do_install() {
     done
   fi
 
+  if [ "$OFFLINE" = 1 ]; then
+    # images first: a bad bundle must fail before anything on disk or in the running install changes
+    load_bundle_images
+    if [ "$DRY_RUN" = 0 ] && [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$AI_PANEL_VERSION_TAG" ] && [ -x "$CLI_PATH" ] \
+       && [ "${AI_PANEL_SKIP_BACKUP:-0}" != 1 ]; then
+      info "Backing up the data before switching $PREV_TAG -> $AI_PANEL_VERSION_TAG"
+      as_root "$CLI_PATH" backup --keep-stopped || die "backup failed; nothing was changed. Fix the cause, or re-run with AI_PANEL_SKIP_BACKUP=1 to continue without a backup."
+    fi
+  fi
+
   run_root mkdir -p "$INSTALL_DIR" "$INSTALL_DIR/backups"
   run_root chmod 755 "$INSTALL_DIR"
+  install_tls_files
   gen_env       | write_file 600 "$ENV_FILE"
   gen_compose   | write_file 644 "$COMPOSE_FILE"
   gen_caddyfile | write_file 644 "$CADDY_FILE"
 
-  info "Pulling images"
-  if [ "$DRY_RUN" = 1 ]; then
-    printf '  [dry-run] docker compose --project-directory %s pull\n' "$INSTALL_DIR"
-  elif ! dc pull; then
-    die "image pull failed. If $IMAGE:$AI_PANEL_VERSION_TAG (or the updater image $UPDATER_IMAGE) is not public yet, the owner must publish a release and set the GHCR packages to public (see docs/DEPLOY.md)."
+  if [ "$OFFLINE" = 1 ]; then
+    info "Offline: not pulling images"
+  else
+    info "Pulling images"
+    if [ "$DRY_RUN" = 1 ]; then
+      printf '  [dry-run] docker compose --project-directory %s pull\n' "$INSTALL_DIR"
+    elif ! dc pull; then
+      die "image pull failed. If $IMAGE:$AI_PANEL_VERSION_TAG (or the updater image $UPDATER_IMAGE) is not public yet, the owner must publish a release and set the GHCR packages to public (see docs/DEPLOY.md). On a server without internet access use: install.sh --offline"
+    fi
   fi
 
   info "Starting services"
+  local pull_flag=""
+  if [ "$OFFLINE" = 1 ]; then pull_flag="--pull never"; fi
   if [ "$DRY_RUN" = 1 ]; then
-    printf '  [dry-run] docker compose --project-directory %s up -d --remove-orphans\n' "$INSTALL_DIR"
+    printf '  [dry-run] docker compose --project-directory %s up -d --remove-orphans %s\n' "$INSTALL_DIR" "$pull_flag"
   else
     if [ "$MIGRATING_WATCHTOWER" = 1 ]; then
       info "Migrating from Watchtower to the AI Panel updater (the old watchtower container is removed; data and secrets are kept)"
     fi
-    dc up -d --remove-orphans
+    # shellcheck disable=SC2086  # pull_flag is empty or the two words "--pull never"
+    dc up -d --remove-orphans $pull_flag
+    # a rotated certificate is only read when Caddy starts
+    if [ "$TLS_UPDATED" = 1 ]; then dc restart caddy >/dev/null 2>&1 || true; fi
     # Only Watchtower used this network. Best-effort and unconditional: a first, failed migration attempt
     # rewrites .env, so a re-run no longer knows it is a migration.
     as_root docker network rm ai-panel_egress >/dev/null 2>&1 || true
@@ -840,14 +1004,20 @@ do_install() {
   strip_admin_password
   printf '\nNext steps:\n'
   printf '  1. Sign in and add an upstream provider key (Providers), then create a Panel key.\n'
-  if [ -z "$DOMAIN" ]; then
+  if [ -z "$DOMAIN" ] && [ "$OFFLINE" = 1 ]; then
+    printf '  2. HTTPS: re-run  bash install.sh --offline --domain your.host --cert server.crt --key server.key  (or use your own TLS proxy).\n'
+  elif [ -z "$DOMAIN" ]; then
     printf '  2. Point a domain at this server and re-run:  bash install.sh --domain your.domain --email you@example.com\n'
+  elif [ "$TLS_CUSTOM" = 1 ]; then
+    printf '  2. Make sure %s resolves to this server (internal DNS / hosts) and ports 80/443 are open; clients must trust your CA.\n' "$DOMAIN"
   else
     printf '  2. Make sure DNS for %s resolves here and ports 80/443 are open; first HTTPS cert can take ~1 min.\n' "$DOMAIN"
   fi
   if [ "$UPDATER" = 1 ]; then
     printf '  3. Updates: checked every %ss automatically, or click "Upgrade now" in the console update notice.\n' "$UPDATE_INTERVAL"
     printf '     A new version that fails its health check is rolled back automatically (ai-panel update-status).\n'
+  elif [ "$OFFLINE" = 1 ]; then
+    printf '  3. Updates: offline install. Unpack a newer ai-panel-offline-* bundle and run  sudo bash <bundle>/install.sh --offline  (data is backed up first).\n'
   else
     printf '  3. Updates: run  ai-panel upgrade  when a new version is announced.\n'
   fi
@@ -895,6 +1065,10 @@ main() {
     do_uninstall
     exit 0
   fi
+  [ "$INSTALL_DIR_SET" = 1 ] || resolve_install_dir
+  # an install made with --offline stays offline until --online is given
+  [ -n "$OFFLINE" ] || OFFLINE=$(env_get AI_PANEL_OFFLINE)
+  [ "$OFFLINE" = 1 ] || OFFLINE=0
   if [ "$DRY_RUN" = 1 ] && ! have docker; then
     printf '  [dry-run] would install Docker via get.docker.com (not found)\n'
   else

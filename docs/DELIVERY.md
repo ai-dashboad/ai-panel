@@ -38,6 +38,7 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | Marketplace auto-delivery | **Not shipped** | Roadmap |
 | Subscription plan engine | **Partial** | Request workflow only |
 | VPS one-click install (`deploy/install.sh`) | **Generated + locally smoke-tested; not run on a real VPS** | See [Deployment & upgrade status](#deployment--upgrade-status) |
+| Offline / intranet install (`install.sh --offline`, `scripts/make-offline-bundle.sh`, own TLS certificate) | **Verified on Docker Desktop (arm64) with real images; not run on an air-gapped Linux server; CI bundle job untested until the first release that contains it** | [DEPLOY.md §5](DEPLOY.md#5-offline--intranet-install). Real run: bundle built from GHCR, local image deleted, install from bundle (`up --pull never`), upgrade 0.6.7 → 0.7.0 with automatic data backup, HTTPS with a supplied certificate. 35 more checks in `deploy/test-install.sh`; e2e asserts the console requests nothing from another host |
 | Versioning / update notice / console upgrade | **Updater (health gate + rollback) verified end to end against a real Docker daemon and a local registry; not yet against GHCR / a Linux VPS** | [DEPLOY.md](DEPLOY.md), [UPGRADE.md](UPGRADE.md) |
 | Release pipeline (GHCR multi-arch + GitHub Release) | **Workflow written; never executed** | First tag will be the first real run |
 
