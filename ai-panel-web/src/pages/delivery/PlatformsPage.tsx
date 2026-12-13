@@ -142,7 +142,6 @@ export default function PlatformsPage() {
         loading={loading}
         dataSource={rows}
         scroll={{ x: 1200 }}
-        locale={{ emptyText: t('common.noData') }}
         columns={[
           { title: t('platforms.colCode'), dataIndex: 'platform', width: 120 },
           { title: t('platforms.colName'), dataIndex: 'name', width: 150 },

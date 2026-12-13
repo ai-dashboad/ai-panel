@@ -23,5 +23,13 @@
   "skus": "製品 SKU",
   "orders": "外部注文",
   "settings": "設定",
-  "security": "セキュリティ"
+  "security": "セキュリティ",
+  "publicPricing": "料金",
+  "publicDocs": "ドキュメント",
+  "publicTopUp": "チャージ",
+  "publicSignIn": "ログイン",
+  "publicSignUp": "新規登録",
+  "publicConsole": "コンソール",
+  "publicFooter": "AI Gateway · セルフホストの OpenAI / Anthropic 互換ゲートウェイ · BYOK",
+  "publicFooterSignIn": "ログイン"
 }

@@ -64,6 +64,19 @@
   &:hover:not(.is-home) {
     background: var(--dc-brand);
   }
+
+  &.is-home {
+    background: transparent;
+    box-shadow: none;
+    overflow: hidden;
+  }
+}
+
+.dc-rail__logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .dc-rail__sep {

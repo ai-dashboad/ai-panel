@@ -11,6 +11,16 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+### Changed
+- Console UI now follows the same Discord-style look as the sign-in page: the 404 page and the first-run setup page
+  use the illustrated background, the console logo is the new brand mark, empty tables/charts show an illustrated
+  "no data" state, and modals, drawers, tooltips, tables and primary buttons share the refined styling.
+- The public layout (pricing / docs navigation and footer) is now translated (English, 简体中文, 日本語).
+
+### Fixed
+- Light theme: code chips, the dashboard donut and a few muted/positive texts used hard-coded dark-theme colors and
+  were hard to read; they now follow the theme.
+
 ## [0.6.5] - 2026-12-13
 
 ### Changed

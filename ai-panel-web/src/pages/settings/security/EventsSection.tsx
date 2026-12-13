@@ -1,6 +1,7 @@
 import { Card, Table, Tag } from 'antd'
 import { useI18n } from '@/i18n/useI18n'
 import type { SecurityEvent } from '@/types/auth'
+import EmptyState from '@/components/EmptyState'
 
 const KNOWN_METHODS = ['password', 'passkey', 'qr', 'mfa', 'totp', 'recovery', 'oauth']
 
@@ -23,7 +24,7 @@ export default function EventsSection({ events }: { events: SecurityEvent[] }) {
         dataSource={events}
         pagination={false}
         scroll={{ x: 'max-content' }}
-        locale={{ emptyText: t('security.eventsEmpty') }}
+        locale={{ emptyText: <EmptyState compact title={t('security.eventsEmpty')} /> }}
         data-testid="events-table"
         columns={[
           {

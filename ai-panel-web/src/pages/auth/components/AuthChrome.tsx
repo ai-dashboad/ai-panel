@@ -90,18 +90,19 @@ function curve(c: Chip) {
 }
 
 /** Decorative backdrop (provider chips wired to the centre), top bar and tagline shared by every auth page. */
-export default function AuthChrome() {
+export default function AuthChrome({ cards = true }: { cards?: boolean }) {
   const { t } = useI18n(['auth'])
   const [stats, setStats] = useState<ProviderStat[]>([])
   useEffect(() => {
     let alive = true
+    if (!cards) return undefined
     void loadProviders().then((list) => {
       if (alive) setStats(list)
     })
     return () => {
       alive = false
     }
-  }, [])
+  }, [cards])
   const chips: Chip[] = stats.map((st, i) => {
     const d = describeProvider(st.id)
     const slot = SLOTS[i]

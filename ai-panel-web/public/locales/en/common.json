@@ -6,5 +6,6 @@
   "noData": "No data",
   "available": "Available",
   "held": "held",
-  "heldHint": "Funds reserved by in-flight requests; they are settled or released when the requests finish."
+  "heldHint": "Funds reserved by in-flight requests; they are settled or released when the requests finish.",
+  "emptyHint": "Nothing here yet"
 }

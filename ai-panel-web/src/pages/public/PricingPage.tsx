@@ -109,7 +109,6 @@ export default function PricingPage() {
           dataSource={filtered}
           pagination={{ pageSize: 20, showSizeChanger: false }}
           scroll={{ x: 1100 }}
-          locale={{ emptyText: t('common.noData') }}
           columns={[
             {
               title: t('pricing.colModel'),

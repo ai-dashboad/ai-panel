@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   Button,
   Descriptions,
-  Empty,
   Input,
   Modal,
   Pagination,
@@ -19,6 +18,7 @@ import dayjs from 'dayjs'
 import { deliveryApi } from '@/api/delivery'
 import type { ExternalOrder, DeliveryLog, PlatformConfig } from '@/types/delivery'
 import { useI18n } from '@/i18n/useI18n'
+import EmptyState from '@/components/EmptyState'
 
 const { Text } = Typography
 
@@ -231,7 +231,7 @@ export default function OrdersPage() {
         dataSource={rows}
         pagination={false}
         scroll={{ x: 1200 }}
-        locale={{ emptyText: <Empty description={t('common.noData')} /> }}
+        locale={{ emptyText: <EmptyState compact title={t('common.noData')} /> }}
         columns={[
           { title: t('orders.colId'), dataIndex: 'externalOrderId', width: 150 },
           {

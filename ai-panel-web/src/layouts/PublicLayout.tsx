@@ -1,16 +1,17 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Button } from 'antd'
 import BrandMark from '@/components/BrandMark'
+import { useI18n } from '@/i18n/useI18n'
 import { useUserStore } from '@/stores/user'
 import './PublicLayout.scss'
 
-const nav = [
-  { to: '/pricing', label: '模型价格' },
-  { to: '/docs', label: '接入文档' },
-]
-
 export default function PublicLayout() {
   const token = useUserStore((s) => s.token)
+  const { t } = useI18n(['nav'])
+  const nav = [
+    { to: '/pricing', label: t('nav.publicPricing') },
+    { to: '/docs', label: t('nav.publicDocs') },
+  ]
 
   return (
     <div className="public-shell">
@@ -22,26 +23,22 @@ export default function PublicLayout() {
           </Link>
           <nav className="public-nav">
             {nav.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => (isActive ? 'is-active' : undefined)}
-              >
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'is-active' : undefined)}>
                 {item.label}
               </NavLink>
             ))}
-            <Link to={token ? '/recharge' : '/login'}>Top-up</Link>
+            <Link to={token ? '/recharge' : '/login'}>{t('nav.publicTopUp')}</Link>
           </nav>
           <div className="public-actions">
             {token ? (
               <Link to="/dashboard">
-                <Button type="primary">控制台</Button>
+                <Button type="primary">{t('nav.publicConsole')}</Button>
               </Link>
             ) : (
               <>
-                <Link to="/login">登录</Link>
+                <Link to="/login">{t('nav.publicSignIn')}</Link>
                 <Link to="/register">
-                  <Button type="primary">注册</Button>
+                  <Button type="primary">{t('nav.publicSignUp')}</Button>
                 </Link>
               </>
             )}
@@ -53,11 +50,11 @@ export default function PublicLayout() {
       </main>
       <footer className="public-footer">
         <div className="public-footer__inner">
-          <span>AI Gateway · self-hosted OpenAI / Anthropic gateway · BYOK upstream</span>
+          <span>{t('nav.publicFooter')}</span>
           <div className="public-footer__links">
-            <Link to="/pricing">模型价格</Link>
-            <Link to="/docs">接入文档</Link>
-            <Link to="/login">登录</Link>
+            <Link to="/pricing">{t('nav.publicPricing')}</Link>
+            <Link to="/docs">{t('nav.publicDocs')}</Link>
+            <Link to="/login">{t('nav.publicFooterSignIn')}</Link>
           </div>
         </div>
       </footer>

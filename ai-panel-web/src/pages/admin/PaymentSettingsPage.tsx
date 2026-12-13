@@ -3,7 +3,6 @@ import {
   Alert,
   Button,
   Card,
-  Empty,
   Input,
   InputNumber,
   Popconfirm,
@@ -28,6 +27,7 @@ import {
 } from '@/api/payment'
 import { useI18n } from '@/i18n/useI18n'
 import './PaymentSettingsPage.scss'
+import EmptyState from '@/components/EmptyState'
 
 const { Text } = Typography
 
@@ -407,7 +407,7 @@ export default function PaymentSettingsPage() {
           dataSource={orders}
           data-testid="admin-payment-orders"
           scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <Empty description={t('payment.noOrders')} /> }}
+          locale={{ emptyText: <EmptyState compact title={t('payment.noOrders')} /> }}
           pagination={{
             current: page,
             pageSize,

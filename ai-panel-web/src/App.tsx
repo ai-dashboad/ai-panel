@@ -15,7 +15,9 @@ import {
   normalizeLanguage,
   type AppLanguage,
 } from './i18n/languages'
+import EmptyState from './components/EmptyState'
 import './theme/tokens.css'
+import './styles/discord-overlays.scss'
 
 type AntdLocale = Awaited<ReturnType<typeof loadAntdLocale>>
 
@@ -59,7 +61,7 @@ function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ConfigProvider locale={antdLocale} theme={getDiscordTheme(mode)}>
+    <ConfigProvider locale={antdLocale} theme={getDiscordTheme(mode)} renderEmpty={() => <EmptyState compact />}>
       <AntApp>{children}</AntApp>
     </ConfigProvider>
   )

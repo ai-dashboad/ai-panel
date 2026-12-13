@@ -183,7 +183,6 @@ export default function SkusPage() {
         loading={loading}
         dataSource={rows}
         scroll={{ x: 1200 }}
-        locale={{ emptyText: t('common.noData') }}
         columns={[
           { title: t('skus.colSku'), dataIndex: 'sku', width: 150 },
           { title: t('skus.colName'), dataIndex: 'name', width: 180 },

@@ -1,0 +1,204 @@
+/*
+ * Console-wide polish that Ant Design tokens cannot express: modals, buttons, tables, tooltips and the shared
+ * empty state. Everything reads --dc-* variables so dark and light stay in sync.
+ */
+
+/* ---- Modal: Discord-like sheet with a separated footer ---- */
+.ant-modal .ant-modal-content {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--dc-border-strong);
+  background: var(--dc-bg-primary);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.ant-modal .ant-modal-header {
+  margin: 0;
+  padding: 20px 24px 8px;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.ant-modal .ant-modal-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--dc-header);
+}
+
+.ant-modal .ant-modal-body {
+  padding: 8px 24px 20px;
+  color: var(--dc-text);
+}
+
+.ant-modal .ant-modal-footer {
+  margin: 0;
+  padding: 14px 24px;
+  background: var(--dc-bg-secondary);
+  border-top: 1px solid var(--dc-border);
+}
+
+.ant-modal .ant-modal-close {
+  top: 16px;
+  inset-inline-end: 16px;
+  border-radius: 999px;
+
+  &:hover {
+    background: var(--dc-bg-mod-hover);
+  }
+}
+
+.ant-modal-confirm .ant-modal-confirm-body-wrapper {
+  padding: 24px;
+}
+
+/* ---- Drawer / popover / tooltip / dropdown ---- */
+.ant-drawer .ant-drawer-content {
+  background: var(--dc-bg-primary);
+}
+
+.ant-drawer .ant-drawer-header {
+  border-bottom: 1px solid var(--dc-border);
+}
+
+.ant-tooltip .ant-tooltip-inner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dc-toast-fg);
+  background: var(--dc-toast-bg);
+  box-shadow: var(--dc-shadow-elev);
+}
+
+.ant-tooltip .ant-tooltip-arrow::before,
+.ant-tooltip .ant-tooltip-arrow::after {
+  background: var(--dc-toast-bg);
+}
+
+.ant-popover .ant-popover-inner,
+.ant-dropdown .ant-dropdown-menu,
+.ant-select-dropdown {
+  border-radius: 12px;
+  border: 1px solid var(--dc-border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+}
+
+/* ---- Buttons: same refined primary as the sign-in pages ---- */
+.ant-btn.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled):not(.ant-btn-disabled) {
+  border: 0;
+  font-weight: 600;
+  background: linear-gradient(135deg, #6571f5 0%, #4752c4 100%);
+  box-shadow: 0 4px 12px rgba(88, 101, 242, 0.35);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+
+  &:hover {
+    background: linear-gradient(135deg, #7480ff 0%, #525fd8 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(88, 101, 242, 0.45);
+  }
+
+  &:active {
+    transform: none;
+  }
+}
+
+.ant-btn.ant-btn-variant-solid.ant-btn-color-dangerous:not(:disabled):not(.ant-btn-disabled) {
+  font-weight: 600;
+}
+
+.ant-btn-default:not(:disabled):hover {
+  border-color: var(--dc-brand);
+}
+
+/* ---- Tables, tags, tabs ---- */
+.ant-table-wrapper .ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ant-table-wrapper .ant-table-container {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.ant-tag {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* ---- Shared empty state ---- */
+.dc-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 28px 16px;
+  text-align: center;
+
+  &.is-compact {
+    gap: 2px;
+    padding: 12px 8px;
+  }
+
+  &__shadow {
+    fill: rgba(0, 0, 0, 0.22);
+  }
+
+  &__card {
+    fill: var(--dc-bg-tertiary);
+    stroke: var(--dc-border-strong);
+    stroke-width: 1;
+  }
+
+  &__line {
+    fill: var(--dc-border-strong);
+  }
+
+  &__title {
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--dc-header);
+  }
+
+  &.is-compact &__title {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--dc-text-muted);
+  }
+
+  &__desc {
+    max-width: 320px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--dc-text-muted);
+  }
+
+  &__action {
+    margin-top: 10px;
+  }
+}
+
+html[data-theme='light'] .dc-empty-state {
+  &__shadow {
+    fill: rgba(88, 101, 242, 0.18);
+  }
+
+  &__card {
+    fill: #fff;
+  }
+}
+
+/* The dashboard chart wells show it over a dashed box; drop the dashes now that there is an illustration. */
+.dc-empty:has(.dc-empty-state) {
+  border-style: solid;
+  border-color: var(--dc-border);
+}

@@ -1,5 +1,6 @@
-import { Button, Card, Steps, Typography, message } from 'antd'
+import { Button, Steps, message } from 'antd'
 import { useNavigate } from 'react-router-dom'
+import AuthCardLayout from '@/pages/auth/components/AuthCardLayout'
 import { useI18n } from '@/i18n/useI18n'
 
 export default function SetupPage() {
@@ -13,26 +14,24 @@ export default function SetupPage() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: '48px auto', padding: 24 }}>
-      <Card>
-        <Typography.Title level={3}>{t('setup.title')}</Typography.Title>
-        <Typography.Paragraph type="secondary">{t('setup.hint')}</Typography.Paragraph>
-        <Steps
-          direction="vertical"
-          current={0}
-          items={[
-            { title: t('setup.step1'), description: t('setup.step1Desc') },
-            { title: t('setup.step2'), description: t('setup.step2Desc') },
-            { title: t('setup.step3'), description: t('setup.step3Desc') },
-          ]}
-        />
-        <div style={{ marginTop: 24, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <Button type="primary" onClick={() => finish('/api-keys')}>
-            {t('setup.goKeys')}
-          </Button>
-          <Button onClick={() => finish('/dashboard')}>{t('setup.goConsole')}</Button>
-        </div>
-      </Card>
-    </div>
+    <AuthCardLayout title={t('setup.title')} subtitle={t('setup.hint')} testId="setup-page" wide>
+      <Steps
+        orientation="vertical"
+        current={0}
+        items={[
+          { title: t('setup.step1'), content: t('setup.step1Desc') },
+          { title: t('setup.step2'), content: t('setup.step2Desc') },
+          { title: t('setup.step3'), content: t('setup.step3Desc') },
+        ]}
+      />
+      <div className="auth-actions auth-actions--start">
+        <Button type="primary" size="large" onClick={() => finish('/api-keys')}>
+          {t('setup.goKeys')}
+        </Button>
+        <Button size="large" onClick={() => finish('/dashboard')}>
+          {t('setup.goConsole')}
+        </Button>
+      </div>
+    </AuthCardLayout>
   )
 }

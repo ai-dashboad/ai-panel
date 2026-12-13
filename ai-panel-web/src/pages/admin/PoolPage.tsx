@@ -120,7 +120,6 @@ export default function PoolPage() {
         dataSource={providers}
         loading={loading}
         pagination={false}
-        locale={{ emptyText: t('common.noData') }}
         columns={[
           { title: t('pool.provider'), dataIndex: 'providerName', width: 140 },
           { title: t('pool.code'), dataIndex: 'providerCode', width: 120 },
@@ -163,7 +162,6 @@ export default function PoolPage() {
         loading={loading}
         size="small"
         pagination={false}
-        locale={{ emptyText: t('common.noData') }}
         columns={[
           {
             title: t('pool.time'),

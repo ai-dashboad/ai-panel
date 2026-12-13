@@ -29,6 +29,7 @@ import { useI18n } from '@/i18n/useI18n'
 import PayModal from './PayModal'
 import '../../styles/resource-page.scss'
 import './RechargePage.scss'
+import EmptyState from '@/components/EmptyState'
 
 function statusColor(status: string) {
   const s = (status || '').toLowerCase()
@@ -448,7 +449,7 @@ export default function RechargePage() {
             size="middle"
             scroll={{ x: 'max-content' }}
             pagination={{ pageSize: 8, hideOnSinglePage: true }}
-            locale={{ emptyText: <Empty description={t('payment.noPayments')} /> }}
+            locale={{ emptyText: <EmptyState compact title={t('payment.noPayments')} /> }}
             columns={[
               { title: t('recharge.colOrder'), dataIndex: 'orderNo', ellipsis: true, width: 220 },
               {
@@ -514,7 +515,7 @@ export default function RechargePage() {
           dataSource={orders}
           data-testid="recharge-orders"
           pagination={{ pageSize: 10, hideOnSinglePage: true }}
-          locale={{ emptyText: <Empty description={t('recharge.noRequests')} /> }}
+          locale={{ emptyText: <EmptyState compact title={t('recharge.noRequests')} /> }}
           columns={[
             { title: t('recharge.colOrder'), dataIndex: 'externalOrderId', ellipsis: true },
             { title: t('recharge.colSku'), dataIndex: 'sku', width: 140 },

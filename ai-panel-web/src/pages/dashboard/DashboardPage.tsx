@@ -9,6 +9,7 @@ import { adminApi } from '@/api/admin'
 import { apiKeyApi } from '@/api/apiKey'
 import { providerApi } from '@/api/provider'
 import { useUserStore } from '@/stores/user'
+import EmptyState from '@/components/EmptyState'
 import { useI18n } from '@/i18n/useI18n'
 import '@/styles/discord-stats.scss'
 
@@ -201,7 +202,7 @@ export default function DashboardPage() {
             rowKey="id"
             dataSource={recentCalls}
             pagination={false}
-            locale={{ emptyText: t('dashboard.noData') }}
+            locale={{ emptyText: <EmptyState compact title={t('dashboard.noData')} /> }}
             columns={[
               {
                 title: t('dashboard.colTime'),
@@ -248,9 +249,7 @@ function UsageChart({
   if (!data.length) {
     return (
       <div className="dc-empty">
-        <div>
-          <strong>{emptyText}</strong>
-        </div>
+        <EmptyState title={emptyText} />
       </div>
     )
   }
@@ -330,9 +329,7 @@ function ModelPieChart({
   if (!data.length) {
     return (
       <div className="dc-empty" style={{ height: 260 }}>
-        <div>
-          <strong>{emptyText}</strong>
-        </div>
+        <EmptyState title={emptyText} />
       </div>
     )
   }
@@ -381,12 +378,12 @@ function ModelPieChart({
         {slices.map((slice, i) => (
           <path key={i} d={slice.path} fill={slice.color} filter="url(#dcDonutGlow)" opacity={0.95} />
         ))}
-        <circle cx={centerX} cy={centerY} r={innerRadius - 2} fill="#2b2d31" />
+        <circle cx={centerX} cy={centerY} r={innerRadius - 2} style={{ fill: 'var(--dc-bg-secondary)' }} />
         <text
           x={centerX}
           y={centerY - 4}
           textAnchor="middle"
-          fill="#f2f3f5"
+          style={{ fill: 'var(--dc-header)' }}
           fontSize="18"
           fontWeight="700"
         >

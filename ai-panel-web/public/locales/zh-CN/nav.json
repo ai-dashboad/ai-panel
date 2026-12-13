@@ -23,5 +23,13 @@
   "skus": "商品 SKU",
   "orders": "外部订单",
   "settings": "设置",
-  "security": "账户安全"
+  "security": "账户安全",
+  "publicPricing": "模型价格",
+  "publicDocs": "接入文档",
+  "publicTopUp": "充值",
+  "publicSignIn": "登录",
+  "publicSignUp": "注册",
+  "publicConsole": "控制台",
+  "publicFooter": "AI Gateway · 自托管的 OpenAI / Anthropic 兼容网关 · 自带上游密钥(BYOK)",
+  "publicFooterSignIn": "登录"
 }

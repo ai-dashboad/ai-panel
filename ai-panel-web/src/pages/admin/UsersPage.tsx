@@ -195,7 +195,6 @@ export default function UsersPage() {
         loading={loading}
         dataSource={rows}
         scroll={{ x: 1280 }}
-        locale={{ emptyText: t('common.noData') }}
         columns={[
           { title: t('users.colUser'), dataIndex: 'username', width: 120 },
           { title: t('users.colEmail'), dataIndex: 'email', width: 160 },
@@ -337,7 +336,7 @@ export default function UsersPage() {
         okText={t('users.confirm')}
         cancelText={t('users.cancel')}
       >
-        <div style={{ marginBottom: 12, color: '#666' }}>
+        <div style={{ marginBottom: 12, color: 'var(--dc-text-muted)' }}>
           {current?.username} · ${Number(current?.balance || 0).toFixed(2)} ·{' '}
           {Number(current?.billingRate && current.billingRate > 0 ? current.billingRate : 1).toFixed(2)}×
         </div>
@@ -365,7 +364,7 @@ export default function UsersPage() {
         okText={t('users.confirm')}
         cancelText={t('users.cancel')}
       >
-        <div style={{ marginBottom: 12, color: '#666' }}>{current?.username}</div>
+        <div style={{ marginBottom: 12, color: 'var(--dc-text-muted)' }}>{current?.username}</div>
         <Form form={rateForm} layout="vertical">
           <Form.Item
             name="billingRate"
@@ -389,7 +388,6 @@ export default function UsersPage() {
           loading={billsLoading}
           size="small"
           pagination={false}
-          locale={{ emptyText: t('common.noData') }}
           columns={[
             {
               title: t('users.colTime'),

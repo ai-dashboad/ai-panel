@@ -203,11 +203,11 @@
       }
       &.deepseek {
         background: rgba(88,101,242,0.16);
-        color: #c9cdfb;
+        color: var(--dc-code-text);
       }
       &.moonshot {
         background: rgba(88,101,242,0.2);
-        color: #c9cdfb;
+        color: var(--dc-code-text);
       }
     }
 

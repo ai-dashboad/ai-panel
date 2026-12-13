@@ -148,7 +148,6 @@ export default function AlertsPage() {
         dataSource={events}
         size="small"
         pagination={false}
-        locale={{ emptyText: t('common.noData') }}
         columns={[
           {
             title: t('alerts.time'),

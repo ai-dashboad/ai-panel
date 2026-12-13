@@ -26,6 +26,7 @@ html[data-theme='dark'] {
   --dc-interactive-hover: #dbdee1;
   --dc-channel-icon: #80848e;
 
+  --dc-code-text: #c9cdfb;
   --dc-positive: #23a559;
   --dc-danger: #f23f43;
   --dc-warning: #f0b232;
@@ -75,6 +76,7 @@ html[data-theme='light'] {
   --dc-interactive-hover: #060607;
   --dc-channel-icon: #6d6f78;
 
+  --dc-code-text: #4752c4;
   --dc-positive: #248046;
   --dc-danger: #da373c;
   --dc-warning: #a12828;

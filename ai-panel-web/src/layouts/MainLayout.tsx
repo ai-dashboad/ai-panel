@@ -34,6 +34,7 @@ import { billingApi } from '@/api/billing'
 import { useI18n } from '@/i18n/useI18n'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import { useResolvedTheme } from '@/theme/useResolvedTheme'
+import BrandMark from '@/components/BrandMark'
 import DemoBanner from '@/components/DemoBanner'
 import UpdateNotice from '@/components/UpdateNotice'
 import { displayVersion, useSystemVersion } from '@/stores/systemVersion'
@@ -168,7 +169,7 @@ export default function MainLayout() {
       <aside className="dc-rail" aria-label="AI Gateway">
         <Tooltip title="AI Gateway" placement="right">
           <button type="button" className="dc-rail__guild is-home" onClick={() => navigate('/dashboard')}>
-            <span>AG</span>
+            <BrandMark size={48} className="dc-rail__logo" />
           </button>
         </Tooltip>
         <div className="dc-rail__sep" />

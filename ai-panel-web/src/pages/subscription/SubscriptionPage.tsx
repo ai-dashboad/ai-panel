@@ -262,7 +262,7 @@ export default function SubscriptionPage() {
             <Button
               size="small"
               type="link"
-              style={{ color: '#10b981' }}
+              style={{ color: 'var(--dc-positive)' }}
               onClick={() => openReview(row, 'approved')}
             >
               {t('subscription.approve')}
@@ -291,7 +291,6 @@ export default function SubscriptionPage() {
           dataSource={myRequests}
           columns={myColumns}
           pagination={{ pageSize: 10 }}
-          locale={{ emptyText: t('common.noData') }}
         />
       ),
     },
@@ -326,7 +325,6 @@ export default function SubscriptionPage() {
             dataSource={allRequests}
             columns={adminColumns}
             pagination={{ pageSize: 10 }}
-            locale={{ emptyText: t('common.noData') }}
           />
         </>
       ),
@@ -345,7 +343,7 @@ export default function SubscriptionPage() {
       >
         <div>
           <h1 style={{ margin: 0, fontSize: 24 }}>{t('subscription.title')}</h1>
-          <div style={{ color: '#888', marginTop: 4 }}>{t('subscription.subtitle')}</div>
+          <div style={{ color: 'var(--dc-text-muted)', marginTop: 4 }}>{t('subscription.subtitle')}</div>
         </div>
         <Button
           type="primary"

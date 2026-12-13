@@ -23,5 +23,13 @@
   "skus": "Product SKUs",
   "orders": "External Orders",
   "settings": "Settings",
-  "security": "Security"
+  "security": "Security",
+  "publicPricing": "Pricing",
+  "publicDocs": "Docs",
+  "publicTopUp": "Top-up",
+  "publicSignIn": "Sign in",
+  "publicSignUp": "Sign up",
+  "publicConsole": "Console",
+  "publicFooter": "AI Gateway · self-hosted OpenAI / Anthropic gateway · BYOK upstream",
+  "publicFooterSignIn": "Sign in"
 }
