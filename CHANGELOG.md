@@ -11,6 +11,20 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.7.1] - 2026-12-13
+
+### Added
+- _Nothing yet._
+
+### Changed
+- The console now bundles its fonts (Figtree, Sora, JetBrains Mono) instead of loading them from Google Fonts, so it
+  renders correctly and without delay on networks without internet access.
+
+### Security
+- **Privacy:** browser tracing is now off by default. Previous self-hosted images sent page-load / API-call traces
+  from users' browsers to the project's telemetry server (`otel.dtok.io`). Nothing is sent unless the image is built
+  with `VITE_OTEL_ENDPOINT`. Upgrade to stop it.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added
@@ -22,6 +36,7 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   - Link Telegram from Settings → Notifications with a one-time code; `/stop` and `/resume` in the bot.
 - Database migration v4 (additive: five `t_support_*`/`t_contact_*`/`t_notification_*` tables). Back up the database
   before upgrading; rolling back restores the program, not the data.
+
 
 ## [0.6.7] - 2026-12-13
 
