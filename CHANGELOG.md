@@ -11,6 +11,11 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.6.7] - 2026-12-13
+
+### Added
+- _Nothing yet._
+
 ### Changed
 - Admin and delivery pages (Users, Model pool, Alerts, Orders, SKUs, Platforms, Subscription requests) now share the
   same Discord-style page header, subtitle, filter bar and section titles as the other console pages.
