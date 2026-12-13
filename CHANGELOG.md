@@ -11,6 +11,15 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.8.0] - 2026-12-13
+
+### Added
+- **Offline / intranet install** for servers without internet access: `install.sh --offline` installs from a bundle
+  (`ai-panel-offline-<version>-<amd64|arm64>.tar.gz`, attached to every release; build your own with
+  `scripts/make-offline-bundle.sh`). No registry, GitHub, Docker download or Let's Encrypt access is needed; upgrades
+  are done by unpacking a newer bundle (data is backed up first). HTTPS with your own certificate: `--cert/--key`
+  (also works online). See [docs/DEPLOY.md](docs/DEPLOY.md#5-offline--intranet-install).
+
 ## [0.7.1] - 2026-12-13
 
 ### Added
