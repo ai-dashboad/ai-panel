@@ -311,6 +311,7 @@ export default function LoginPage() {
                     role="alert"
                     data-testid="lock-alert"
                     title={t('auth.tooManyAttempts', { seconds: lockedFor })}
+                    description={t('auth.lockedHelp')}
                   />
                 )}
                 {captchaRequired && !config.captcha?.siteKey && (
@@ -352,11 +353,9 @@ export default function LoginPage() {
                     name="password"
                     rules={[{ required: true, message: t('auth.passwordRequired') }]}
                     extra={
-                      config.passwordReset ? (
-                        <Link to="/forgot-password" className="auth-forgot" data-testid="forgot-link">
-                          {t('auth.forgotPassword')}
-                        </Link>
-                      ) : undefined
+                      <Link to="/forgot-password" className="auth-forgot" data-testid="forgot-link">
+                        {t('auth.forgotPassword')}
+                      </Link>
                     }
                   >
                     <Input.Password placeholder={t('auth.passwordPh')} autoComplete="current-password" />

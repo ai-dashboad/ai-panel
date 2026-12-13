@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
+  Alert,
   Button,
+  Checkbox,
   Drawer,
   Form,
   Input,
@@ -12,10 +14,11 @@ import {
   Tag,
   message,
 } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { CopyOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { adminApi, type AdminUser } from '@/api/admin'
 import { useI18n } from '@/i18n/useI18n'
+import { useUserStore } from '@/stores/user'
 import '../../styles/resource-page.scss'
 
 interface BillingRecord {
@@ -31,6 +34,7 @@ interface BillingRecord {
 
 export default function UsersPage() {
   const { t } = useI18n(['users', 'common'])
+  const myId = useUserStore((s) => s.userInfo?.id)
   const [rows, setRows] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -44,6 +48,10 @@ export default function UsersPage() {
 
   const [rateVisible, setRateVisible] = useState(false)
   const [rateForm] = Form.useForm()
+
+  const [resetTarget, setResetTarget] = useState<AdminUser | null>(null)
+  const [resetMfa, setResetMfa] = useState(false)
+  const [resetResult, setResetResult] = useState<{ password: string; mfaReset: boolean } | null>(null)
 
   const [billsVisible, setBillsVisible] = useState(false)
   const [bills, setBills] = useState<BillingRecord[]>([])
@@ -149,6 +157,40 @@ export default function UsersPage() {
     }
   }
 
+  const openReset = (row: AdminUser) => {
+    setResetTarget(row)
+    setResetMfa(false)
+    setResetResult(null)
+  }
+
+  const closeReset = () => {
+    setResetTarget(null)
+    setResetResult(null) // the password is gone for good once the dialog closes
+  }
+
+  const handleReset = async () => {
+    if (!resetTarget) return
+    setSaving(true)
+    try {
+      const res = await adminApi.resetPassword(resetTarget.id, { resetMfa })
+      setResetResult({ password: res.data.password, mfaReset: res.data.mfaReset })
+    } catch (error: any) {
+      message.error(error?.message || t('users.resetFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const copyTemp = async () => {
+    if (!resetResult) return
+    try {
+      await navigator.clipboard.writeText(resetResult.password)
+      message.success(t('users.resetCopied'))
+    } catch {
+      /* clipboard blocked (plain-http intranet): the password is selectable in the dialog */
+    }
+  }
+
   const handleToggleStatus = async (row: AdminUser) => {
     const newStatus = row.status === 1 ? 0 : 1
     try {
@@ -245,7 +287,7 @@ export default function UsersPage() {
           },
           {
             title: t('users.colActions'),
-            width: 320,
+            width: 400,
             fixed: 'right',
             render: (_, row) => (
               <Space wrap>
@@ -257,6 +299,15 @@ export default function UsersPage() {
                 </Button>
                 <Button size="small" onClick={() => handleViewBills(row)}>
                   {t('users.history')}
+                </Button>
+                <Button
+                  size="small"
+                  data-testid={`reset-pw-${row.id}`}
+                  disabled={row.id === myId}
+                  title={row.id === myId ? t('users.resetSelf') : undefined}
+                  onClick={() => openReset(row)}
+                >
+                  {t('users.resetPassword')}
                 </Button>
                 <Button
                   size="small"
@@ -375,6 +426,54 @@ export default function UsersPage() {
             <InputNumber min={0.01} max={100} step={0.1} style={{ width: '100%' }} addonAfter="×" />
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        title={t('users.resetTitle', { name: resetTarget?.username ?? '' })}
+        open={!!resetTarget}
+        onCancel={closeReset}
+        maskClosable={!resetResult}
+        destroyOnHidden
+        width={480}
+        footer={
+          resetResult ? (
+            <Button type="primary" onClick={closeReset} data-testid="reset-close">
+              {t('users.resetClose')}
+            </Button>
+          ) : (
+            <Space>
+              <Button onClick={closeReset}>{t('users.cancel')}</Button>
+              <Button type="primary" danger loading={saving} onClick={handleReset} data-testid="reset-confirm">
+                {t('users.resetGenerate')}
+              </Button>
+            </Space>
+          )
+        }
+      >
+        {resetResult ? (
+          <div data-testid="reset-result">
+            <div style={{ marginBottom: 8, color: 'var(--dc-text-muted)' }}>{t('users.resetDoneTitle')}</div>
+            <Input.Search
+              readOnly
+              value={resetResult.password}
+              data-testid="reset-password-value"
+              enterButton={<CopyOutlined />}
+              onSearch={() => void copyTemp()}
+              style={{ fontFamily: 'monospace' }}
+            />
+            <Alert style={{ marginTop: 12 }} type="warning" showIcon title={t('users.resetShownOnce')} />
+            {resetResult.mfaReset && (
+              <Alert style={{ marginTop: 12 }} type="info" showIcon title={t('users.resetMfaDone')} />
+            )}
+          </div>
+        ) : (
+          <div>
+            <p style={{ color: 'var(--dc-text-muted)' }}>{t('users.resetIntro')}</p>
+            <Checkbox checked={resetMfa} onChange={(e) => setResetMfa(e.target.checked)} data-testid="reset-mfa">
+              {t('users.resetMfa')}
+            </Checkbox>
+          </div>
+        )}
       </Modal>
 
       <Drawer

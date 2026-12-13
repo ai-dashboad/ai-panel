@@ -701,8 +701,10 @@ cmd_restart() { dc restart gateway; wait_healthy 120 && echo healthy || { echo "
 
 cmd_passwd() {
   local user=${1:-admin}
-  # run as the unprivileged app user so database files keep correct ownership
-  docker exec -u 10001 -e AI_PANEL_NEW_PASSWORD="${AI_PANEL_NEW_PASSWORD:-}" "$GATEWAY" /app/gateway admin-reset-password --user "$user"
+  if [ "$#" -gt 0 ]; then shift; fi
+  # Also lifts the failed-login lock of that account; extra flags go through (e.g. --reset-mfa).
+  # Run as the unprivileged app user so database files keep correct ownership.
+  docker exec -u 10001 -e AI_PANEL_NEW_PASSWORD="${AI_PANEL_NEW_PASSWORD:-}" "$GATEWAY" /app/gateway admin-reset-password --user "$user" "$@"
 }
 
 cmd_uninstall() {
@@ -736,8 +738,9 @@ ai-panel — manage your AI Panel install ($INSTALL_DIR)
   backup [--hot]      tar the data volume into $INSTALL_DIR/backups (brief gateway stop unless --hot)
   restore <file> [--yes]  replace data with a backup
   restart             restart the gateway
-  passwd [user]       reset a console password (default admin); prints a random one unless
-                      AI_PANEL_NEW_PASSWORD is set
+  passwd [user] [--reset-mfa]
+                      reset a console password (default admin) and lift its login lock; prints a random
+                      one unless AI_PANEL_NEW_PASSWORD is set; --reset-mfa also turns two-factor off
   uninstall [--purge] remove containers (and data/volumes with --purge)
   help
 
@@ -996,10 +999,11 @@ do_install() {
     printf '  Username:  admin\n'
     if [ "$DRY_RUN" = 1 ]; then printf '  Password:  (generated at install time)\n'; else
       printf '  Password:  %s%s%s\n' "$C_BLD" "$ADMIN_PASSWORD" "$C_OFF"
-      printf '  %s^ shown only once — save it now. Reset later with: ai-panel passwd%s\n' "$C_YEL" "$C_OFF"
+      printf '  %s^ shown only once — save it now (it is not stored anywhere readable).%s\n' "$C_YEL" "$C_OFF"
+      printf '  %s  Locked out or forgot it later?  ai-panel passwd   (add --reset-mfa if 2FA is lost)%s\n' "$C_YEL" "$C_OFF"
     fi
   else
-    printf '  Login:     unchanged (existing install). Forgot it? run: ai-panel passwd\n'
+    printf '  Login:     unchanged (existing install). Forgot it / locked out? run: ai-panel passwd\n'
   fi
   strip_admin_password
   printf '\nNext steps:\n'

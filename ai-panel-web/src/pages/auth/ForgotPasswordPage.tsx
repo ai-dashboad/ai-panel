@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Form, Input } from 'antd'
+import { Alert, Button, Form, Input, Typography } from 'antd'
 import { Link } from 'react-router-dom'
 import { authApi } from '@/api/auth'
 import { useI18n } from '@/i18n/useI18n'
@@ -11,7 +11,7 @@ import './auth.scss'
 
 export default function ForgotPasswordPage() {
   const { t } = useI18n(['auth', 'common'])
-  const { config } = useAuthConfig()
+  const { config, loaded } = useAuthConfig()
   const [form] = Form.useForm<{ email: string }>()
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -49,6 +49,38 @@ export default function ForgotPasswordPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  // No mailer / public URL on this server: a form that can never succeed is a dead end, so say what to do.
+  if (loaded && !config.passwordReset) {
+    return (
+      <AuthCardLayout
+        testId="forgot-page"
+        title={t('auth.forgotTitle')}
+        footer={<Link to="/login">{t('auth.backToSignIn')}</Link>}
+      >
+        <Alert
+          type="info"
+          showIcon
+          role="status"
+          data-testid="forgot-admin-help"
+          title={t('auth.forgotHelpTitle')}
+          description={
+            <div>
+              <p>{t('auth.forgotHelpUser')}</p>
+              <p>{t('auth.forgotHelpAdmin')}</p>
+              <Typography.Paragraph copyable={{ text: 'ai-panel passwd admin' }} code>
+                ai-panel passwd admin
+              </Typography.Paragraph>
+              <p>{t('auth.forgotHelpMfa')}</p>
+              <Typography.Paragraph copyable={{ text: 'ai-panel passwd admin --reset-mfa' }} code>
+                ai-panel passwd admin --reset-mfa
+              </Typography.Paragraph>
+            </div>
+          }
+        />
+      </AuthCardLayout>
+    )
   }
 
   return (

@@ -15,6 +15,8 @@ export interface UserInfo {
   planExpiresAt?: string
   createdAt: string
   lastLoginAt?: string
+  /** An administrator issued a temporary password; the console asks for a new one. */
+  mustChangePassword?: boolean
 }
 
 export interface LoginRequest {

@@ -1,8 +1,12 @@
 package service
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
+	"math/big"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,6 +30,7 @@ func (s *AdminService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/admin/users/{id}/role", s.setRole)
 	mux.HandleFunc("PUT /api/v1/admin/users/{id}/status", s.setStatus)
 	mux.HandleFunc("PUT /api/v1/admin/users/{id}/billing-rate", s.setBillingRate)
+	mux.HandleFunc("POST /api/v1/admin/users/{id}/reset-password", s.resetUserPassword)
 	mux.HandleFunc("POST /api/v1/admin/quota/allocate", s.allocate)
 	mux.HandleFunc("GET /api/v1/admin/quota/ledger", s.ledger)
 	mux.HandleFunc("GET /api/v1/admin/pool", s.pool)
@@ -130,6 +135,88 @@ func (s *AdminService) createUser(w http.ResponseWriter, r *http.Request) {
 	response.WriteOK(w, map[string]interface{}{
 		"id": u.ID, "username": u.Username, "email": u.Email, "role": u.Role,
 		"balance": acc.Balance, "displayName": u.DisplayName, "billingRate": NormalizeAdminRate(acc.BillingRate),
+	})
+}
+
+// tempPasswordAlphabet has no look-alike characters (0/O, 1/l/I) because an administrator reads it out or
+// pastes it into a chat.
+const tempPasswordAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+
+func newTempPassword(n int) (string, error) {
+	max := big.NewInt(int64(len(tempPasswordAlphabet)))
+	out := make([]byte, n)
+	for i := range out {
+		v, err := rand.Int(rand.Reader, max)
+		if err != nil {
+			return "", err
+		}
+		out[i] = tempPasswordAlphabet[v.Int64()]
+	}
+	return string(out), nil
+}
+
+type resetPasswordReq struct {
+	// ResetMFA also turns off two-factor authentication (authenticator app + recovery codes) so a user
+	// who lost their device can sign in; they enrol again from Settings -> Security.
+	ResetMFA bool `json:"resetMfa"`
+}
+
+// resetUserPassword: POST /api/v1/admin/users/{id}/reset-password. Sets a random one-time password,
+// shown to the administrator exactly once, flags the account so the console prompts for a new password
+// at the next sign-in, lifts the failure lock of the account and voids any pending e-mail reset links.
+// Existing sessions are not revoked (JWTs are stateless; see docs/AUTH.md).
+func (s *AdminService) resetUserPassword(w http.ResponseWriter, r *http.Request) {
+	adminID, ok := mw.RequireAdmin(s.DB, w, r)
+	if !ok {
+		return
+	}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if id <= 0 {
+		response.WriteFail(w, 200, bizerr.ParamError, "invalid user id")
+		return
+	}
+	if id == adminID {
+		response.WriteFail(w, 200, bizerr.ParamError, "Use Settings -> Security to change your own password")
+		return
+	}
+	var req resetPasswordReq
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		response.WriteFail(w, 200, bizerr.ParamError, "invalid body")
+		return
+	}
+	var u data.User
+	if err := s.DB.First(&u, id).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.NotFound, "User not found")
+		return
+	}
+	temp, err := newTempPassword(16)
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, "Could not generate a password")
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(temp), bcrypt.DefaultCost)
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, "Could not hash password")
+		return
+	}
+	now := time.Now().UTC()
+	err = data.RetryTx(s.DB.WithContext(r.Context()), func(tx *gorm.DB) error {
+		if err := tx.Model(&data.User{}).Where("id = ?", u.ID).Updates(map[string]interface{}{
+			"password_hash": string(hash), "must_change_password": true, "updated_at": now,
+		}).Error; err != nil {
+			return err
+		}
+		return data.ClearAccountLockout(tx, u, req.ResetMFA)
+	})
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, "Could not reset the password")
+		return
+	}
+	// audit trail: who reset whom; never the password itself
+	slog.Warn("admin_password_reset", "admin_id", adminID, "user_id", u.ID, "username", u.Username, "mfa_reset", req.ResetMFA)
+	w.Header().Set("Cache-Control", "no-store")
+	response.WriteOK(w, map[string]interface{}{
+		"password": temp, "mustChange": true, "mfaReset": req.ResetMFA, "username": u.Username,
 	})
 }
 

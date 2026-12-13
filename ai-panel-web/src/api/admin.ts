@@ -62,6 +62,12 @@ export const adminApi = {
     billingRate?: number
   }) => post('/admin/users', data),
   setRole: (id: number, role: string) => put(`/admin/users/${id}/role`, { role }),
+  /** One-time temporary password (shown once); optionally also turns 2FA off. */
+  resetPassword: (id: number, data: { resetMfa?: boolean }) =>
+    post<{ password: string; mustChange: boolean; mfaReset: boolean; username: string }>(
+      `/admin/users/${id}/reset-password`,
+      data,
+    ),
   setStatus: (id: number, status: number) => put(`/admin/users/${id}/status`, { status }),
   setBillingRate: (id: number, billingRate: number) =>
     put(`/admin/users/${id}/billing-rate`, { billingRate }),

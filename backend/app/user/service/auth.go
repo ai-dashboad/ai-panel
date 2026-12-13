@@ -267,12 +267,18 @@ func (s *UserService) changePassword(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.Unauthorized, "Invalid current password")
 		return
 	}
+	if u.MustChangePassword && req.NewPassword == req.OldPassword {
+		// the temporary password an administrator handed out must not be kept
+		response.WriteFail(w, 200, bizerr.ParamError, "New password must differ from the temporary one")
+		return
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
 		return
 	}
 	u.PasswordHash = string(hash)
+	u.MustChangePassword = false
 	u.UpdatedAt = time.Now()
 	if err := s.DB.Save(&u).Error; err != nil {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
@@ -328,6 +334,7 @@ func userDTO(u data.User) map[string]interface{} {
 		"id": u.ID, "username": u.Username, "email": u.Email,
 		"displayName": u.DisplayName, "role": role, "status": u.Status,
 		"language": u.Language, "timezone": u.Timezone,
-		"createdAt": u.CreatedAt, "updatedAt": u.UpdatedAt,
+		"mustChangePassword": u.MustChangePassword,
+		"createdAt":          u.CreatedAt, "updatedAt": u.UpdatedAt,
 	}
 }

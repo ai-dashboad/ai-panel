@@ -38,5 +38,18 @@
   "colTime": "时间",
   "colModel": "模型",
   "colTokens": "Tokens",
-  "colCharged": "扣费"
+  "colCharged": "扣费",
+  "resetPassword": "重置密码",
+  "resetTitle": "重置密码 · {{name}}",
+  "resetIntro": "为该用户生成一次性密码，仅显示一次，请通过可信渠道转交。用户登录后必须设置新密码，同时解除登录失败锁定。",
+  "resetMfa": "同时关闭两步验证（用户丢失了验证器和恢复码）",
+  "resetGenerate": "生成密码",
+  "resetDoneTitle": "临时密码",
+  "resetShownOnce": "仅显示一次，关闭后无法再次查看，只能重新重置。",
+  "resetCopy": "复制",
+  "resetCopied": "已复制",
+  "resetClose": "完成",
+  "resetFailed": "重置密码失败",
+  "resetMfaDone": "已关闭两步验证。",
+  "resetSelf": "修改自己的密码请使用 设置 → 安全。"
 }

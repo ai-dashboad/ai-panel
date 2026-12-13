@@ -38,5 +38,18 @@
   "colTime": "Time",
   "colModel": "Model",
   "colTokens": "Tokens",
-  "colCharged": "Charged"
+  "colCharged": "Charged",
+  "resetPassword": "Reset password",
+  "resetTitle": "Reset password · {{name}}",
+  "resetIntro": "Generates a one-time password for this user. It is shown once; give it to them over a trusted channel. They must choose a new password after signing in, and any failed-login lock is lifted.",
+  "resetMfa": "Also turn off two-factor authentication (the user lost their authenticator and recovery codes)",
+  "resetGenerate": "Generate password",
+  "resetDoneTitle": "Temporary password",
+  "resetShownOnce": "Shown only once. It cannot be displayed again, only replaced by another reset.",
+  "resetCopy": "Copy",
+  "resetCopied": "Copied",
+  "resetClose": "Done",
+  "resetFailed": "Could not reset the password",
+  "resetMfaDone": "Two-factor authentication was turned off.",
+  "resetSelf": "Use Settings → Security to change your own password."
 }

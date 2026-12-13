@@ -34,7 +34,6 @@ import (
 //   - success clears the account counters, never the IP counter.
 
 const (
-	keyAcctPrefix   = "a:"
 	keyIPPrefix     = "i:"
 	keyReauthPrefix = "r:"
 	keyForgotIP     = "f:"
@@ -44,7 +43,7 @@ const (
 
 // acctKey is the counter key of a typed account identifier (username or e-mail, case-insensitive).
 func acctKey(ident string) string {
-	return keyAcctPrefix + sha256Hex(strings.ToLower(strings.TrimSpace(ident)))
+	return data.AcctThrottleKey(ident)
 }
 
 func ipKey(ip string) string { return keyIPPrefix + clipStr(ip, 64) }

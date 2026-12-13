@@ -13,5 +13,8 @@
   "themeLight": "浅色",
   "themeSystem": "跟随系统",
   "language": "语言",
-  "userMenu": "用户菜单"
+  "userMenu": "用户菜单",
+  "mustChangeTitle": "请设置新密码",
+  "mustChangeDesc": "你正在使用管理员发放的临时密码登录，请立即设置自己的密码。",
+  "mustChangeAction": "修改密码"
 }

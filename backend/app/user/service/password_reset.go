@@ -181,7 +181,7 @@ func (s *UserService) resetPassword(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if err := tx.Model(&data.User{}).Where("id = ?", u.ID).
-			Updates(map[string]interface{}{"password_hash": string(hash), "updated_at": now}).Error; err != nil {
+			Updates(map[string]interface{}{"password_hash": string(hash), "must_change_password": false, "updated_at": now}).Error; err != nil {
 			return err
 		}
 		// every other outstanding link of this account dies with the password change

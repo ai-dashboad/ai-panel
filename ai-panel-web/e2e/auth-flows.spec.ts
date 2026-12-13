@@ -6,7 +6,7 @@ test.describe('forgot / reset password', () => {
     await seedGuest(page)
   })
 
-  test('link only with passwordReset=true; always shows the generic "if the email exists" message', async ({ page }) => {
+  test('with passwordReset=true the form always shows the generic "if the email exists" message', async ({ page }) => {
     const api = await mockApi(page, {
       config: { passwordReset: true },
       handlers: { 'POST /auth/password/forgot': () => ok({ ok: true }) },
@@ -31,7 +31,7 @@ test.describe('forgot / reset password', () => {
   })
 
   test('503 (SMTP not configured) is explained', async ({ page }) => {
-    await mockApi(page, { handlers: { 'POST /auth/password/forgot': () => fail(503, 'smtp disabled') } })
+    await mockApi(page, { config: { passwordReset: true }, handlers: { 'POST /auth/password/forgot': () => fail(503, 'smtp disabled') } })
     await page.goto('/forgot-password')
     await page.getByLabel(/^email$/i).fill('a@example.com')
     await page.getByRole('button', { name: /send reset link/i }).click()
@@ -39,7 +39,7 @@ test.describe('forgot / reset password', () => {
   })
 
   test('429 on forgot shows a countdown', async ({ page }) => {
-    await mockApi(page, { handlers: { 'POST /auth/password/forgot': () => fail(429, 'slow down', { retryAfter: 30 }) } })
+    await mockApi(page, { config: { passwordReset: true }, handlers: { 'POST /auth/password/forgot': () => fail(429, 'slow down', { retryAfter: 30 }) } })
     await page.goto('/forgot-password')
     await page.getByLabel(/^email$/i).fill('a@example.com')
     await page.getByRole('button', { name: /send reset link/i }).click()

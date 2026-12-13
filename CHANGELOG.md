@@ -9,7 +9,14 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ## [Unreleased]
 
 ### Added
-- _Nothing yet._
+- **Locked out / forgot password now always has a way back.** The login page always shows "Forgot password?"; on servers
+  without e-mail reset it explains the options instead of a form that cannot work. Administrators get **Users -> Reset
+  password**: a random one-time password shown once (optionally also turning off two-factor for a user who lost their
+  authenticator); it lifts the failed-login lock, voids pending reset links, and the user is asked to choose a new
+  password after signing in. `ai-panel passwd` (server) now also lifts the lock and accepts `--reset-mfa`. See
+  [docs/AUTH.md](docs/AUTH.md#locked-out--forgot-the-password-recovery-loop).
+- New database column `t_user.must_change_password` (additive migration v5). **Back up the database before upgrading**;
+  rolling back restores the program, not the data.
 
 ## [0.8.1] - 2026-12-13
 

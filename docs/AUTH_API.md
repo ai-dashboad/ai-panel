@@ -71,6 +71,11 @@ TOTP secrets are encrypted at rest with `pkg/secretbox`. Passwords/recovery code
 - `POST /api/v1/auth/password/reset` `{token, newPassword}` -> `{ok:true}`. Min length as register. Invalid/expired: `code 400`.
 - Limitation to document: JWTs are stateless; a reset does not revoke already-issued tokens (note in docs).
 
+### Administrator reset (recovery without e-mail)
+
+- `POST /api/v1/admin/users/{id}/reset-password` (admin only) `{resetMfa?: boolean}` -> `{password, mustChange: true, mfaReset, username}`. `password` is a random 16-character one-time password, returned **once** (`Cache-Control: no-store`). Sets `t_user.must_change_password`, lifts the target's login throttle (keys by username and e-mail), voids pending reset tokens, and with `resetMfa` deletes the TOTP enrolment and recovery codes. Refuses the caller's own id. Does not revoke existing JWTs.
+- The user object (`/auth/login` result `user`, `GET /users/me`) carries `mustChangePassword`. `POST /users/me/password` clears it and, while it is set, rejects a new password equal to the old (temporary) one. A normal e-mail reset clears it too.
+
 ## Passkeys (WebAuthn, library `github.com/go-webauthn/webauthn`)
 
 - `POST /api/v1/auth/passkey/login/begin` `{usernameOrEmail?}` (omit for discoverable/usernameless) -> `{sessionId, options}` (`options` = WebAuthn `PublicKeyCredentialRequestOptions` JSON)

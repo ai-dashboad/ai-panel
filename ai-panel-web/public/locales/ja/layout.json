@@ -13,5 +13,8 @@
   "themeLight": "ライト",
   "themeSystem": "システム",
   "language": "言語",
-  "userMenu": "ユーザーメニュー"
+  "userMenu": "ユーザーメニュー",
+  "mustChangeTitle": "新しいパスワードを設定してください",
+  "mustChangeDesc": "管理者が発行した一時パスワードでサインインしています。今すぐ自分のパスワードを設定してください。",
+  "mustChangeAction": "パスワードを変更"
 }

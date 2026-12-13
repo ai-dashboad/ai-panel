@@ -13,5 +13,8 @@
   "themeLight": "Light",
   "themeSystem": "System",
   "language": "Language",
-  "userMenu": "User menu"
+  "userMenu": "User menu",
+  "mustChangeTitle": "Choose a new password",
+  "mustChangeDesc": "You are signed in with a temporary password issued by an administrator. Set your own password now.",
+  "mustChangeAction": "Change password"
 }

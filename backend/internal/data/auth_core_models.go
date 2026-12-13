@@ -1,6 +1,9 @@
 package data
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -43,6 +46,13 @@ type LoginThrottle struct {
 }
 
 func (LoginThrottle) TableName() string { return "t_login_throttle" }
+
+// AcctThrottleKey is the t_login_throttle key of a typed account identifier (username or e-mail,
+// case-insensitive). The user service counts failures under it; the admin password reset clears it.
+func AcctThrottleKey(ident string) string {
+	h := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(ident))))
+	return "a:" + hex.EncodeToString(h[:])
+}
 
 // PasswordResetToken is a single-use reset link. Only the SHA-256 of the token is stored.
 type PasswordResetToken struct {

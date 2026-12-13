@@ -101,6 +101,19 @@ otherwise `POST /auth/password/forgot` answers `503`.
   compromise, rotate `JWT_SECRET` (which signs everyone out). Revocation would need a token-version column and a check on
   every request and is not part of this release.
 
+## Locked out / forgot the password (recovery loop)
+
+Whatever the setup, a user who cannot sign in has a way back, and every way lifts the failed-login lock:
+
+| Situation | What to do |
+|---|---|
+| E-mail reset configured | "Forgot password?" on the login page (above). |
+| No e-mail reset, ordinary user | The login page still shows "Forgot password?"; it explains that an administrator resets the password. **Console -> Users -> Reset password** generates a random one-time password (shown once, `Cache-Control: no-store`), sets `must_change_password`, lifts the account's login lock, voids pending reset links and, if ticked, turns two-factor off (lost authenticator). The user signs in and the console asks for a new password (banner linking to Settings -> Security); keeping the temporary one is refused. Administrators cannot reset themselves here. Every reset is logged as `admin_password_reset` (who, whom; never the password). |
+| The administrator is locked out / lost the password | On the server: `ai-panel passwd [user] [--reset-mfa]` (`gateway admin-reset-password --user U [--reset-mfa]`). Lifts that account's lock and the force-change flag; `--reset-mfa` removes 2FA. |
+
+The "must change" prompt is a **soft prompt**: sessions are stateless JWTs, so the console nags but the API does not refuse
+other calls until the password is changed, and a reset does not sign out sessions that already exist (see the limitation above).
+
 ## Login history and new-device alerts
 
 Every successful sign-in (any method: password, mfa, passkey, qr, oauth) and every failed password/code attempt against an

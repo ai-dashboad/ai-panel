@@ -123,6 +123,8 @@ export default function SettingsPage() {
                     })
                     message.success(t('settings.passwordChanged'))
                     pwdForm.resetFields()
+                    // clears the "choose a new password" banner after an administrator reset
+                    void fetchUserInfo().catch(() => undefined)
                   }}
                 >
                   <Form.Item

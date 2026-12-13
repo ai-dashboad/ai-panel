@@ -22,7 +22,8 @@ test.describe('login page: capability discovery', () => {
       await expect(page.getByRole('button', { name: /sign in$/i })).toBeVisible()
       await expect(page.getByTestId('passkey-btn')).toHaveCount(0)
       await expect(page.getByTestId('qr-panel')).toHaveCount(0)
-      await expect(page.getByTestId('forgot-link')).toHaveCount(0)
+        // the link is always there: without email reset it leads to the "ask an administrator" help card
+      await expect(page.getByTestId('forgot-link')).toBeVisible()
       await expect(page.locator('[data-testid^="oauth-"]')).toHaveCount(0)
       // Registration link stays when the config does not say registration is off.
       await expect(page.getByRole('link', { name: /create one/i })).toBeVisible()
@@ -69,7 +70,8 @@ test.describe('login page: capability discovery', () => {
     await expect(page.getByTestId('oauth-google')).toHaveCount(0)
     await expect(page.getByTestId('passkey-btn')).toHaveCount(0)
     await expect(page.getByTestId('qr-panel')).toHaveCount(0)
-    await expect(page.getByTestId('forgot-link')).toHaveCount(0)
+    // the link is always there: without email reset it leads to the "ask an administrator" help card
+    await expect(page.getByTestId('forgot-link')).toBeVisible()
   })
 
   test('passkey button is hidden when the browser has no WebAuthn', async ({ page }) => {

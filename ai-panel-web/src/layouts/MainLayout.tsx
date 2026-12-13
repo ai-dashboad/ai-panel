@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Layout, Menu, Avatar, Dropdown, Tag, Modal, Tooltip } from 'antd'
+import { Layout, Menu, Avatar, Dropdown, Tag, Modal, Tooltip, Alert, Button } from 'antd'
 import {
   ApiOutlined,
   BellOutlined,
@@ -381,6 +381,22 @@ export default function MainLayout() {
           </div>
         </header>
         <Content className="dc-content">
+          {userInfo?.mustChangePassword && (
+            <Alert
+              type="warning"
+              showIcon
+              banner
+              data-testid="must-change-banner"
+              style={{ marginBottom: 16 }}
+              title={t('layout.mustChangeTitle')}
+              description={t('layout.mustChangeDesc')}
+              action={
+                <Button size="small" type="primary" onClick={() => navigate('/settings/security')}>
+                  {t('layout.mustChangeAction')}
+                </Button>
+              }
+            />
+          )}
           <Outlet />
           <SupportWidget />
         </Content>

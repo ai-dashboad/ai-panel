@@ -10,11 +10,14 @@ type User struct {
 	DisplayName  string `gorm:"size:128"`
 	Role         string `gorm:"size:32;not null;default:employee;index"` // admin | employee
 	// Language: BCP-47-ish UI preference (en | zh-CN | ja). Empty = client uses browser default.
-	Language  string `gorm:"size:16"`
-	Timezone  string `gorm:"size:64"`
-	Status    int    `gorm:"default:1"`
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Language string `gorm:"size:16"`
+	Timezone string `gorm:"size:64"`
+	Status   int    `gorm:"default:1"`
+	// MustChangePassword is set when an administrator reset the password: the console asks the user to
+	// choose their own right after sign-in. It is a prompt, not a hard gate (sessions are stateless).
+	MustChangePassword bool `gorm:"not null;default:false"`
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 func (User) TableName() string { return "t_user" }

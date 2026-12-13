@@ -16,8 +16,12 @@ func builtinMigrations() []Migration {
 		{Version: 2, Name: "auth core: login events, account recovery tokens, TOTP, backup codes", Up: migrateV2AuthCore},
 		{Version: 3, Name: "auth alt: passkeys, QR login, OAuth identities", Up: migrateV3AuthAlt},
 		{Version: 4, Name: "support: contact identities, bind codes, notification prefs and log", Up: migrateV4Support},
+		{Version: 5, Name: "user: force-change flag for admin resets", Up: migrateV5UserMustChange},
 	}
 }
+
+// migrateV5UserMustChange adds t_user.must_change_password (NOT NULL DEFAULT false; additive).
+func migrateV5UserMustChange(tx *gorm.DB) error { return tx.AutoMigrate(&User{}) }
 
 // LatestMigrationVersion is the highest version this binary knows.
 func LatestMigrationVersion() int {

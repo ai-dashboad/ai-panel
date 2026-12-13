@@ -39,13 +39,14 @@ func runCLI(args []string, stdout, stderr io.Writer) (int, bool) {
 }
 
 // cmdResetPassword: gateway admin-reset-password [--user admin] [--password P | --random]
-// With no flags a random password is generated and printed once. The password can
+// The account is also unlocked (failed-login lock lifted); --reset-mfa turns 2FA off. With no flags a random password is generated and printed once. The password can
 // also be supplied via AI_PANEL_NEW_PASSWORD to keep it out of the process list.
 func cmdResetPassword(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("admin-reset-password", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	user := fs.String("user", "admin", "username to reset")
 	pw := fs.String("password", "", "new password (min 8 chars); prefer AI_PANEL_NEW_PASSWORD env")
+	resetMFA := fs.Bool("reset-mfa", false, "also turn off two-factor authentication (lost authenticator and recovery codes)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -68,7 +69,7 @@ func cmdResetPassword(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "open database:", err)
 		return 1
 	}
-	if err := data.ResetAdminPassword(db, *user, password); err != nil {
+	if err := data.ResetAdminPassword(db, *user, password, *resetMFA); err != nil {
 		fmt.Fprintln(stderr, "reset failed:", err)
 		return 1
 	}

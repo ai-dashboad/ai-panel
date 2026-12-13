@@ -43,7 +43,7 @@ bash install.sh --dry-run --domain panel.example.com      # print every action, 
 4. Generates a strong random `JWT_SECRET`, updater API token and a **random initial admin password**.
 5. `docker compose pull && up -d`, waits for the gateway health check, installs the `ai-panel` helper CLI.
 6. Prints URL + credentials **once**. The first-boot password line is then removed from `.env`; lose it with
-   `ai-panel passwd` (random new password) or `AI_PANEL_NEW_PASSWORD=... ai-panel passwd`.
+   `ai-panel passwd` (random new password) or `AI_PANEL_NEW_PASSWORD=... ai-panel passwd`. It also lifts the account's failed-login lock; add `--reset-mfa` if two-factor was lost. Other users: an admin uses Console -> Users -> Reset password.
 
 Services (compose project `ai-panel`):
 
@@ -88,7 +88,7 @@ customisations in `docker-compose.override.yml` — it is merged automatically a
 | `ai-panel backup [--hot]` | tar the data volume to `<dir>/backups/` (gateway stopped for a few seconds unless `--hot`; keeps newest 10) |
 | `ai-panel restore <file> [--yes]` | replace data with a backup |
 | `ai-panel restart` | restart the gateway |
-| `ai-panel passwd [user]` | reset a console password (default `admin`) |
+| `ai-panel passwd [user] [--reset-mfa]` | reset a console password (default `admin`), lift its login lock; `--reset-mfa` also turns 2FA off |
 | `ai-panel uninstall [--purge]` | remove |
 
 ### Domain / TLS

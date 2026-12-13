@@ -31,9 +31,46 @@ func AdminSeedPassword() (password string, custom bool) {
 // AI_PANEL_DEMO_SEED switch no longer seeds anything.
 func demoSeedEnabled() bool { return demo.Enabled() }
 
-// ResetAdminPassword sets a new bcrypt password for the given user (default "admin").
-// It never creates users; it fails if the user does not exist.
-func ResetAdminPassword(db *gorm.DB, username, newPassword string) error {
+// ClearAccountLockout is the "let this person in again" part of every password reset done by someone other
+// than the owner: it lifts the failed-login lock of the account (keys by username and e-mail), voids any pending
+// e-mail reset link, and with resetMFA also removes two-factor enrolment (authenticator + recovery codes).
+// Tables that do not exist yet (database not migrated to that version) are skipped.
+func ClearAccountLockout(tx *gorm.DB, u User, resetMFA bool) error {
+	m := tx.Migrator()
+	if m.HasTable(&PasswordResetToken{}) {
+		if err := tx.Model(&PasswordResetToken{}).Where("user_id = ? AND used_at IS NULL", u.ID).
+			Update("used_at", time.Now().UTC()).Error; err != nil {
+			return err
+		}
+	}
+	if m.HasTable(&LoginThrottle{}) {
+		keys := []string{AcctThrottleKey(u.Username)}
+		if strings.TrimSpace(u.Email) != "" {
+			keys = append(keys, AcctThrottleKey(u.Email))
+		}
+		if err := tx.Where("throttle_key IN ?", keys).Delete(&LoginThrottle{}).Error; err != nil {
+			return err
+		}
+	}
+	if resetMFA {
+		if m.HasTable(&UserTOTP{}) {
+			if err := tx.Where("user_id = ?", u.ID).Delete(&UserTOTP{}).Error; err != nil {
+				return err
+			}
+		}
+		if m.HasTable(&RecoveryCode{}) {
+			if err := tx.Where("user_id = ?", u.ID).Delete(&RecoveryCode{}).Error; err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// ResetAdminPassword sets a new bcrypt password for the given user (default "admin") from the server CLI.
+// It never creates users; it fails if the user does not exist. The account is also unlocked (see
+// ClearAccountLockout); resetMFA additionally turns two-factor authentication off.
+func ResetAdminPassword(db *gorm.DB, username, newPassword string, resetMFA bool) error {
 	if username == "" {
 		username = "admin"
 	}
@@ -44,13 +81,21 @@ func ResetAdminPassword(db *gorm.DB, username, newPassword string) error {
 	if err != nil {
 		return err
 	}
-	res := db.Model(&User{}).Where("username = ?", username).
-		Updates(map[string]interface{}{"password_hash": string(hash), "updated_at": time.Now()})
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return fmt.Errorf("user %q not found", username)
-	}
-	return nil
+	return db.Transaction(func(tx *gorm.DB) error {
+		var u User
+		if err := tx.Where("username = ?", username).First(&u).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return fmt.Errorf("user %q not found", username)
+			}
+			return err
+		}
+		upd := map[string]interface{}{"password_hash": string(hash), "updated_at": time.Now()}
+		if tx.Migrator().HasColumn(&User{}, "must_change_password") {
+			upd["must_change_password"] = false // the operator chose this password on purpose
+		}
+		if err := tx.Model(&User{}).Where("id = ?", u.ID).Updates(upd).Error; err != nil {
+			return err
+		}
+		return ClearAccountLockout(tx, u, resetMFA)
+	})
 }
