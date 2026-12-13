@@ -23,6 +23,8 @@ import AdminUsersPage from '@/pages/admin/UsersPage'
 import AdminPoolPage from '@/pages/admin/PoolPage'
 import AdminAlertsPage from '@/pages/admin/AlertsPage'
 import AdminPaymentSettingsPage from '@/pages/admin/PaymentSettingsPage'
+import AdminSupportSettingsPage from '@/pages/admin/SupportSettingsPage'
+import SupportContextPage from '@/pages/support/SupportContextPage'
 import RechargePage from '@/pages/recharge/RechargePage'
 import SubscriptionPage from '@/pages/subscription/SubscriptionPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
@@ -89,6 +91,8 @@ export const router = createBrowserRouter([
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/login/callback', element: <OAuthCallbackPage /> },
+  // Embedded by Chatwoot as a Dashboard App (iframe, no session): gated by the admin-generated key.
+  { path: '/support/context', element: <SupportContextPage /> },
   {
     path: '/qr-login',
     element: <RequireAuth skipSetup />,
@@ -126,6 +130,7 @@ export const router = createBrowserRouter([
               { path: '/admin/pool', element: <AdminPoolPage /> },
               { path: '/admin/alerts', element: <AdminAlertsPage /> },
               { path: '/admin/payments', element: <AdminPaymentSettingsPage /> },
+              { path: '/admin/support', element: <AdminSupportSettingsPage /> },
               { path: '/subscription-requests', element: <SubscriptionPage /> },
               { path: '/delivery/platforms', element: <PlatformsPage /> },
               { path: '/delivery/skus', element: <SkusPage /> },

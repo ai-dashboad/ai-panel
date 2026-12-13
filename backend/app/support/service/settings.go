@@ -136,6 +136,7 @@ func (s *Settings) secretFields() []*string {
 	return []*string{
 		&s.Chatwoot.APIToken, &s.Chatwoot.IdentityKey, &s.Chatwoot.DashboardKey,
 		&s.Telegram.BotToken, &s.Telegram.WebhookSecret, &s.Webhook.Secret,
+		&s.Webhook.URL, // Slack/Feishu hook URLs are bearer credentials
 	}
 }
 

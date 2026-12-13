@@ -1,0 +1,154 @@
+{
+  "admin": {
+    "title": "Support & Notifications",
+    "subtitle": "Connect Chatwoot for live chat, and tell customers about top-ups and low balance on Telegram, e-mail or your own webhook.",
+    "reload": "Reload",
+    "save": "Save",
+    "saved": "Settings saved",
+    "secretsNote": "Secrets are stored encrypted and never shown again. Leave a masked value untouched to keep it.",
+    "enabled": "Enable customer communication",
+    "enabledHint": "Master switch for the chat widget, customer notifications and the Telegram bot.",
+    "publicBase": "Public base URL",
+    "publicBaseHint": "Used for links in messages and the Telegram webhook. Telegram needs a public https:// address.",
+    "chatwoot": {
+      "title": "Chatwoot (live chat inbox)",
+      "desc": "Customers chat from the console; agents answer in Chatwoot. Create a Website inbox in Chatwoot and paste its values here.",
+      "baseUrl": "Chatwoot URL",
+      "accountId": "Account ID",
+      "apiToken": "API access token",
+      "apiTokenHint": "Profile settings → Access token. Used to sync customer attributes.",
+      "websiteToken": "Website inbox token",
+      "identityKey": "Identity validation key (HMAC token)",
+      "identityHint": "Without it chat visitors stay anonymous. Find it in the inbox settings → Configuration → Identity validation.",
+      "dashboardTitle": "Customer 360 Dashboard App",
+      "dashboardHint": "In Chatwoot: Settings → Applications → Dashboard Apps → add an app with this URL. Agents then see balance, orders and usage next to every conversation. Keep it secret.",
+      "copy": "Copy URL",
+      "copied": "Copied",
+      "regenerate": "Regenerate key",
+      "regenerated": "A new key is generated when you save."
+    },
+    "telegram": {
+      "title": "Telegram bot",
+      "desc": "Customers link their Telegram in Settings → Notifications and receive messages from your bot. Create the bot with @BotFather.",
+      "enabled": "Enable Telegram",
+      "botToken": "Bot token",
+      "register": "Verify token and set webhook",
+      "registered": "Webhook set for @{{bot}}",
+      "bot": "Bot",
+      "needSave": "Save the bot token first.",
+      "webhookUrl": "Webhook URL"
+    },
+    "email": {
+      "title": "E-mail",
+      "desc": "Fallback channel for every customer. Uses the SMTP server configured for the panel.",
+      "enabled": "Send notifications by e-mail",
+      "smtpMissing": "SMTP is not configured on the server (AI_PANEL_SMTP_HOST / AI_PANEL_SMTP_FROM)."
+    },
+    "webhook": {
+      "title": "Webhook (Slack, Feishu, DingTalk, your system)",
+      "desc": "Every event is also posted to this URL as JSON with text, msg_type and content fields. Great for an ops or finance group chat.",
+      "enabled": "Enable webhook",
+      "url": "Webhook URL",
+      "secret": "Signing secret",
+      "signHint": "Optional. Requests carry X-AIPanel-Timestamp and X-AIPanel-Signature (HMAC-SHA256 of \"<timestamp>.<body>\")."
+    },
+    "channels": {
+      "title": "Personal channel priority",
+      "desc": "The first channel that delivers wins; the others are used as fallback.",
+      "up": "Move up",
+      "down": "Move down",
+      "telegram": "Telegram",
+      "email": "E-mail"
+    },
+    "test": {
+      "button": "Send test to me",
+      "title": "Test result",
+      "none": "Nothing was sent. Link your Telegram or enable e-mail first.",
+      "failed": "Test failed"
+    },
+    "log": {
+      "title": "Recent deliveries",
+      "time": "Time",
+      "user": "User",
+      "event": "Event",
+      "channel": "Channel",
+      "status": "Status",
+      "error": "Detail",
+      "empty": "No notifications yet"
+    }
+  },
+  "channel": {
+    "telegram": "Telegram",
+    "email": "E-mail",
+    "webhook": "Webhook"
+  },
+  "status": {
+    "sent": "Sent",
+    "failed": "Failed",
+    "skipped": "Skipped"
+  },
+  "event": {
+    "topup_success": "Top-up received",
+    "balance_low": "Low balance",
+    "test": "Test"
+  },
+  "me": {
+    "tab": "Notifications",
+    "title": "Notifications",
+    "desc": "Choose where we reach you about top-ups and your balance.",
+    "off": "Notifications are not enabled on this server.",
+    "telegram": {
+      "title": "Telegram",
+      "unavailable": "Telegram is not available on this server.",
+      "boundAs": "Linked as {{handle}}",
+      "bound": "Linked",
+      "paused": "Paused with /stop in the bot",
+      "notBound": "Not linked",
+      "link": "Link Telegram",
+      "relink": "Link another account",
+      "unlink": "Unlink",
+      "unlinked": "Unlinked",
+      "steps": "Open Telegram and press Start. If it does not open, send this to @{{bot}}:",
+      "open": "Open Telegram",
+      "expires": "Code valid for 10 minutes.",
+      "refresh": "I linked it",
+      "linkedOk": "Telegram linked"
+    },
+    "email": {
+      "title": "E-mail",
+      "on": "Notifications also go to your account e-mail when Telegram is unavailable.",
+      "unavailable": "E-mail notifications are not available on this server."
+    },
+    "events": {
+      "title": "What to notify",
+      "topup_success": "Top-up received",
+      "topup_success_desc": "When a payment is credited to your balance.",
+      "balance_low": "Low balance",
+      "balance_low_desc": "At most once a day when your balance runs low."
+    },
+    "saved": "Preference saved"
+  },
+  "context": {
+    "title": "Customer",
+    "loading": "Loading…",
+    "forbidden": "This panel needs a valid key. Copy the app URL from Admin → Support & Notifications.",
+    "noContact": "Waiting for the conversation…",
+    "notFound": "No matching account.",
+    "unverified": "Matched by an e-mail the visitor typed. Verify who they are before sharing account details.",
+    "verified": "Signed-in customer",
+    "balance": "Balance",
+    "granted": "Total top-ups",
+    "spent": "Total spent",
+    "keys": "Active API keys",
+    "requests": "Requests (7d)",
+    "spend": "Spend (7d)",
+    "telegram": "Telegram linked",
+    "yes": "Yes",
+    "no": "No",
+    "orders": "Recent payments",
+    "noOrders": "No payments",
+    "role": "Role",
+    "since": "Member since",
+    "open": "Open in admin"
+  }
+}

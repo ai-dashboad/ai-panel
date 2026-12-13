@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const localesDir = path.join(root, 'public/locales')
 const LANGS = ['en', 'zh-CN', 'ja'] as const
-const NAMESPACES = ['auth', 'security', 'nav'] as const
+const NAMESPACES = ['auth', 'security', 'nav', 'support'] as const
 
 type Json = { [k: string]: string | Json }
 const load = (lng: string, ns: string): Json => JSON.parse(fs.readFileSync(path.join(localesDir, lng, `${ns}.json`), 'utf8'))
@@ -24,7 +24,7 @@ function flatten(o: Json, prefix = ''): Record<string, string> {
 
 /** Values that are legitimately identical across languages (brand names, protocol terms, examples). */
 const SAME_OK = new Set(['brand', 'emailPh', 'security.method_totp'])
-const SAME_OK_VALUES = /^(AI Gateway|you@example\.com|000000)$/
+const SAME_OK_VALUES = /^(AI Gateway|you@example\.com|000000|Telegram|Webhook|Webhook URL)$/
 
 test.describe('auth/security locale files', () => {
   for (const ns of NAMESPACES) {
@@ -87,8 +87,39 @@ test.describe('auth/security locale files', () => {
     expect(missing).toEqual([])
   })
 
+  test('every literal t("support.*") used in src exists in all languages', () => {
+    const files: string[] = []
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name)
+        if (e.isDirectory()) walk(p)
+        else if (/\.(ts|tsx)$/.test(e.name)) files.push(p)
+      }
+    }
+    walk(path.join(root, 'src'))
+    const keys = new Set<string>()
+    for (const f of files) {
+      const src = fs.readFileSync(f, 'utf8')
+      for (const m of src.matchAll(/\bt\(\s*['"`]support\.([A-Za-z0-9_.]+)['"`]/g)) keys.add(m[1])
+    }
+    // keys built from a dynamic part
+    for (const c of ['telegram', 'email']) keys.add(`admin.channels.${c}`)
+    for (const c of ['telegram', 'email', 'webhook']) keys.add(`channel.${c}`)
+    for (const c of ['sent', 'failed', 'skipped']) keys.add(`status.${c}`)
+    for (const c of ['topup_success', 'balance_low', 'test']) keys.add(`event.${c}`)
+    for (const c of ['topup_success', 'balance_low']) keys.add(`me.events.${c}`).add(`me.events.${c}_desc`)
+    expect(keys.size).toBeGreaterThan(40)
+    const missing: string[] = []
+    for (const lng of LANGS) {
+      const flat = flatten(load(lng, 'support'))
+      for (const k of keys) if (!(k in flat)) missing.push(`${lng}: support.${k}`)
+    }
+    expect(missing).toEqual([])
+  })
+
   test('security is registered as an i18n namespace', () => {
     const cfg = fs.readFileSync(path.join(root, 'src/i18n/config.ts'), 'utf8')
     expect(cfg).toContain("'security'")
+    expect(cfg).toContain("'support'")
   })
 })

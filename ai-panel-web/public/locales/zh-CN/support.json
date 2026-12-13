@@ -1,0 +1,154 @@
+{
+  "admin": {
+    "title": "客服与通知",
+    "subtitle": "对接 Chatwoot 在线客服,并通过 Telegram、邮件或自有 Webhook 通知客户充值到账和余额不足。",
+    "reload": "重新加载",
+    "save": "保存",
+    "saved": "设置已保存",
+    "secretsNote": "密钥加密保存,保存后不会再次显示。保持掩码不变即表示不修改。",
+    "enabled": "启用客户沟通",
+    "enabledHint": "在线客服挂件、客户通知和 Telegram 机器人的总开关。",
+    "publicBase": "公网地址",
+    "publicBaseHint": "用于消息中的链接和 Telegram Webhook。Telegram 要求公网 https:// 地址。",
+    "chatwoot": {
+      "title": "Chatwoot(在线客服收件箱)",
+      "desc": "客户在控制台内发起会话,客服在 Chatwoot 里回复。请在 Chatwoot 创建一个 Website 收件箱,把相关值填到这里。",
+      "baseUrl": "Chatwoot 地址",
+      "accountId": "账号 ID",
+      "apiToken": "API 访问令牌",
+      "apiTokenHint": "个人资料设置 → 访问令牌,用于同步客户属性。",
+      "websiteToken": "Website 收件箱令牌",
+      "identityKey": "身份校验密钥(HMAC token)",
+      "identityHint": "不填则访客保持匿名。位置:收件箱设置 → 配置 → 身份校验。",
+      "dashboardTitle": "客户 360 侧边栏(Dashboard App)",
+      "dashboardHint": "在 Chatwoot:设置 → 应用 → Dashboard Apps → 添加应用,地址填下面的 URL。客服会在每个会话旁看到余额、订单和用量。请勿外传。",
+      "copy": "复制地址",
+      "copied": "已复制",
+      "regenerate": "重新生成密钥",
+      "regenerated": "保存后将生成新的密钥。"
+    },
+    "telegram": {
+      "title": "Telegram 机器人",
+      "desc": "客户在「设置 → 通知」绑定 Telegram 后,即可收到机器人发来的消息。请用 @BotFather 创建机器人。",
+      "enabled": "启用 Telegram",
+      "botToken": "机器人令牌",
+      "register": "校验令牌并设置 Webhook",
+      "registered": "已为 @{{bot}} 设置 Webhook",
+      "bot": "机器人",
+      "needSave": "请先保存机器人令牌。",
+      "webhookUrl": "Webhook 地址"
+    },
+    "email": {
+      "title": "邮件",
+      "desc": "所有客户都可用的兜底渠道,使用面板已配置的 SMTP 服务器。",
+      "enabled": "通过邮件发送通知",
+      "smtpMissing": "服务器未配置 SMTP(AI_PANEL_SMTP_HOST / AI_PANEL_SMTP_FROM)。"
+    },
+    "webhook": {
+      "title": "Webhook(Slack、飞书、钉钉、自有系统)",
+      "desc": "每个事件还会以 JSON 发送到该地址,包含 text、msg_type、content 字段,适合运营或财务群。",
+      "enabled": "启用 Webhook",
+      "url": "Webhook 地址",
+      "secret": "签名密钥",
+      "signHint": "可选。请求头带有 X-AIPanel-Timestamp 和 X-AIPanel-Signature(对 \"<时间戳>.<正文>\" 做 HMAC-SHA256)。"
+    },
+    "channels": {
+      "title": "个人渠道优先级",
+      "desc": "按顺序尝试,第一个投递成功的渠道生效,其余作为兜底。",
+      "up": "上移",
+      "down": "下移",
+      "telegram": "Telegram",
+      "email": "邮件"
+    },
+    "test": {
+      "button": "给我发一条测试",
+      "title": "测试结果",
+      "none": "没有发出任何消息,请先绑定自己的 Telegram 或启用邮件。",
+      "failed": "测试失败"
+    },
+    "log": {
+      "title": "最近投递",
+      "time": "时间",
+      "user": "用户",
+      "event": "事件",
+      "channel": "渠道",
+      "status": "状态",
+      "error": "详情",
+      "empty": "暂无通知记录"
+    }
+  },
+  "channel": {
+    "telegram": "Telegram",
+    "email": "邮件",
+    "webhook": "Webhook"
+  },
+  "status": {
+    "sent": "已发送",
+    "failed": "失败",
+    "skipped": "已跳过"
+  },
+  "event": {
+    "topup_success": "充值到账",
+    "balance_low": "余额不足",
+    "test": "测试"
+  },
+  "me": {
+    "tab": "通知",
+    "title": "通知",
+    "desc": "选择我们通过哪里把充值和余额情况告诉你。",
+    "off": "本站未启用通知功能。",
+    "telegram": {
+      "title": "Telegram",
+      "unavailable": "本站未提供 Telegram 通知。",
+      "boundAs": "已绑定:{{handle}}",
+      "bound": "已绑定",
+      "paused": "已在机器人中用 /stop 暂停",
+      "notBound": "未绑定",
+      "link": "绑定 Telegram",
+      "relink": "绑定其他账号",
+      "unlink": "解除绑定",
+      "unlinked": "已解除绑定",
+      "steps": "请打开 Telegram 并点击 Start;若没有自动打开,请把下面的内容发送给 @{{bot}}:",
+      "open": "打开 Telegram",
+      "expires": "绑定码 10 分钟内有效。",
+      "refresh": "我已完成绑定",
+      "linkedOk": "Telegram 已绑定"
+    },
+    "email": {
+      "title": "邮件",
+      "on": "Telegram 不可用时,通知会发送到账号邮箱。",
+      "unavailable": "本站未提供邮件通知。"
+    },
+    "events": {
+      "title": "通知内容",
+      "topup_success": "充值到账",
+      "topup_success_desc": "付款成功并计入余额时通知。",
+      "balance_low": "余额不足",
+      "balance_low_desc": "余额偏低时提醒,每天最多一次。"
+    },
+    "saved": "偏好已保存"
+  },
+  "context": {
+    "title": "客户信息",
+    "loading": "加载中…",
+    "forbidden": "需要有效密钥。请在「管理 → 客服与通知」复制应用地址。",
+    "noContact": "等待会话信息…",
+    "notFound": "没有匹配的账号。",
+    "unverified": "仅凭访客自己填写的邮箱匹配,透露账户信息前请先核实身份。",
+    "verified": "已登录的客户",
+    "balance": "余额",
+    "granted": "累计充值",
+    "spent": "累计消费",
+    "keys": "有效 API Key",
+    "requests": "近 7 天请求",
+    "spend": "近 7 天消费",
+    "telegram": "已绑定 Telegram",
+    "yes": "是",
+    "no": "否",
+    "orders": "最近支付",
+    "noOrders": "暂无支付",
+    "role": "角色",
+    "since": "注册时间",
+    "open": "在后台打开"
+  }
+}

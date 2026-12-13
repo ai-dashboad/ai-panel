@@ -1,0 +1,58 @@
+.notify-panel {
+  max-width: 560px;
+
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+
+  &__desc {
+    margin: 0 0 16px;
+    color: var(--dc-text-muted);
+    font-size: 13px;
+  }
+
+  .notify-card {
+    margin-bottom: 14px;
+  }
+
+  .notify-bind {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px dashed var(--dc-border);
+    background: var(--dc-bg-primary);
+
+    p {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--dc-text-muted);
+    }
+
+    &__row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+  }
+
+  .notify-event {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+
+    & + & {
+      border-top: 1px solid var(--dc-border);
+    }
+
+    &__desc {
+      font-size: 12px;
+      color: var(--dc-text-muted);
+    }
+  }
+}

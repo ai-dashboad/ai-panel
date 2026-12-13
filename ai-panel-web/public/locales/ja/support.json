@@ -1,0 +1,154 @@
+{
+  "admin": {
+    "title": "サポートと通知",
+    "subtitle": "Chatwoot でライブチャットを提供し、チャージ完了や残高不足を Telegram・メール・独自 Webhook で顧客に通知します。",
+    "reload": "再読み込み",
+    "save": "保存",
+    "saved": "設定を保存しました",
+    "secretsNote": "シークレットは暗号化して保存され、再表示されません。マスクのままにすると変更されません。",
+    "enabled": "顧客コミュニケーションを有効化",
+    "enabledHint": "チャットウィジェット、顧客通知、Telegram ボットのマスタースイッチです。",
+    "publicBase": "公開ベース URL",
+    "publicBaseHint": "メール内のリンクと Telegram Webhook に使用します。Telegram には公開 https:// アドレスが必要です。",
+    "chatwoot": {
+      "title": "Chatwoot(ライブチャット受信箱)",
+      "desc": "顧客はコンソールからチャットし、担当者は Chatwoot で返信します。Chatwoot で Website 受信箱を作成し、値をここに貼り付けてください。",
+      "baseUrl": "Chatwoot の URL",
+      "accountId": "アカウント ID",
+      "apiToken": "API アクセストークン",
+      "apiTokenHint": "プロフィール設定 → アクセストークン。顧客属性の同期に使用します。",
+      "websiteToken": "Website 受信箱トークン",
+      "identityKey": "本人確認キー(HMAC トークン)",
+      "identityHint": "未設定の場合、訪問者は匿名のままです。受信箱設定 → 設定 → 本人確認 にあります。",
+      "dashboardTitle": "顧客 360 ダッシュボードアプリ",
+      "dashboardHint": "Chatwoot の 設定 → アプリ → Dashboard Apps で、この URL のアプリを追加します。担当者は各会話の横で残高・注文・利用状況を確認できます。外部に公開しないでください。",
+      "copy": "URL をコピー",
+      "copied": "コピーしました",
+      "regenerate": "キーを再生成",
+      "regenerated": "保存すると新しいキーが生成されます。"
+    },
+    "telegram": {
+      "title": "Telegram ボット",
+      "desc": "顧客は「設定 → 通知」で Telegram を連携すると、ボットからメッセージを受け取れます。@BotFather でボットを作成してください。",
+      "enabled": "Telegram を有効化",
+      "botToken": "ボットトークン",
+      "register": "トークンを確認して Webhook を設定",
+      "registered": "@{{bot}} の Webhook を設定しました",
+      "bot": "ボット",
+      "needSave": "先にボットトークンを保存してください。",
+      "webhookUrl": "Webhook URL"
+    },
+    "email": {
+      "title": "メール",
+      "desc": "すべての顧客に使えるフォールバックです。パネルに設定済みの SMTP サーバーを使用します。",
+      "enabled": "メールで通知を送る",
+      "smtpMissing": "サーバーに SMTP が設定されていません(AI_PANEL_SMTP_HOST / AI_PANEL_SMTP_FROM)。"
+    },
+    "webhook": {
+      "title": "Webhook(Slack、Feishu、DingTalk、自社システム)",
+      "desc": "すべてのイベントを text・msg_type・content を含む JSON としてこの URL にも送信します。運用や経理のグループに便利です。",
+      "enabled": "Webhook を有効化",
+      "url": "Webhook URL",
+      "secret": "署名シークレット",
+      "signHint": "任意。リクエストには X-AIPanel-Timestamp と X-AIPanel-Signature(\"<タイムスタンプ>.<本文>\" の HMAC-SHA256)が付きます。"
+    },
+    "channels": {
+      "title": "個人チャンネルの優先順位",
+      "desc": "先に配信できたチャンネルが使われ、残りはフォールバックです。",
+      "up": "上へ",
+      "down": "下へ",
+      "telegram": "Telegram",
+      "email": "メール"
+    },
+    "test": {
+      "button": "自分にテスト送信",
+      "title": "テスト結果",
+      "none": "何も送信されませんでした。先に Telegram を連携するかメールを有効にしてください。",
+      "failed": "テストに失敗しました"
+    },
+    "log": {
+      "title": "最近の配信",
+      "time": "日時",
+      "user": "ユーザー",
+      "event": "イベント",
+      "channel": "チャンネル",
+      "status": "状態",
+      "error": "詳細",
+      "empty": "通知はまだありません"
+    }
+  },
+  "channel": {
+    "telegram": "Telegram",
+    "email": "メール",
+    "webhook": "Webhook"
+  },
+  "status": {
+    "sent": "送信済み",
+    "failed": "失敗",
+    "skipped": "スキップ"
+  },
+  "event": {
+    "topup_success": "チャージ完了",
+    "balance_low": "残高不足",
+    "test": "テスト"
+  },
+  "me": {
+    "tab": "通知",
+    "title": "通知",
+    "desc": "チャージや残高についての連絡方法を選びます。",
+    "off": "このサーバーでは通知が有効になっていません。",
+    "telegram": {
+      "title": "Telegram",
+      "unavailable": "このサーバーでは Telegram を利用できません。",
+      "boundAs": "連携済み: {{handle}}",
+      "bound": "連携済み",
+      "paused": "ボットで /stop により停止中",
+      "notBound": "未連携",
+      "link": "Telegram を連携",
+      "relink": "別のアカウントを連携",
+      "unlink": "連携解除",
+      "unlinked": "連携を解除しました",
+      "steps": "Telegram を開いて Start を押してください。開かない場合は、次の内容を @{{bot}} に送信してください:",
+      "open": "Telegram を開く",
+      "expires": "コードの有効期限は 10 分です。",
+      "refresh": "連携しました",
+      "linkedOk": "Telegram を連携しました"
+    },
+    "email": {
+      "title": "メール",
+      "on": "Telegram が使えない場合、アカウントのメールにも通知します。",
+      "unavailable": "このサーバーではメール通知を利用できません。"
+    },
+    "events": {
+      "title": "通知する内容",
+      "topup_success": "チャージ完了",
+      "topup_success_desc": "支払いが残高に反映されたとき。",
+      "balance_low": "残高不足",
+      "balance_low_desc": "残高が少ないとき、1 日 1 回まで。"
+    },
+    "saved": "設定を保存しました"
+  },
+  "context": {
+    "title": "顧客",
+    "loading": "読み込み中…",
+    "forbidden": "有効なキーが必要です。管理 → サポートと通知 からアプリ URL をコピーしてください。",
+    "noContact": "会話情報を待っています…",
+    "notFound": "一致するアカウントがありません。",
+    "unverified": "訪問者が入力したメールで一致しました。アカウント情報を伝える前に本人確認をしてください。",
+    "verified": "ログイン済みの顧客",
+    "balance": "残高",
+    "granted": "累計チャージ",
+    "spent": "累計利用額",
+    "keys": "有効な API キー",
+    "requests": "リクエスト(7日)",
+    "spend": "利用額(7日)",
+    "telegram": "Telegram 連携",
+    "yes": "はい",
+    "no": "いいえ",
+    "orders": "最近の支払い",
+    "noOrders": "支払いなし",
+    "role": "ロール",
+    "since": "登録日",
+    "open": "管理画面で開く"
+  }
+}

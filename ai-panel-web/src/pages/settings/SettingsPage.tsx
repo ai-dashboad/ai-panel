@@ -6,10 +6,11 @@ import { userApi } from '@/api/user'
 import { useI18n } from '@/i18n/useI18n'
 import VersionCard from '@/components/VersionCard'
 import SecurityPanel from './security/SecurityPanel'
+import NotificationsPanel from './NotificationsPanel'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import type { Rule } from 'antd/es/form'
 
-const TAB_KEYS = ['profile', 'security', 'preferences', 'about']
+const TAB_KEYS = ['profile', 'security', 'notifications', 'preferences', 'about']
 
 export default function SettingsPage() {
   const navigate = useNavigate()
@@ -20,7 +21,7 @@ export default function SettingsPage() {
   const language = useUserStore((s) => s.language)
   const theme = useUserStore((s) => s.theme)
   const setTheme = useUserStore((s) => s.setTheme)
-  const { t, setLanguage } = useI18n(['settings', 'common', 'system'])
+  const { t, setLanguage } = useI18n(['settings', 'common', 'system', 'support'])
   const [profileForm] = Form.useForm()
   const [pwdForm] = Form.useForm()
   const [preferences, setPreferences] = useState({
@@ -155,6 +156,11 @@ export default function SettingsPage() {
                 <SecurityPanel />
               </div>
             ),
+          },
+          {
+            key: 'notifications',
+            label: t('support.me.tab'),
+            children: <NotificationsPanel />,
           },
           {
             key: 'preferences',

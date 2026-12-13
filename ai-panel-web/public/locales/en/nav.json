@@ -31,5 +31,6 @@
   "publicSignUp": "Sign up",
   "publicConsole": "Console",
   "publicFooter": "AI Gateway · self-hosted OpenAI / Anthropic gateway · BYOK upstream",
-  "publicFooterSignIn": "Sign in"
+  "publicFooterSignIn": "Sign in",
+  "support": "Support"
 }

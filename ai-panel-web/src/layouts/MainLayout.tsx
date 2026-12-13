@@ -1,32 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Layout, Menu, Avatar, Dropdown, Tag, Modal, Tooltip } from 'antd'
 import {
-  DashboardOutlined,
   ApiOutlined,
+  BellOutlined,
+  BulbOutlined,
+  CheckOutlined,
+  CloudServerOutlined,
+  ClusterOutlined,
+  CreditCardOutlined,
+  CustomerServiceOutlined,
+  DashboardOutlined,
+  DollarOutlined,
+  FileTextOutlined,
+  FundOutlined,
+  GlobalOutlined,
   KeyOutlined,
-  SettingOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  ClusterOutlined,
-  ToolOutlined,
-  FileTextOutlined,
   MessageOutlined,
-  FundOutlined,
-  WalletOutlined,
-  CreditCardOutlined,
-  UserOutlined,
-  TeamOutlined,
-  DollarOutlined,
-  BellOutlined,
-  CloudServerOutlined,
-  ShoppingOutlined,
-  UnorderedListOutlined,
-  BulbOutlined,
-  GlobalOutlined,
-  CheckOutlined,
-  ThunderboltOutlined,
   SafetyCertificateOutlined,
+  SettingOutlined,
+  ShoppingOutlined,
+  TeamOutlined,
+  ThunderboltOutlined,
+  ToolOutlined,
+  UnorderedListOutlined,
+  UserOutlined,
+  WalletOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useUserStore, type UiTheme } from '@/stores/user'
@@ -34,6 +35,7 @@ import { billingApi } from '@/api/billing'
 import { useI18n } from '@/i18n/useI18n'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import { useResolvedTheme } from '@/theme/useResolvedTheme'
+import SupportWidget from '@/components/SupportWidget'
 import BrandMark from '@/components/BrandMark'
 import DemoBanner from '@/components/DemoBanner'
 import UpdateNotice from '@/components/UpdateNotice'
@@ -86,6 +88,7 @@ const sections: Section[] = [
       { path: '/admin/pool', titleKey: 'nav.pool', icon: <DollarOutlined /> },
       { path: '/admin/alerts', titleKey: 'nav.alerts', icon: <BellOutlined /> },
       { path: '/admin/payments', titleKey: 'nav.payments', icon: <CreditCardOutlined /> },
+      { path: '/admin/support', titleKey: 'nav.support', icon: <CustomerServiceOutlined /> },
       { path: '/models', titleKey: 'nav.models', icon: <CloudServerOutlined /> },
       { path: '/subscription-requests', titleKey: 'nav.subscription', icon: <ShoppingOutlined /> },
       { path: '/delivery/orders', titleKey: 'nav.delivery', icon: <UnorderedListOutlined /> },
@@ -379,6 +382,7 @@ export default function MainLayout() {
         </header>
         <Content className="dc-content">
           <Outlet />
+          <SupportWidget />
         </Content>
       </div>
     </div>
