@@ -11,6 +11,12 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.8.1] - 2026-12-13
+
+### Fixed
+- Release 0.8.0 was never published: a time-of-day dependent demo-data test failed the release build. 0.8.1
+  contains everything announced under 0.8.0 below (offline install). No 0.8.0 images exist; use 0.8.1.
+
 ## [0.8.0] - 2026-12-13
 
 ### Added
