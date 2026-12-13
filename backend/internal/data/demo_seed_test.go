@@ -286,8 +286,11 @@ func TestResetDemoIsRepeatable(t *testing.T) {
 		}
 		var newest RequestLog
 		db.Order("created_at desc").First(&newest)
-		if newest.CreatedAt.Before(now.Add(2 * time.Hour)) {
-			t.Fatalf("reseed did not shift timestamps forward: newest %v", newest.CreatedAt)
+		// The second run's clock is now+3h. Traffic is shaped by hour of day, so the newest row can trail
+		// the clock by a while (quiet hours); it must still be later than anything the first run could have
+		// produced, i.e. later than the first run's clock.
+		if !newest.CreatedAt.After(now) || !newest.CreatedAt.After(first.Newest) {
+			t.Fatalf("reseed did not shift timestamps forward: newest %v (first run clock %v, first newest %v)", newest.CreatedAt, now, first.Newest)
 		}
 		// User IDs are stable so existing JWTs keep working across resets.
 		var demoUser User
