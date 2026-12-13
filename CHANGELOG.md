@@ -11,6 +11,18 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - _Nothing yet._
 
+## [0.7.0] - 2026-12-13
+
+### Added
+- **Customer communication** (admin → Support & Notifications, see [docs/SUPPORT.md](docs/SUPPORT.md)):
+  - Chatwoot live-chat widget in the console, with signed visitor identity (HMAC) so agents see who is talking;
+    optional contact-attribute sync (balance tier only) and a customer-360 Dashboard App page.
+  - Top-up received and low-balance notifications over Telegram, e-mail and a signed generic webhook
+    (Slack/Feishu/DingTalk compatible), with per-user event switches and a delivery log.
+  - Link Telegram from Settings → Notifications with a one-time code; `/stop` and `/resume` in the bot.
+- Database migration v4 (additive: five `t_support_*`/`t_contact_*`/`t_notification_*` tables). Back up the database
+  before upgrading; rolling back restores the program, not the data.
+
 ## [0.6.7] - 2026-12-13
 
 ### Added
