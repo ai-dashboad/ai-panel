@@ -9,6 +9,11 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ## [Unreleased]
 
 ### Added
+- _Nothing yet._
+
+## [0.9.0] - 2026-12-13
+
+### Added
 - **Locked out / forgot password now always has a way back.** The login page always shows "Forgot password?"; on servers
   without e-mail reset it explains the options instead of a form that cannot work. Administrators get **Users -> Reset
   password**: a random one-time password shown once (optionally also turning off two-factor for a user who lost their
