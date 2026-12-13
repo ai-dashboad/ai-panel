@@ -677,10 +677,6 @@ html[data-theme='light'] .auth-qr {
     font: 500 11px var(--dc-font);
   }
 
-  &__chip-live {
-    fill: #23a559;
-    animation: auth-pulse 2.4s ease-in-out infinite;
-  }
 }
 
 html[data-theme='light'] .auth-backdrop {
@@ -807,8 +803,7 @@ html[data-theme='light'] .auth-backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   .auth-backdrop__wire,
-  .auth-backdrop__chip,
-  .auth-backdrop__chip-live {
+  .auth-backdrop__chip {
     animation: none;
   }
 }

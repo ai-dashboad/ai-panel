@@ -19,6 +19,13 @@ async function mockLoginApi(page: Page, config: object = FULL_CONFIG) {
   })
 }
 
+const MODELS = [
+  ...Array.from({ length: 3 }, (_, i) => ({ id: `gpt-${i}`, displayName: `GPT ${i}`, provider: 'openai', enabled: true })),
+  ...Array.from({ length: 2 }, (_, i) => ({ id: `claude-${i}`, displayName: `Claude ${i}`, provider: 'anthropic', enabled: true })),
+  { id: 'qwen-1', displayName: 'Qwen 1', provider: 'qwen', enabled: true },
+  { id: 'hidden-1', displayName: 'Off', provider: 'secretco', enabled: false },
+]
+
 const rgb = (page: Page, sel: string, prop = 'backgroundColor') =>
   page.locator(sel).first().evaluate((el, p) => getComputedStyle(el)[p as 'color'], prop)
 
@@ -143,4 +150,44 @@ test.describe('i18n smoke: zh-CN and ja render with no raw keys', () => {
       expect(text).not.toMatch(/Two-factor authentication|Recent sign-ins|Linked accounts|Passkeys|Enabled/)
     })
   }
+})
+
+test.describe('login backdrop provider cards', () => {
+  test('cards come from the enabled catalog (names + model counts) and never claim an "online" status', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await seedGuest(page, { theme: 'dark' })
+    await mockApi(page, {
+      config: FULL_CONFIG,
+      handlers: {
+        'GET /models': () => ok(MODELS),
+        'POST /auth/qr/create': () => ok({ code: 'c1', pollToken: 'p1', qrUrl: 'https://x/qr-login?code=c1', expiresAt: new Date(Date.now() + 120_000).toISOString() }),
+        'GET /auth/qr/status': () => ok({ state: 'pending' }),
+      },
+    })
+    await page.goto('/login')
+    const backdrop = page.locator('.auth-backdrop')
+    await expect(backdrop).toContainText('OpenAI')
+    await expect(backdrop).toContainText('3 models')
+    await expect(backdrop).toContainText('Anthropic')
+    await expect(backdrop).toContainText('2 models')
+    await expect(backdrop).toContainText('Qwen')
+    await expect(backdrop).not.toContainText(/online/i)
+    await expect(backdrop).not.toContainText(/secretco/i) // disabled models are not advertised
+    await expect(backdrop).not.toContainText('Gemini') // nothing invented
+  })
+
+  test('no catalog (empty or failing) means no cards, and the page still works', async ({ page }) => {
+    await seedGuest(page, { theme: 'dark' })
+    await mockLoginApi(page) // default mock: /models returns an empty list
+    await page.goto('/login')
+    await expect(page.getByTestId('qr-svg')).toBeVisible()
+    await expect(page.locator('.auth-backdrop__chip')).toHaveCount(0)
+
+    const page2 = await page.context().newPage()
+    await seedGuest(page2, { theme: 'dark' })
+    await mockApi(page2, { config: FULL_CONFIG, handlers: { 'GET /models': (_c, route) => route.fulfill({ status: 500, body: 'boom' }) } })
+    await page2.goto('/login')
+    await expect(page2.getByRole('button', { name: /sign in$/i })).toBeVisible()
+    await expect(page2.locator('.auth-backdrop__chip')).toHaveCount(0)
+  })
 })
