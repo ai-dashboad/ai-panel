@@ -17,6 +17,7 @@ import {
 import dayjs from 'dayjs'
 import { adminApi, type AlertConfig } from '@/api/admin'
 import { useI18n } from '@/i18n/useI18n'
+import '../../styles/resource-page.scss'
 
 const { Text } = Typography
 
@@ -92,11 +93,11 @@ export default function AlertsPage() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+    <div className="resource-page admin-page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>{t('alerts.title')}</h1>
-          <Text type="secondary">{t('alerts.subtitle')}</Text>
+          <h1>{t('alerts.title')}</h1>
+          <p className="subtitle">{t('alerts.subtitle')}</p>
         </div>
         <Space>
           <Button onClick={handleRunCheck} loading={checking}>
@@ -142,7 +143,7 @@ export default function AlertsPage() {
         </Form>
       </Card>
 
-      <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>{t('alerts.recent')}</h3>
+      <h3 className="section-title">{t('alerts.recent')}</h3>
       <Table
         rowKey="id"
         dataSource={events}

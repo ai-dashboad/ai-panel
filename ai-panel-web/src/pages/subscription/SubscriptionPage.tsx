@@ -20,6 +20,7 @@ import type {
   WhoAmI,
 } from '@/types/subscription-request'
 import { useI18n } from '@/i18n/useI18n'
+import '../../styles/resource-page.scss'
 
 export default function SubscriptionPage() {
   const { t } = useI18n(['subscription', 'common'])
@@ -332,18 +333,11 @@ export default function SubscriptionPage() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 20,
-        }}
-      >
+    <div className="resource-page admin-page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>{t('subscription.title')}</h1>
-          <div style={{ color: 'var(--dc-text-muted)', marginTop: 4 }}>{t('subscription.subtitle')}</div>
+          <h1>{t('subscription.title')}</h1>
+          <p className="subtitle">{t('subscription.subtitle')}</p>
         </div>
         <Button
           type="primary"

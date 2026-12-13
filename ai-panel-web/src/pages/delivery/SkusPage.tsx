@@ -4,6 +4,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { deliveryApi } from '@/api/delivery'
 import type { ProductSku, CreateProductSkuRequest, PlatformConfig } from '@/types/delivery'
 import { useI18n } from '@/i18n/useI18n'
+import '../../styles/resource-page.scss'
 
 const { TextArea } = Input
 
@@ -153,10 +154,10 @@ export default function SkusPage() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+    <div className="resource-page admin-page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>{t('skus.title')}</h1>
+          <h1>{t('skus.title')}</h1>
         </div>
         <Space>
           <Select

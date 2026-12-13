@@ -19,6 +19,7 @@ import { deliveryApi } from '@/api/delivery'
 import type { ExternalOrder, DeliveryLog, PlatformConfig } from '@/types/delivery'
 import { useI18n } from '@/i18n/useI18n'
 import EmptyState from '@/components/EmptyState'
+import '../../styles/resource-page.scss'
 
 const { Text } = Typography
 
@@ -173,17 +174,17 @@ export default function OrdersPage() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+    <div className="resource-page admin-page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>{t('orders.title')}</h1>
+          <h1>{t('orders.title')}</h1>
         </div>
         <Button type="primary" icon={<ReloadOutlined />} loading={retryingAll} onClick={handleRetryAll}>
           {t('orders.retryFailed')}
         </Button>
       </div>
 
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+      <div className="filter-bar">
         <Select
           placeholder={t('orders.platform')}
           allowClear

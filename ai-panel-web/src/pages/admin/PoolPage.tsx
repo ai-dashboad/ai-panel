@@ -15,6 +15,7 @@ import {
 import dayjs from 'dayjs'
 import { adminApi, type PoolInfo, type ProviderPoolRow } from '@/api/admin'
 import { useI18n } from '@/i18n/useI18n'
+import '../../styles/resource-page.scss'
 
 const { Text } = Typography
 
@@ -88,11 +89,11 @@ export default function PoolPage() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+    <div className="resource-page admin-page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>{t('pool.title')}</h1>
-          <Text type="secondary">{t('pool.subtitle')}</Text>
+          <h1>{t('pool.title')}</h1>
+          <p className="subtitle">{t('pool.subtitle')}</p>
         </div>
         <Button type="primary" onClick={handleTopup}>
           {t('pool.topup')}
@@ -114,7 +115,7 @@ export default function PoolPage() {
         </Card>
       </div>
 
-      <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>{t('pool.upstream')}</h3>
+      <h3 className="section-title">{t('pool.upstream')}</h3>
       <Table
         rowKey="id"
         dataSource={providers}
@@ -155,7 +156,7 @@ export default function PoolPage() {
         ]}
       />
 
-      <h3 style={{ margin: '24px 0 12px', fontSize: 16 }}>{t('pool.ledger')}</h3>
+      <h3 className="section-title">{t('pool.ledger')}</h3>
       <Table
         rowKey="id"
         dataSource={ledger}

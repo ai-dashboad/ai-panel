@@ -16,6 +16,7 @@ import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { adminApi, type AdminUser } from '@/api/admin'
 import { useI18n } from '@/i18n/useI18n'
+import '../../styles/resource-page.scss'
 
 interface BillingRecord {
   id: number
@@ -180,10 +181,10 @@ export default function UsersPage() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+    <div className="resource-page admin-page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>{t('users.title')}</h1>
+          <h1>{t('users.title')}</h1>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
           {t('users.add')}

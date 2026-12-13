@@ -176,3 +176,26 @@
     }
   }
 }
+
+// Admin / delivery pages: same Discord-style header as resource pages, but full width for tables.
+.resource-page.admin-page {
+  max-width: none;
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    margin: 24px 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--dc-header);
+
+    &:first-of-type {
+      margin-top: 8px;
+    }
+  }
+}
