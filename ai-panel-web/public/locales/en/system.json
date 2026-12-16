@@ -177,7 +177,20 @@
     "oauth": {
       "desc": "Configure OAuth apps for GitHub, Google and Discord. Both client id and secret are required to enable a provider.",
       "clientId": "Client ID",
-      "clientSecret": "Client secret"
+      "clientIdPh": "OAuth app client id",
+      "clientSecret": "Client secret",
+      "ready": "Enabled",
+      "incomplete": "Incomplete",
+      "callback": "Authorization callback URL",
+      "callbackHint": "Paste this into the provider’s OAuth app redirect settings. Needs a stable public HTTPS origin.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFail": "Copy failed",
+      "provider": {
+        "github": "GitHub",
+        "google": "Google",
+        "discord": "Discord"
+      }
     }
   }
 }

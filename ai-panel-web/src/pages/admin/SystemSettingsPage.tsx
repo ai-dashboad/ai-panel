@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   Alert,
   Button,
@@ -13,7 +13,14 @@ import {
   Typography,
   message,
 } from 'antd'
-import { ReloadOutlined, SendOutlined } from '@ant-design/icons'
+import {
+  CopyOutlined,
+  DiscordOutlined,
+  GithubOutlined,
+  GoogleOutlined,
+  ReloadOutlined,
+  SendOutlined,
+} from '@ant-design/icons'
 import {
   MASKED_SECRET,
   normalizeSystemSettings,
@@ -29,6 +36,13 @@ import './SystemSettingsPage.scss'
 const { Text } = Typography
 
 const OAUTH_IDS = ['github', 'google', 'discord'] as const
+type OauthId = (typeof OAUTH_IDS)[number]
+
+const OAUTH_META: Record<OauthId, { icon: ReactNode; accent: string; ink?: 'dark' }> = {
+  github: { icon: <GithubOutlined aria-hidden />, accent: '#f0f6fc', ink: 'dark' },
+  google: { icon: <GoogleOutlined aria-hidden />, accent: '#4285f4' },
+  discord: { icon: <DiscordOutlined aria-hidden />, accent: '#5865f2' },
+}
 
 export default function SystemSettingsPage() {
   const { t } = useI18n(['system', 'common'])
@@ -91,7 +105,7 @@ export default function SystemSettingsPage() {
     />
   )
 
-  const field = (label: string, control: React.ReactNode, hint?: string) => (
+  const field = (label: string, control: ReactNode, hint?: string) => (
     <div className="syscfg-field">
       <label className="syscfg-field__label">{label}</label>
       {control}
@@ -102,6 +116,26 @@ export default function SystemSettingsPage() {
       )}
     </div>
   )
+
+  const copyText = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      message.success(t('system.settings.oauth.copied'))
+    } catch {
+      message.error(t('system.settings.oauth.copyFail'))
+    }
+  }
+
+  const oauthConfigured = (id: OauthId) => {
+    if (effective?.oauth?.includes(id)) return true
+    const row = draft.oauth[id]
+    return !!(row?.clientId?.trim() && row?.clientSecret?.trim())
+  }
+
+  const oauthCallbackUrl = (id: OauthId) => {
+    const base = (effective?.publicBaseUrl || window.location.origin || '').replace(/\/$/, '')
+    return `${base}/api/v1/auth/oauth/${id}/callback`
+  }
 
   if (masked) {
     return (
@@ -410,38 +444,85 @@ export default function SystemSettingsPage() {
             children: (
               <Card loading={loading} className="syscfg-card">
                 <p className="syscfg-desc">{t('system.settings.oauth.desc')}</p>
-                {OAUTH_IDS.map((id) => (
-                  <div key={id} className="syscfg-oauth">
-                    <Typography.Title level={5}>{id}</Typography.Title>
-                    <div className="syscfg-grid">
-                      {field(
-                        t('system.settings.oauth.clientId'),
-                        <Input
-                          value={draft.oauth[id]?.clientId ?? ''}
-                          onChange={(e) =>
-                            setDraft((d) => ({
-                              ...d,
-                              oauth: { ...d.oauth, [id]: { ...d.oauth[id], clientId: e.target.value } },
-                            }))
-                          }
-                          data-testid={`sys-oauth-${id}-id`}
-                        />,
-                      )}
-                      {field(
-                        t('system.settings.oauth.clientSecret'),
-                        secretInput(
-                          draft.oauth[id]?.clientSecret ?? '',
-                          (v) =>
-                            setDraft((d) => ({
-                              ...d,
-                              oauth: { ...d.oauth, [id]: { ...d.oauth[id], clientSecret: v } },
-                            })),
-                          `sys-oauth-${id}-secret`,
-                        ),
-                      )}
-                    </div>
-                  </div>
-                ))}
+                <div className="syscfg-oauth-grid">
+                  {OAUTH_IDS.map((id) => {
+                    const meta = OAUTH_META[id]
+                    const ready = oauthConfigured(id)
+                    const callback = oauthCallbackUrl(id)
+                    return (
+                      <article
+                        key={id}
+                        className={`syscfg-oauth-card${ready ? ' is-ready' : ''}`}
+                        data-testid={`sys-oauth-card-${id}`}
+                        style={
+                          {
+                            '--oauth-accent': meta.accent,
+                            '--oauth-ink': meta.ink === 'dark' ? '#1f2328' : '#ffffff',
+                          } as CSSProperties
+                        }
+                      >
+                        <header className="syscfg-oauth-card__head">
+                          <span className="syscfg-oauth-card__logo" aria-hidden>
+                            {meta.icon}
+                          </span>
+                          <div className="syscfg-oauth-card__meta">
+                            <h3>{t(`system.settings.oauth.provider.${id}`)}</h3>
+                            <Text type="secondary" className="syscfg-oauth-card__id">
+                              {id}
+                            </Text>
+                          </div>
+                          {ready ? (
+                            <Tag color="success">{t('system.settings.oauth.ready')}</Tag>
+                          ) : (
+                            <Tag>{t('system.settings.oauth.incomplete')}</Tag>
+                          )}
+                        </header>
+                        <div className="syscfg-grid">
+                          {field(
+                            t('system.settings.oauth.clientId'),
+                            <Input
+                              value={draft.oauth[id]?.clientId ?? ''}
+                              placeholder={t('system.settings.oauth.clientIdPh')}
+                              onChange={(e) =>
+                                setDraft((d) => ({
+                                  ...d,
+                                  oauth: { ...d.oauth, [id]: { ...d.oauth[id], clientId: e.target.value } },
+                                }))
+                              }
+                              data-testid={`sys-oauth-${id}-id`}
+                            />,
+                          )}
+                          {field(
+                            t('system.settings.oauth.clientSecret'),
+                            secretInput(
+                              draft.oauth[id]?.clientSecret ?? '',
+                              (v) =>
+                                setDraft((d) => ({
+                                  ...d,
+                                  oauth: { ...d.oauth, [id]: { ...d.oauth[id], clientSecret: v } },
+                                })),
+                              `sys-oauth-${id}-secret`,
+                            ),
+                          )}
+                        </div>
+                        <div className="syscfg-oauth-card__callback">
+                          <label className="syscfg-field__label">{t('system.settings.oauth.callback')}</label>
+                          <div className="syscfg-oauth-card__callback-row">
+                            <Input readOnly value={callback} data-testid={`sys-oauth-${id}-callback`} />
+                            <Button
+                              icon={<CopyOutlined />}
+                              onClick={() => void copyText(callback)}
+                              aria-label={t('system.settings.oauth.copy')}
+                            />
+                          </div>
+                          <Text type="secondary" className="syscfg-field__hint">
+                            {t('system.settings.oauth.callbackHint')}
+                          </Text>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
               </Card>
             ),
           },

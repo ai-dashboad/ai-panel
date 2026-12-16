@@ -51,9 +51,101 @@
     gap: 10px;
   }
 
-  .syscfg-oauth + .syscfg-oauth {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--ant-color-border-secondary);
+  .syscfg-oauth-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+
+  .syscfg-oauth-card {
+    --oauth-accent: var(--dc-brand);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    background: var(--dc-bg-secondary);
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--oauth-accent) 45%, var(--dc-border));
+      box-shadow: var(--dc-shadow-elev);
+      transform: translateY(-1px);
+    }
+
+    &.is-ready {
+      border-color: color-mix(in srgb, var(--oauth-accent) 35%, var(--dc-border));
+    }
+
+    &__head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    &__logo {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: var(--oauth-accent);
+      color: var(--oauth-ink, #fff);
+      font-size: 20px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    &__meta {
+      flex: 1;
+      min-width: 0;
+
+      h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--dc-header);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    &__id {
+      display: block;
+      font-size: 12px;
+      font-family: var(--dc-mono);
+      color: var(--dc-text-muted);
+    }
+
+    .ant-tag {
+      flex-shrink: 0;
+      margin-inline-end: 0;
+    }
+
+    &__callback {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid var(--dc-border);
+    }
+
+    &__callback-row {
+      display: flex;
+      gap: 8px;
+
+      input {
+        font-family: var(--dc-mono);
+        font-size: 12px;
+      }
+    }
   }
 }

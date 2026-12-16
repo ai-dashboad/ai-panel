@@ -177,7 +177,20 @@
     "oauth": {
       "desc": "配置 GitHub / Google / Discord OAuth 应用。Client ID 与 Secret 都填写后才会启用该提供商。",
       "clientId": "Client ID",
-      "clientSecret": "Client Secret"
+      "clientIdPh": "OAuth 应用 Client ID",
+      "clientSecret": "Client Secret",
+      "ready": "已启用",
+      "incomplete": "未完成",
+      "callback": "授权回调 URL",
+      "callbackHint": "填到各平台 OAuth 应用的 Redirect URI。需要稳定的公网 HTTPS 地址。",
+      "copy": "复制",
+      "copied": "已复制",
+      "copyFail": "复制失败",
+      "provider": {
+        "github": "GitHub",
+        "google": "Google",
+        "discord": "Discord"
+      }
     }
   }
 }

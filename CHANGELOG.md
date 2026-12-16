@@ -48,6 +48,10 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 - Gateway capability gate (vision / tools / JSON), same-protocol param stripping, optional `fail_closed` context
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
+### Changed
+- System settings → Login providers: Discord-style provider cards with brand icons, status tags, and
+  copyable callback URLs (GitHub / Google / Discord).
+
 ### Fixed
 - Admin users (and other) tables: opaque row-hover so sticky 「操作」 columns no longer show balance/rate
   text bleeding through on hover.
