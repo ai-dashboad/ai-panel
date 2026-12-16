@@ -3,10 +3,12 @@ import { Button, Empty, Form, Input, Modal, Select, Spin, Switch, Tag, message }
 import { PlusOutlined } from '@ant-design/icons'
 import { promptsApi, type Prompt } from '@/api/prompts'
 import { useI18n } from '@/i18n/useI18n'
+import { useUserStore } from '@/stores/user'
 import '../../styles/resource-page.scss'
 
 export default function PromptsPage() {
   const { t } = useI18n(['prompts', 'common'])
+  const isAdmin = useUserStore((s) => s.userInfo?.role === 'admin')
   const [items, setItems] = useState<Prompt[]>([])
   const [loading, setLoading] = useState(false)
   const [dialogVisible, setDialogVisible] = useState(false)
@@ -105,9 +107,11 @@ export default function PromptsPage() {
           <h1>{t('prompts.title')}</h1>
           <p className="subtitle">{t('prompts.subtitle')}</p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          {t('prompts.add')}
-        </Button>
+        {isAdmin ? (
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            {t('prompts.add')}
+          </Button>
+        ) : null}
       </div>
 
       <Spin spinning={loading}>
@@ -119,7 +123,7 @@ export default function PromptsPage() {
                   <h3>{item.name}</h3>
                   <Tag>{item.toolScope || 'all'}</Tag>
                 </div>
-                <Switch checked={item.enabled} onChange={() => toggle(item)} />
+                {isAdmin ? <Switch checked={item.enabled} onChange={() => toggle(item)} /> : null}
               </div>
               <p className="desc">{preview(item.body)}</p>
               {item.variables && item.variables.length > 0 && (
@@ -131,14 +135,16 @@ export default function PromptsPage() {
                   ))}
                 </div>
               )}
-              <div className="card-actions">
-                <Button size="small" onClick={() => openEdit(item)}>
-                  {t('prompts.edit')}
-                </Button>
-                <Button size="small" type="primary" danger onClick={() => remove(item)}>
-                  {t('prompts.delete')}
-                </Button>
-              </div>
+              {isAdmin ? (
+                <div className="card-actions">
+                  <Button size="small" onClick={() => openEdit(item)}>
+                    {t('prompts.edit')}
+                  </Button>
+                  <Button size="small" type="primary" danger onClick={() => remove(item)}>
+                    {t('prompts.delete')}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           ))}
           {!loading && items.length === 0 && <Empty description={t('prompts.empty')} />}

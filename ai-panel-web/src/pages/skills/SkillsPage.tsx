@@ -3,10 +3,12 @@ import { Button, Empty, Form, Input, Modal, Spin, Switch, Tag, message } from 'a
 import { PlusOutlined } from '@ant-design/icons'
 import { skillsApi, type Skill } from '@/api/skills'
 import { useI18n } from '@/i18n/useI18n'
+import { useUserStore } from '@/stores/user'
 import '../../styles/resource-page.scss'
 
 export default function SkillsPage() {
   const { t } = useI18n(['skills', 'common'])
+  const isAdmin = useUserStore((s) => s.userInfo?.role === 'admin')
   const [items, setItems] = useState<Skill[]>([])
   const [loading, setLoading] = useState(false)
   const [dialogVisible, setDialogVisible] = useState(false)
@@ -99,9 +101,11 @@ export default function SkillsPage() {
           <h1>{t('skills.title')}</h1>
           <p className="subtitle">{t('skills.subtitle')}</p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          {t('skills.add')}
-        </Button>
+        {isAdmin ? (
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            {t('skills.add')}
+          </Button>
+        ) : null}
       </div>
 
       <Spin spinning={loading}>
@@ -117,17 +121,19 @@ export default function SkillsPage() {
                     ))}
                   </div>
                 </div>
-                <Switch checked={item.enabled} onChange={() => toggle(item)} />
+                {isAdmin ? <Switch checked={item.enabled} onChange={() => toggle(item)} /> : null}
               </div>
               <p className="desc">{preview(item.content)}</p>
-              <div className="card-actions">
-                <Button size="small" onClick={() => openEdit(item)}>
-                  {t('skills.edit')}
-                </Button>
-                <Button size="small" type="primary" danger onClick={() => remove(item)}>
-                  {t('skills.delete')}
-                </Button>
-              </div>
+              {isAdmin ? (
+                <div className="card-actions">
+                  <Button size="small" onClick={() => openEdit(item)}>
+                    {t('skills.edit')}
+                  </Button>
+                  <Button size="small" type="primary" danger onClick={() => remove(item)}>
+                    {t('skills.delete')}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           ))}
           {!loading && items.length === 0 && <Empty description={t('skills.empty')} />}

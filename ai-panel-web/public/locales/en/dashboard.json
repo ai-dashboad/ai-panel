@@ -25,6 +25,7 @@
   "traffic": "Request traffic",
   "models": "Model mix",
   "recent": "Recent calls",
+  "viewAll": "View all",
   "colTime": "Time",
   "colModel": "Model",
   "colTokens": "Tokens",

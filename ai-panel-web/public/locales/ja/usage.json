@@ -3,6 +3,7 @@
   "balance": "残高",
   "records": "請求記録",
   "subtitle": "割当済み枠と呼び出し履歴",
+  "subtitleAdmin": "サイト全体の呼び出し履歴。上の残高カードは管理者個人の口座です",
   "billingRate": "課金レート {{rate}}×",
   "allocatedBalance": "割当残高",
   "totalGranted": "累計付与額",

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	connectsvc "github.com/ai-dashboad/ai-panel/backend/app/connect/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
@@ -45,11 +46,12 @@ func (s *DeliveryService) listPlatforms(w http.ResponseWriter, r *http.Request) 
 	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
 		return
 	}
+	base, _ := connectsvc.PublicBaseURL(r)
 	var rows []data.PlatformConfig
 	s.DB.Order("id asc").Find(&rows)
 	out := make([]map[string]interface{}, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, platformDTO(row))
+		out = append(out, platformDTO(row, base))
 	}
 	response.WriteOK(w, out)
 }
@@ -64,7 +66,8 @@ func (s *DeliveryService) getPlatform(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.NotFound, "platform not found")
 		return
 	}
-	response.WriteOK(w, platformDTO(row))
+	base, _ := connectsvc.PublicBaseURL(r)
+	response.WriteOK(w, platformDTO(row, base))
 }
 
 type platformReq struct {
@@ -90,12 +93,14 @@ func (s *DeliveryService) createPlatform(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	now := time.Now()
+	code := strings.ToLower(strings.TrimSpace(req.Platform))
+	base, _ := connectsvc.PublicBaseURL(r)
 	row := data.PlatformConfig{
-		Platform: strings.ToLower(strings.TrimSpace(req.Platform)),
+		Platform: code,
 		Name:     req.Name, AppKey: req.AppKey, AppSecret: req.AppSecret, WebhookSecret: req.WebhookSecret,
 		DeliveryTemplate: req.DeliveryTemplate, ConfigJSON: req.Config,
 		AutoCreateUser: true, AutoDelivery: true, Enabled: true,
-		WebhookURL: fmt.Sprintf("https://ai.dtok.io/api/v1/webhooks/%s", strings.ToLower(strings.TrimSpace(req.Platform))),
+		WebhookURL: liveWebhookURL(base, code),
 		CreatedAt:  now, UpdatedAt: now,
 	}
 	if req.AutoCreateUser != nil {
@@ -111,7 +116,7 @@ func (s *DeliveryService) createPlatform(w http.ResponseWriter, r *http.Request)
 		response.WriteFail(w, 200, bizerr.Conflict, "create failed: "+err.Error())
 		return
 	}
-	response.WriteOK(w, platformDTO(row))
+	response.WriteOK(w, platformDTO(row, base))
 }
 
 func (s *DeliveryService) updatePlatform(w http.ResponseWriter, r *http.Request) {
@@ -155,7 +160,8 @@ func (s *DeliveryService) updatePlatform(w http.ResponseWriter, r *http.Request)
 	}
 	row.UpdatedAt = time.Now()
 	_ = s.DB.Save(&row).Error
-	response.WriteOK(w, platformDTO(row))
+	base, _ := connectsvc.PublicBaseURL(r)
+	response.WriteOK(w, platformDTO(row, base))
 }
 
 func (s *DeliveryService) deletePlatform(w http.ResponseWriter, r *http.Request) {
@@ -171,8 +177,8 @@ func (s *DeliveryService) webhookURL(w http.ResponseWriter, r *http.Request) {
 	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
 		return
 	}
-	platform := r.PathValue("platform")
-	response.WriteOK(w, fmt.Sprintf("https://ai.dtok.io/api/v1/webhooks/%s", platform))
+	base, _ := connectsvc.PublicBaseURL(r)
+	response.WriteOK(w, liveWebhookURL(base, r.PathValue("platform")))
 }
 
 func (s *DeliveryService) listSKUs(w http.ResponseWriter, r *http.Request) {
@@ -442,10 +448,20 @@ func (s *DeliveryService) retryFailed(w http.ResponseWriter, r *http.Request) {
 	response.WriteOK(w, res.RowsAffected)
 }
 
-func platformDTO(row data.PlatformConfig) map[string]interface{} {
+func liveWebhookURL(base, platform string) string {
+	code := strings.ToLower(strings.TrimSpace(platform))
+	if base == "" {
+		base = "http://localhost"
+	}
+	return fmt.Sprintf("%s/api/v1/webhooks/%s", strings.TrimRight(base, "/"), code)
+}
+
+func platformDTO(row data.PlatformConfig, publicBase string) map[string]interface{} {
+	// Always emit a live URL from the current public origin — never trust a seeded/stale host.
+	url := liveWebhookURL(publicBase, row.Platform)
 	return map[string]interface{}{
 		"id": row.ID, "platform": row.Platform, "name": row.Name, "appKey": row.AppKey,
-		"webhookUrl": row.WebhookURL, "deliveryTemplate": row.DeliveryTemplate,
+		"webhookUrl": url, "deliveryTemplate": row.DeliveryTemplate,
 		"autoCreateUser": row.AutoCreateUser, "autoDelivery": row.AutoDelivery,
 		"enabled": row.Enabled, "config": row.ConfigJSON,
 		"createdAt": row.CreatedAt, "updatedAt": row.UpdatedAt,

@@ -71,10 +71,8 @@ const sections: Section[] = [
   {
     labelKey: 'nav.global',
     items: [
-      { path: '/mcp', titleKey: 'nav.mcp', icon: <ClusterOutlined /> },
       { path: '/skills', titleKey: 'nav.skills', icon: <ToolOutlined /> },
       { path: '/prompts', titleKey: 'nav.prompts', icon: <FileTextOutlined /> },
-      { path: '/sessions', titleKey: 'nav.sessions', icon: <MessageOutlined /> },
       { path: '/usage', titleKey: 'nav.usage', icon: <FundOutlined /> },
       { path: '/recharge', titleKey: 'nav.recharge', icon: <WalletOutlined /> },
       { path: '/api-keys', titleKey: 'nav.apiKeys', icon: <KeyOutlined /> },
@@ -88,6 +86,8 @@ const sections: Section[] = [
     items: [
       { path: '/admin/users', titleKey: 'nav.users', icon: <TeamOutlined /> },
       { path: '/admin/pool', titleKey: 'nav.pool', icon: <DollarOutlined /> },
+      { path: '/mcp', titleKey: 'nav.mcp', icon: <ClusterOutlined />, admin: true },
+      { path: '/sessions', titleKey: 'nav.sessions', icon: <MessageOutlined />, admin: true },
       { path: '/admin/alerts', titleKey: 'nav.alerts', icon: <BellOutlined /> },
       { path: '/admin/payments', titleKey: 'nav.payments', icon: <CreditCardOutlined /> },
       { path: '/admin/support', titleKey: 'nav.support', icon: <CustomerServiceOutlined /> },

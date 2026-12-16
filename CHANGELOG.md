@@ -25,6 +25,10 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
 ### Fixed
+- Console flow gaps: dashboard “recent calls” no longer links as literal `/usage`; admins opening Usage see
+  site-wide records; MCP/Sessions are admin-only (nav + route); Skills/Prompts hide write controls for
+  employees; delivery platform webhooks use `AI_PANEL_PUBLIC_URL` / request host instead of hard-coded
+  `ai.dtok.io`.
 - Console chrome: delivery **Platforms** is in the admin nav (was a hidden route; header fell back to “Console”);
   admin badge shows model-pool remaining instead of a misleading personal `$0.00`; removed duplicate admin
   “Settings” item that pointed at the same account page; settings security title/highlight prefers the longer path.

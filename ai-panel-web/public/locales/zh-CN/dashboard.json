@@ -25,6 +25,7 @@
   "traffic": "请求趋势",
   "models": "模型分布",
   "recent": "最近调用",
+  "viewAll": "查看全部",
   "colTime": "时间",
   "colModel": "模型",
   "colTokens": "Tokens",

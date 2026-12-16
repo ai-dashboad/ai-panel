@@ -112,10 +112,8 @@ export const router = createBrowserRouter([
         element: <MainLayout />,
         children: [
           { path: '/dashboard', element: <DashboardPage /> },
-          { path: '/mcp', element: <McpPage /> },
           { path: '/skills', element: <SkillsPage /> },
           { path: '/prompts', element: <PromptsPage /> },
-          { path: '/sessions', element: <SessionsPage /> },
           { path: '/usage', element: <UsagePage /> },
           { path: '/recharge', element: <RechargePage /> },
           { path: '/api-keys', element: <ApiKeysPage /> },
@@ -127,6 +125,8 @@ export const router = createBrowserRouter([
             children: [
               { path: '/providers', element: <ProvidersPage /> },
               { path: '/models', element: <ModelsPage /> },
+              { path: '/mcp', element: <McpPage /> },
+              { path: '/sessions', element: <SessionsPage /> },
               { path: '/admin/users', element: <AdminUsersPage /> },
               { path: '/admin/pool', element: <AdminPoolPage /> },
               { path: '/admin/alerts', element: <AdminAlertsPage /> },

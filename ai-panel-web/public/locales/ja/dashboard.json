@@ -25,6 +25,7 @@
   "traffic": "リクエスト推移",
   "models": "モデル比率",
   "recent": "最近の呼び出し",
+  "viewAll": "すべて見る",
   "colTime": "時刻",
   "colModel": "モデル",
   "colTokens": "Tokens",

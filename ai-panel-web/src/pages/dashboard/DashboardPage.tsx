@@ -235,7 +235,7 @@ export default function DashboardPage() {
           <h3 className="dc-panel__title">
             <span className="dc-hash">#</span> {t('dashboard.recent')}
           </h3>
-          <Link to="/usage">/usage</Link>
+          <Link to="/usage">{t('dashboard.viewAll')}</Link>
         </div>
         <div className="dc-panel__body dc-table-wrap">
           <Table

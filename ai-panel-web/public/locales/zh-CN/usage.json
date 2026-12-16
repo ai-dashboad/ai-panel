@@ -3,6 +3,7 @@
   "balance": "余额",
   "records": "计费记录",
   "subtitle": "已分配额度与调用记录",
+  "subtitleAdmin": "全站调用记录；上方余额卡片仍是管理员个人账户",
   "billingRate": "计费倍率 {{rate}}×",
   "allocatedBalance": "已分配余额",
   "totalGranted": "累计授予",

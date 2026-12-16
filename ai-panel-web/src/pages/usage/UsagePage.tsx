@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { DatePicker, Pagination, Table } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
+import { adminApi } from '@/api/admin'
 import { billingApi, type BillingMe, type BillingRecord } from '@/api/billing'
 import BalanceAvailable from '@/components/BalanceAvailable'
 import { useI18n } from '@/i18n/useI18n'
+import { useUserStore } from '@/stores/user'
 import '@/styles/discord-stats.scss'
 
 const { RangePicker } = DatePicker
 
 export default function UsagePage() {
   const { t } = useI18n(['usage', 'common'])
+  const isAdmin = useUserStore((s) => s.userInfo?.role === 'admin')
   const [me, setMe] = useState<BillingMe | null>(null)
   const [records, setRecords] = useState<BillingRecord[]>([])
   const [loading, setLoading] = useState(false)
@@ -25,6 +28,14 @@ export default function UsagePage() {
   }
 
   const loadRecords = async () => {
+    // Admins land here from the org dashboard — show site-wide calls, not their empty personal wallet.
+    if (isAdmin) {
+      const res = await adminApi.billingRecords({ page: currentPage, size: pageSize })
+      const data = res.data as { list?: BillingRecord[]; total?: number }
+      setRecords(data?.list || [])
+      setTotal(data?.total || 0)
+      return
+    }
     const res = await billingApi.records({ page: currentPage, size: pageSize })
     setRecords(res.data.list || [])
     setTotal(res.data.total || 0)
@@ -41,7 +52,7 @@ export default function UsagePage() {
 
   useEffect(() => {
     load()
-  }, [currentPage, pageSize])
+  }, [currentPage, pageSize, isAdmin])
 
   useEffect(() => {
     loadMe()
@@ -70,8 +81,8 @@ export default function UsagePage() {
         <div>
           <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700 }}>{t('usage.title')}</h2>
           <div className="dc-stats__sub">
-            {t('usage.subtitle')}
-            {me?.billingRate && me.billingRate !== 1
+            {isAdmin ? t('usage.subtitleAdmin') : t('usage.subtitle')}
+            {!isAdmin && me?.billingRate && me.billingRate !== 1
               ? ` · ${t('usage.billingRate', { rate: Number(me.billingRate).toFixed(2) })}`
               : ''}
           </div>

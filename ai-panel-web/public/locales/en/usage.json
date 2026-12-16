@@ -3,6 +3,7 @@
   "balance": "Balance",
   "records": "Billing records",
   "subtitle": "Your allocated quota and call history",
+  "subtitleAdmin": "Site-wide call history; balance cards above are still your personal wallet",
   "billingRate": "billing rate {{rate}}×",
   "allocatedBalance": "Allocated Balance",
   "totalGranted": "Total Granted",
