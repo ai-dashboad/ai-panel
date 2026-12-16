@@ -20,7 +20,62 @@
   <img src="https://img.shields.io/badge/Docker-一条命令安装-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
 </p>
 
-<p align="center"><em>[GIF：开站 → 接上游 → 定价 → 客户充值 → 用量账单]</em></p>
+<p align="center">
+  <img src="docs/media/hero-zh.png" alt="AI Panel：开源 Token 中转与转卖" width="880" />
+</p>
+
+## 演示
+
+<p align="center">
+  <a href="docs/media/ai-panel-promo-zh.mp4"><img src="docs/media/ai-panel-demo-zh.gif" alt="AI Panel 演示：一个入口、上游自备、自定卖价、客户密钥、充值套餐、用量计量、一条命令安装" width="880" /></a>
+</p>
+<p align="center"><em>一个入口 → 上游号池 → 自定卖价 → 客户密钥 → 充值套餐 → 用量计量 → 一条命令安装（节选自宣传片）。</em></p>
+
+<p align="center">
+  ▶️ <a href="docs/media/ai-panel-promo-zh.mp4"><b>观看完整宣传片（1080p，1:03，中文旁白）</b></a> ·
+  <a href="docs/media/ai-panel-promo.mp4">English (1:08)</a> ·
+  🌐 <a href="https://ai.dtok.io/"><b>在线体验</b></a> ·
+  📖 <a href="https://ai.dtok.io/docs">接入文档</a>
+</p>
+<p align="center"><sub>Docker 自建 · 上游密钥自备 · 卖价 = 成本 × 分组倍率 × 客户倍率 · MIT 协议</sub></p>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/01-dashboard.jpg" alt="仪表盘"/><br/><sub>仪表盘：流量、消耗、模型占比</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/03-providers.jpg" alt="上游渠道"/><br/><sub>上游渠道、号池与自动切换</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/05-users.jpg" alt="用户与额度"/><br/><sub>客户：余额与单独倍率</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/04-keys.jpg" alt="API 密钥"/><br/><sub>每个客户一把 Panel 密钥</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/09-skus.jpg" alt="产品 SKU"/><br/><sub>充值套餐（SKU）</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/zh/10-orders.jpg" alt="订单"/><br/><sub>订单与发货</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>截图使用内置演示数据（<code>AI_PANEL_MODE=demo</code>），不是真实客户。</sub></p>
+
+<details>
+<summary><b>更多截图</b></summary>
+
+模型与分组
+![模型](docs/screenshots/zh/02-models.jpg)
+
+模型池
+![模型池](docs/screenshots/zh/06-pool.jpg)
+
+用量
+![用量](docs/screenshots/zh/07-usage.jpg)
+
+充值
+![充值](docs/screenshots/zh/08-recharge.jpg)
+
+接入（Claude Code / Cursor / SDK 配置）
+![接入](docs/screenshots/zh/11-connect.jpg)
+
+公开价格页
+![价格](docs/screenshots/zh/12-pricing.jpg)
+
+</details>
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
 
@@ -64,19 +119,6 @@ docker run --rm -p 8080:8080 -e AI_PANEL_MODE=demo ghcr.io/ai-dashboad/ai-panel:
 | 离线包、控制台升级并可回滚 | ✅ |
 
 <sup>beta</sup> = 代码里已有，尚未完整实盘验证。
-
-<table>
-  <tr>
-    <td align="center">[截图：管理后台仪表盘]</td>
-    <td align="center">[截图：渠道与 key 池]</td>
-    <td align="center">[截图：模型与定价]</td>
-  </tr>
-  <tr>
-    <td align="center">[截图：客户与余额]</td>
-    <td align="center">[截图：充值套餐]</td>
-    <td align="center">[截图：订单与发货]</td>
-  </tr>
-</table>
 
 ## AI Panel 与 New API / One API 对比（面向运营者）
 

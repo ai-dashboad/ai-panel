@@ -20,7 +20,62 @@
   <img src="https://img.shields.io/badge/Docker-one--command%20install-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
 </p>
 
-<p align="center"><em>[GIF: open a store → plug in upstream → set prices → customer top-up → usage bill]</em></p>
+<p align="center">
+  <img src="docs/media/hero-en.png" alt="AI Panel: open-source token relay and resale" width="880" />
+</p>
+
+## Demo
+
+<p align="center">
+  <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel demo: one endpoint, bring your own upstream keys, set the sell price, customer keys, top-up packs, metering, one-command install" width="880" /></a>
+</p>
+<p align="center"><em>One endpoint → upstream pool → sell price → customer keys → top-up packs → metering → one-command install (clips from the promo video).</em></p>
+
+<p align="center">
+  ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch the full promo (1080p, 1:08)</b></a> ·
+  <a href="docs/media/ai-panel-promo-zh.mp4">中文版 (1:03)</a> ·
+  🌐 <a href="https://ai.dtok.io/"><b>Try the live demo</b></a> ·
+  📖 <a href="https://ai.dtok.io/docs">Docs</a>
+</p>
+<p align="center"><sub>Self-host with Docker · bring your own upstream keys · sell price = cost × group × customer rate · MIT</sub></p>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/en/01-dashboard.jpg" alt="Dashboard"/><br/><sub>Dashboard: traffic, spend, model mix</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/03-providers.jpg" alt="Providers"/><br/><sub>Upstream providers, key pool, failover</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/05-users.jpg" alt="Users and quota"/><br/><sub>Customers: balance and per-customer rate</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/en/04-keys.jpg" alt="API keys"/><br/><sub>A Panel key per customer</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/09-skus.jpg" alt="Product SKUs"/><br/><sub>Top-up packs (SKUs)</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/10-orders.jpg" alt="Orders"/><br/><sub>Orders and fulfilment</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Screenshots show the built-in demo data (<code>AI_PANEL_MODE=demo</code>), not real customers.</sub></p>
+
+<details>
+<summary><b>More screenshots</b></summary>
+
+Models & groups
+![Models](docs/screenshots/en/02-models.jpg)
+
+Model pool
+![Model pool](docs/screenshots/en/06-pool.jpg)
+
+Usage
+![Usage](docs/screenshots/en/07-usage.jpg)
+
+Top-up
+![Top-up](docs/screenshots/en/08-recharge.jpg)
+
+Connect (Claude Code / Cursor / SDK snippets)
+![Connect](docs/screenshots/en/11-connect.jpg)
+
+Public pricing page
+![Pricing](docs/screenshots/en/12-pricing.jpg)
+
+</details>
 
 <p align="center"><b>English</b> · <a href="README_zh-CN.md">简体中文</a></p>
 
@@ -64,19 +119,6 @@ docker run --rm -p 8080:8080 -e AI_PANEL_MODE=demo ghcr.io/ai-dashboad/ai-panel:
 | Offline bundle, console upgrade with rollback | ✅ |
 
 <sup>beta</sup> = in the repo, not fully live-tested yet.
-
-<table>
-  <tr>
-    <td align="center">[Screenshot: admin dashboard]</td>
-    <td align="center">[Screenshot: providers and key pool]</td>
-    <td align="center">[Screenshot: models and pricing]</td>
-  </tr>
-  <tr>
-    <td align="center">[Screenshot: customers and balances]</td>
-    <td align="center">[Screenshot: top-up packs]</td>
-    <td align="center">[Screenshot: orders and fulfilment]</td>
-  </tr>
-</table>
 
 ## AI Panel vs New API / One API (for operators)
 
