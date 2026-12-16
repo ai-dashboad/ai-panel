@@ -209,8 +209,8 @@ export default function MainLayout() {
     <>
     <DemoBanner />
     <div className={`dc-shell ${collapsed ? 'is-collapsed' : ''}`}>
-      <aside className="dc-rail" aria-label="AI Gateway">
-        <Tooltip title="AI Gateway" placement="right">
+      <aside className="dc-rail" aria-label="AI Panel">
+        <Tooltip title="AI Panel" placement="right">
           <button type="button" className="dc-rail__guild is-home" onClick={() => navigate('/dashboard')}>
             <BrandMark size={48} className="dc-rail__logo" />
           </button>
@@ -238,7 +238,7 @@ export default function MainLayout() {
       <aside className="dc-channels">
         <div className="dc-channels__header">
           <div className="dc-channels__title">
-            <strong>AI Gateway</strong>
+            <strong>AI Panel</strong>
             <span>{isAdmin ? t('layout.adminConsole') : t('layout.employeeConsole')}</span>
           </div>
           <button

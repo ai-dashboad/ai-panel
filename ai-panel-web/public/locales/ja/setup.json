@@ -1,5 +1,5 @@
 {
-  "title": "AI Gateway へようこそ",
+  "title": "AI Panel へようこそ",
   "hint": "パネルの Key で Claude Code / Cursor を使う手順です。公式 API Key は不要です。",
   "step1": "API Key を作成",
   "step1Desc": "コンソールから Claude 設定・インストールスクリプト・Cursor 設定を取得",

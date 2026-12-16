@@ -31,7 +31,7 @@
   "publicSignIn": "登录",
   "publicSignUp": "注册",
   "publicConsole": "控制台",
-  "publicFooter": "AI Gateway · 自托管的 OpenAI / Anthropic 兼容网关 · 自带上游密钥(BYOK)",
+  "publicFooter": "AI Panel · 开箱即用的开源 Token 中转站售卖系统 · 自备上游密钥",
   "publicFooterSignIn": "登录",
   "support": "客服与通知",
   "systemSettings": "系统设置",

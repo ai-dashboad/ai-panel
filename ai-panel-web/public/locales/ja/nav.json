@@ -31,7 +31,7 @@
   "publicSignIn": "ログイン",
   "publicSignUp": "新規登録",
   "publicConsole": "コンソール",
-  "publicFooter": "AI Gateway · セルフホストの OpenAI / Anthropic 互換ゲートウェイ · BYOK",
+  "publicFooter": "AI Panel · オープンソースのターンキー Token 中継ストア · 上流キーはご自身で用意",
   "publicFooterSignIn": "ログイン",
   "support": "サポート",
   "systemSettings": "システム設定",

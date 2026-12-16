@@ -3,7 +3,7 @@ title: Quick start
 description: Install AI Panel on a Linux server, add an upstream key, issue a Panel key and make your first call.
 ---
 
-This takes about five minutes on a fresh Linux VPS with a domain pointing at it. No domain yet? Skip `--domain` and use the server IP over plain HTTP just to evaluate.
+On a fresh Linux VPS with a domain pointing at it. No domain yet? Skip `--domain` and use the server IP over plain HTTP just to evaluate.
 
 ## 1. Install
 

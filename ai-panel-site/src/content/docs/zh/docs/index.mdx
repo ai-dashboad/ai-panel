@@ -5,7 +5,7 @@ description: 部署 AI Panel，接入 Claude Code / Cursor / Codex / OpenAI SDK�
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-AI Panel 是**自托管的 AI API 网关 + 控制台**。你的工具只连一个 OpenAI / Anthropic 兼容的 Base URL；上游服务商用你自己的密钥（BYOK）；员工拿 Panel 签发的 `sk-…` 密钥，带额度和计费倍率。
+AI Panel 是**开箱即用的开源 Token 中转站售卖系统**。一条命令开站：接入上游密钥、设置加价、上架充值，每个客户有自己的密钥、额度和账单。接口兼容 OpenAI / Anthropic。
 
 :::note[如实说明范围]
 AI Panel 交付的是**软件**，不含模型额度：你需要自备上游服务商 API 密钥，并给用户划拨额度。已交付与未交付的内容，请以项目的[交付状态](https://github.com/ai-dashboad/ai-panel/blob/main/docs/DELIVERY.md)为准。
@@ -35,5 +35,5 @@ AI Panel 交付的是**软件**，不含模型额度：你需要自备上游服�
 1. **Providers** 存放你真实的上游密钥（OpenAI、Anthropic、DeepSeek、OpenRouter 或任意兼容 API）。
 2. **模型与分组** 定义模型目录、价格与分组倍率。
 3. **用户与额度** 从模型池划拨余额，并设置每个用户的计费倍率。
-4. **API 密钥** 是团队访问 `https://YOUR_HOST/v1` 用的 `sk-…` 凭据。
-5. **用量** 记录每次调用与扣费金额：`员工扣费 = 模型成本 × 分组倍率 × 用户计费倍率`。
+4. **API 密钥** 是每个客户访问 `https://YOUR_HOST/v1` 用的 `sk-…` 凭据。
+5. **用量** 记录每次调用与扣费金额：`扣费 = 模型成本 × 分组倍率 × 客户费率`。

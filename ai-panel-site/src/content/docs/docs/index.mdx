@@ -5,7 +5,7 @@ description: Deploy AI Panel, connect Claude Code / Cursor / Codex / OpenAI SDKs
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-AI Panel is a **self-hosted AI API gateway and console**. Your tools talk to one OpenAI- / Anthropic-compatible base URL; you plug in your own upstream providers (BYOK) and hand out Panel-issued `sk-…` keys with quota and billing rates.
+AI Panel is an **open-source, turnkey token relay store**. Launch your own AI API reselling site: plug in upstream keys, set your markup, sell top-ups, and give every customer a key, a balance and a bill. The API is OpenAI- / Anthropic-compatible.
 
 :::note[Honest scope]
 AI Panel ships the **software**. It does not include model capacity: you bring upstream provider API keys and allocate quota to users. See the project's [delivery status](https://github.com/ai-dashboad/ai-panel/blob/main/docs/DELIVERY.md) for what is shipped and what is not.
@@ -35,5 +35,5 @@ AI Panel ships the **software**. It does not include model capacity: you bring u
 1. **Providers** hold your real upstream keys (OpenAI, Anthropic, DeepSeek, OpenRouter, any compatible API).
 2. **Models & groups** define the catalog, prices and group multipliers.
 3. **Users & quota** allocate balance from the model pool and set a per-user billing rate.
-4. **API keys** are the `sk-…` credentials your team uses against `https://YOUR_HOST/v1`.
-5. **Usage** records each call and the amount charged: `employee_charge = model_cost × group_price_multiplier × user_billing_rate`.
+4. **API keys** are the `sk-…` credentials each customer uses against `https://YOUR_HOST/v1`.
+5. **Usage** records each call and the amount charged: `charge = model_cost × group_multiplier × customer_rate`.
