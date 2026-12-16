@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -293,21 +294,87 @@ func (c *llmCall) ensureCReq() (*cReq, *cErr) {
 	return cr, nil
 }
 
+// providerMaxTokensCap is a hard upstream ceiling that overrides a higher catalog
+// MaxOutputTokens. Mapped "Claude" models kept for programming clients often still
+// advertise Anthropic-sized budgets while the free upstream (Groq) rejects >16384.
+func providerMaxTokensCap(providerCode string) int {
+	switch strings.ToLower(strings.TrimSpace(providerCode)) {
+	case "groq":
+		return 16384
+	default:
+		return 0
+	}
+}
+
+// clampMaxTokens caps the client's output budget to min(model MaxOutputTokens, provider cap).
+// Claude Code and similar clients often send a large max_tokens based on their
+// assumed context window; free OpenAI-compatible upstreams (e.g. Groq) reject
+// values above their hard limit. Clamping keeps programming clients usable.
+func (c *llmCall) clampMaxTokens(cr *cReq, providerCode string) bool {
+	if cr == nil || cr.MaxTokens <= 0 {
+		return false
+	}
+	capN := 0
+	if c.model.MaxOutputTokens != nil && *c.model.MaxOutputTokens > 0 {
+		capN = *c.model.MaxOutputTokens
+	}
+	if pcap := providerMaxTokensCap(providerCode); pcap > 0 && (capN == 0 || pcap < capN) {
+		capN = pcap
+	}
+	if capN <= 0 || cr.MaxTokens <= capN {
+		return false
+	}
+	cr.MaxTokens = capN
+	return true
+}
+
+// rewriteMaxTokens sets max_tokens / max_output_tokens / max_completion_tokens in a
+// same-protocol JSON body when we clamped the canonical request.
+func rewriteMaxTokens(body []byte, maxTokens int, client pproto) ([]byte, error) {
+	var raw map[string]any
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return nil, err
+	}
+	switch client {
+	case protoResponses:
+		raw["max_output_tokens"] = maxTokens
+	case protoChat:
+		if _, ok := raw["max_completion_tokens"]; ok {
+			raw["max_completion_tokens"] = maxTokens
+			delete(raw, "max_tokens")
+		} else {
+			raw["max_tokens"] = maxTokens
+		}
+	default: // anthropic messages
+		raw["max_tokens"] = maxTokens
+	}
+	return json.Marshal(raw)
+}
+
 // payloadFor builds the upstream request body.
-func (c *llmCall) payloadFor(up pproto) ([]byte, *cErr) {
+func (c *llmCall) payloadFor(up pproto, providerCode string) ([]byte, *cErr) {
+	cr, e := c.ensureCReq()
+	if e != nil {
+		return nil, e
+	}
+	clamped := c.clampMaxTokens(cr, providerCode)
 	if up == c.client {
+		body := c.body
+		if clamped {
+			b, err := rewriteMaxTokens(c.body, cr.MaxTokens, c.client)
+			if err != nil {
+				return nil, newErr(http.StatusBadRequest, "invalid request: "+err.Error())
+			}
+			body = b
+		}
 		if up == protoChat && c.stream {
-			out, _, err := injectIncludeUsage(c.body)
+			out, _, err := injectIncludeUsage(body)
 			if err != nil {
 				return nil, newErr(http.StatusBadRequest, "invalid request: "+err.Error())
 			}
 			return out, nil
 		}
-		return c.body, nil
-	}
-	cr, e := c.ensureCReq()
-	if e != nil {
-		return nil, e
+		return body, nil
 	}
 	if cr.N > 1 && up != protoChat {
 		return nil, newErr(http.StatusBadRequest, "n>1 is only supported for OpenAI chat upstreams; refuse silent single-candidate conversion")
@@ -381,7 +448,7 @@ func netErr(err error, hdrFired bool, key string) *cErr {
 // attempt tries one provider.
 func (c *llmCall) attempt(p data.Provider, key string) (outcome, *cErr) {
 	up := upstreamFor(p, c.client)
-	payload, e := c.payloadFor(up)
+	payload, e := c.payloadFor(up, p.ProviderCode)
 	if e == nil {
 		payload, e = c.mapPayload(payload) // model mapping: public -> upstream name
 	}

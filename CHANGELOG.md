@@ -9,6 +9,8 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ## [Unreleased]
 
 ### Fixed
+- Gateway clamps `max_tokens` to the upstream provider ceiling (Groq 16384) so Claude Code / Cursor-style clients
+  that send Anthropic-sized budgets still work when a catalog model is mapped onto a free OpenAI-compatible upstream.
 - API keys now persist `expiresAt` and enforce `allowedModels` on buffered proxy routes and `/v1/models` (LLM paths already enforced).
 - Admin → Payments no longer crashes on the public demo (it answered a masked placeholder the page did not expect);
   it now explains that payment settings are hidden there.

@@ -1,6 +1,10 @@
 package service
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+)
 
 func TestChatNAndResponseFormatRoundTrip(t *testing.T) {
 	raw := []byte(`{"model":"m","n":3,"response_format":{"type":"json_object"},"messages":[{"role":"user","content":"hi"}]}`)
@@ -20,8 +24,25 @@ func TestChatNAndResponseFormatRoundTrip(t *testing.T) {
 
 func TestNGreaterThanOneRejectedForAnthropicUpstream(t *testing.T) {
 	c := &llmCall{client: protoChat, body: []byte(`{"model":"m","n":2,"messages":[{"role":"user","content":"x"}]}`)}
-	_, e := c.payloadFor(protoAnthropic)
+	_, e := c.payloadFor(protoAnthropic, "anthropic")
 	if e == nil || e.Status != 400 {
 		t.Fatalf("want 400, got %+v", e)
+	}
+}
+
+func TestClampMaxTokensForGroqProvider(t *testing.T) {
+	high := 64000
+	c := &llmCall{
+		client: protoAnthropic,
+		body:   []byte(`{"model":"claude-sonnet-4-5","max_tokens":64000,"messages":[{"role":"user","content":"x"}]}`),
+		model:  data.Model{MaxOutputTokens: &high},
+	}
+	out, e := c.payloadFor(protoChat, "groq")
+	if e != nil {
+		t.Fatalf("payloadFor: %+v", e)
+	}
+	raw := mustMap(t, out)
+	if got := int(num(raw["max_tokens"])); got != 16384 {
+		t.Fatalf("want max_tokens=16384 for groq, got %d", got)
 	}
 }
