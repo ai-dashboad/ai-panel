@@ -7,10 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/eventbus"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -122,9 +125,49 @@ func (s *DeliveryService) fulfillOrder(orderID int64) (*FulfillResult, error) {
 			OrderID: orderID, Action: "fulfill", Status: "failed",
 			Message: err.Error(), CreatedAt: time.Now(),
 		}).Error
+		s.publishDelivery(orderID, false, err.Error())
 		return nil, err
 	}
+	s.publishDelivery(out.Order.ID, true, "")
 	return &out, nil
+}
+
+func (s *DeliveryService) publishDelivery(orderID int64, ok bool, reason string) {
+	var order data.ExternalOrder
+	if err := s.DB.First(&order, orderID).Error; err != nil {
+		return
+	}
+	uid := int64(0)
+	if order.UserID != nil {
+		uid = *order.UserID
+	}
+	if uid <= 0 {
+		return
+	}
+	vars := map[string]string{
+		"orderNo": order.ExternalOrderID,
+		"sku":     order.SKU,
+	}
+	if ok {
+		// Never include DeliveryContent (may embed the plaintext API key).
+		vars["content"] = "Your API access is ready. Open Connect to configure Claude / Cursor."
+		base := strings.TrimRight(system.PublicBaseURL(s.DB), "/")
+		if base != "" {
+			vars["connectUrl"] = base + "/connect"
+		} else {
+			vars["connectUrl"] = "/connect"
+		}
+		eventbus.Publish(eventbus.Event{
+			Name: eventbus.DeliveryFulfilled, UserID: uid, Vars: vars,
+			DedupKey: "delivery_ok:" + strconv.FormatInt(order.ID, 10), DedupWindow: 24 * time.Hour,
+		})
+		return
+	}
+	vars["reason"] = reason
+	eventbus.Publish(eventbus.Event{
+		Name: eventbus.DeliveryFailed, UserID: uid, Vars: vars,
+		DedupKey: "delivery_fail:" + strconv.FormatInt(order.ID, 10), DedupWindow: time.Hour,
+	})
 }
 
 func ensureDeliveryUser(tx *gorm.DB, order *data.ExternalOrder, autoCreate bool) (int64, error) {

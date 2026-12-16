@@ -1,0 +1,59 @@
+.system-settings {
+  .syscfg-status {
+    margin-bottom: 16px;
+  }
+
+  .syscfg-tabs {
+    margin-top: 4px;
+  }
+
+  .syscfg-card {
+    margin-bottom: 16px;
+  }
+
+  .syscfg-desc {
+    color: var(--ant-color-text-secondary);
+    margin: 0 0 16px;
+  }
+
+  .syscfg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px 20px;
+  }
+
+  .syscfg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__label {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    &__hint {
+      font-size: 12px;
+    }
+  }
+
+  .syscfg-test {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+    align-items: center;
+  }
+
+  .syscfg-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .syscfg-oauth + .syscfg-oauth {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ant-color-border-secondary);
+  }
+}

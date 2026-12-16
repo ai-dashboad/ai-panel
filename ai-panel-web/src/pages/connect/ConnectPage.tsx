@@ -28,6 +28,7 @@ import {
   guiFields,
   looksLikePanelKey,
   maskKey,
+  mcpServersJson,
   nodeAnthropic,
   nodeOpenAI,
   opencodeJson,
@@ -40,6 +41,7 @@ import {
   type TestProtocol,
   type TestResult,
 } from '@/lib/connect'
+import { mcpApi, type MCPServer } from '@/api/mcp'
 import { ccSwitchForApp, type CcSwitchApp } from '@/lib/ccswitch'
 import Snippet from './Snippet'
 import './ConnectPage.scss'
@@ -77,6 +79,7 @@ export default function ConnectPage() {
   )
   const [reloadTick, setReloadTick] = useState(0)
   const [chosen, setChosen] = useState<Partial<Record<(typeof FAMILIES)[number], string>>>({})
+  const [mcpServers, setMcpServers] = useState<MCPServer[]>([])
 
   // Scrub the key out of the history entry so it is not kept in session history / on reload.
   useEffect(() => {
@@ -89,6 +92,13 @@ export default function ConnectPage() {
   useEffect(() => {
     void fetchKeys().catch(() => undefined)
   }, [fetchKeys])
+
+  useEffect(() => {
+    void mcpApi
+      .list()
+      .then((res) => setMcpServers((res.data || []).filter((s) => s.enabled !== false)))
+      .catch(() => setMcpServers([]))
+  }, [])
 
   const trimmed = pasted.trim()
   const keyValid = isDemo || looksLikePanelKey(trimmed)
@@ -297,6 +307,19 @@ export default function ConnectPage() {
             models={allModels}
             selectedId={modelFor('claude') || modelFor('openai') || modelFor('other') || ''}
           />
+
+          {mcpServers.length > 0 && (
+            <Card className="cn-card" title={t('connect.mcp.title')} size="small" data-testid="connect-mcp">
+              <p className="cn-hint">{t('connect.mcp.hint')}</p>
+              <Snippet
+                title={t('connect.mcp.file')}
+                target="mcp.json"
+                code={mcpServersJson(mcpServers)}
+                language="json"
+                testId="snippet-mcp"
+              />
+            </Card>
+          )}
 
           <Alert
             className="cn-block"

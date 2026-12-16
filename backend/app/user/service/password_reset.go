@@ -127,7 +127,7 @@ type resetReq struct {
 }
 
 // resetPassword: POST /api/v1/auth/password/reset. The token is single use and valid for 30
-// minutes. Already issued JWTs are NOT revoked (sessions are stateless; see docs/AUTH.md).
+// minutes. Bumps token_version so previously issued session JWTs stop working immediately.
 func (s *UserService) resetPassword(w http.ResponseWriter, r *http.Request) {
 	var req resetReq
 	if !readJSON(w, r, &req) {
@@ -182,6 +182,9 @@ func (s *UserService) resetPassword(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := tx.Model(&data.User{}).Where("id = ?", u.ID).
 			Updates(map[string]interface{}{"password_hash": string(hash), "must_change_password": false, "updated_at": now}).Error; err != nil {
+			return err
+		}
+		if err := data.BumpTokenVersion(tx, u.ID); err != nil {
 			return err
 		}
 		// every other outstanding link of this account dies with the password change

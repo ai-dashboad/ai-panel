@@ -9,7 +9,8 @@
     "enabled": "Enable customer communication",
     "enabledHint": "Master switch for the chat widget, customer notifications and the Telegram bot.",
     "publicBase": "Public base URL",
-    "publicBaseHint": "Used for links in messages and the Telegram webhook. Telegram needs a public https:// address.",
+    "publicBaseHint": "Used for links in messages and the Telegram webhook. Saved into System settings (single source of truth).",
+    "openSystemSettings": "Open system settings",
     "chatwoot": {
       "title": "Chatwoot (live chat inbox)",
       "desc": "Customers chat from the console; agents answer in Chatwoot. Create a Website inbox in Chatwoot and paste its values here.",
@@ -58,7 +59,8 @@
       "title": "E-mail",
       "desc": "Fallback channel for every customer. Uses the SMTP server configured for the panel.",
       "enabled": "Send notifications by e-mail",
-      "smtpMissing": "SMTP is not configured on the server (AI_PANEL_SMTP_HOST / AI_PANEL_SMTP_FROM)."
+      "smtpMissing": "SMTP is not configured. Set it in System settings (or AI_PANEL_SMTP_* env as fallback).",
+      "smtpReady": "SMTP is ready."
     },
     "webhook": {
       "title": "Webhook (Slack, Feishu, DingTalk, your system)",
@@ -170,7 +172,11 @@
       "call_context": "Call blocked: context too large",
       "call_context_desc": "When a prompt exceeds the upstream context window.",
       "call_upstream": "Repeated upstream errors",
-      "call_upstream_desc": "When several recent calls fail upstream (merged, rate-limited)."
+      "call_upstream_desc": "When several recent calls fail upstream (merged, rate-limited).",
+      "delivery_fulfilled": "Order delivered",
+      "delivery_fulfilled_desc": "When a marketplace / Delivery order is fulfilled for your account.",
+      "delivery_failed": "Order delivery failed",
+      "delivery_failed_desc": "When automatic fulfillment of your order fails."
     },
     "saved": "Preference saved"
   },

@@ -45,6 +45,16 @@ var templates = map[string]map[string]tpl{
 		langZH: {"上游连续报错", "模型 {model} 近期多次上游失败（{detail}）。\n用量:{usageUrl}"},
 		langJA: {"上流エラーが続いています", "{model} への最近の呼び出しが上流で複数回失敗しました（{detail}）。\n利用状況: {usageUrl}"},
 	},
+	"delivery_fulfilled": {
+		langEN: {"Order delivered", "Your order {orderNo} ({sku}) is ready.\n{content}\nConnect: {connectUrl}"},
+		langZH: {"发货完成", "订单 {orderNo}（{sku}）已交付。\n{content}\n接入:{connectUrl}"},
+		langJA: {"発送完了", "注文 {orderNo}（{sku}）を交付しました。\n{content}\n接続: {connectUrl}"},
+	},
+	"delivery_failed": {
+		langEN: {"Order delivery failed", "We could not fulfill order {orderNo} ({sku}): {reason}\nSupport will follow up."},
+		langZH: {"发货失败", "订单 {orderNo}（{sku}）交付失败：{reason}\n客服将跟进处理。"},
+		langJA: {"発送失敗", "注文 {orderNo}（{sku}）の交付に失敗しました: {reason}\nサポートが対応します。"},
+	},
 	"test": {
 		langEN: {"Test notification", "This is a test message from AI Panel. Delivery works."},
 		langZH: {"测试通知", "这是来自 AI Panel 的测试消息,投递正常。"},
@@ -56,6 +66,7 @@ var templates = map[string]map[string]tpl{
 var NotificationEvents = []string{
 	"topup_success", "balance_low",
 	"call_quota", "call_unsupported", "call_context", "call_upstream",
+	"delivery_fulfilled", "delivery_failed",
 }
 
 func isUserEvent(e string) bool {

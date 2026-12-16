@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/captcha"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
@@ -81,27 +82,53 @@ func loadCoreConfig() coreConfig {
 	return c
 }
 
-// coreRT is the lazily resolved runtime (config + optional mail / captcha providers).
+func applyLoginOverride(c coreConfig, ov system.LoginThrottleSettings) coreConfig {
+	if ov.MaxFails > 0 {
+		c.MaxFails = ov.MaxFails
+	}
+	if ov.LockSeconds > 0 {
+		c.Lock = time.Duration(ov.LockSeconds) * time.Second
+	}
+	if ov.CaptchaAfter > 0 {
+		c.CaptchaAfter = ov.CaptchaAfter
+	}
+	if ov.IPMaxFails > 0 {
+		c.IPMaxFails = ov.IPMaxFails
+	} else if ov.MaxFails > 0 {
+		c.IPMaxFails = ov.MaxFails * 4
+	}
+	if ov.IPRPM > 0 {
+		c.IPRPM = int64(ov.IPRPM)
+	}
+	return c
+}
+
+// coreRT is the resolved runtime (config + optional mail / captcha providers).
 type coreRT struct {
 	cfg  coreConfig
 	mail mailer.Sender
 	cap  captcha.Verifier
 }
 
+// rt resolves mail/captcha/login/public URL from DB (preferred) with env fallback.
+// Re-resolved each call so console system-settings changes apply without restart.
 func (s *UserService) rt() *coreRT {
-	s.rtOnce.Do(func() {
-		s.rtv.cfg = loadCoreConfig()
-		s.rtv.mail = s.Mailer
-		if s.rtv.mail == nil {
-			if m := mailer.FromEnv(); m != nil {
-				s.rtv.mail = m
-			}
-		}
-		s.rtv.cap = s.Captcha
-		if s.rtv.cap == nil {
-			s.rtv.cap = captcha.FromEnv()
-		}
-	})
+	cfg := applyLoginOverride(loadCoreConfig(), system.LoginOverride(s.DB))
+	if hops := system.TrustedProxyHops(s.DB); hops > 0 {
+		cfg.ProxyHops = hops
+	}
+	if u := system.PublicBaseURL(s.DB); u != "" {
+		cfg.PublicURL = u
+	}
+	mail := s.Mailer
+	if mail == nil {
+		mail = system.Mailer(s.DB)
+	}
+	cap := s.Captcha
+	if cap == nil {
+		cap = system.Captcha(s.DB)
+	}
+	s.rtv = coreRT{cfg: cfg, mail: mail, cap: cap}
 	return &s.rtv
 }
 

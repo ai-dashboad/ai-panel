@@ -17,7 +17,8 @@ import (
 type MCPService struct{ DB *gorm.DB }
 
 func (s *MCPService) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/mcp", mw.AdminOnly(s.DB, s.list))
+	// List is available to signed-in users so Connect can export enabled MCP servers into client configs.
+	mux.HandleFunc("GET /api/v1/mcp", mw.UserOnly(s.list))
 	mux.HandleFunc("POST /api/v1/mcp", mw.AdminOnly(s.DB, s.create))
 	mux.HandleFunc("GET /api/v1/mcp/{id}", mw.AdminOnly(s.DB, s.get))
 	mux.HandleFunc("PUT /api/v1/mcp/{id}", mw.AdminOnly(s.DB, s.update))
@@ -37,8 +38,12 @@ type mcpReq struct {
 }
 
 func (s *MCPService) list(w http.ResponseWriter, r *http.Request) {
+	q := s.DB.Model(&data.MCPServer{}).Order("id asc")
+	if !mw.IsAdmin(r.Context()) {
+		q = q.Where("enabled = ?", true)
+	}
 	var rows []data.MCPServer
-	s.DB.Order("id asc").Find(&rows)
+	q.Find(&rows)
 	out := make([]map[string]interface{}, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, mcpDTO(row))

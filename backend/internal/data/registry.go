@@ -12,6 +12,7 @@ package data
 func AllModels() []interface{} {
 	ms := []interface{}{
 		&User{},
+		&InviteCode{},
 		&APIKey{},
 		&Provider{},
 		&Model{},
@@ -42,6 +43,7 @@ func AllModels() []interface{} {
 		&SubscriptionPlan{},
 		&PaymentOrder{},
 		&PaymentSetting{},
+		&SystemSetting{},
 		&SysDictType{},
 		&SysDictItem{},
 		&UpstreamModelCap{},

@@ -48,20 +48,23 @@ func CORS(next http.Handler) http.Handler {
 }
 
 // JWTOptional extracts the user identity from a valid Bearer token when present.
+// When db is non-nil, the claim Ver must match t_user.token_version (revoked sessions are ignored).
 //
 // SECURITY: the caller identity is derived ONLY from a verified JWT. A client-supplied
 // X-User-ID header must never be trusted (it allowed unauthenticated admin impersonation
 // before v0.2.2).
-func JWTOptional(m *auth.Manager) func(http.Handler) http.Handler {
+func JWTOptional(m *auth.Manager, db *gorm.DB) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ctx := r.Context()
 			authz := r.Header.Get("Authorization")
 			if strings.HasPrefix(authz, "Bearer ") && m != nil {
 				if claims, err := m.Parse(strings.TrimPrefix(authz, "Bearer ")); err == nil {
-					ctx = context.WithValue(ctx, CtxUserID, claims.UserID)
-					ctx = context.WithValue(ctx, CtxUsername, claims.Username)
-					ctx = context.WithValue(ctx, CtxRole, claims.Role)
+					if sessionVersionOK(db, claims) {
+						ctx = context.WithValue(ctx, CtxUserID, claims.UserID)
+						ctx = context.WithValue(ctx, CtxUsername, claims.Username)
+						ctx = context.WithValue(ctx, CtxRole, claims.Role)
+					}
 				}
 			}
 			next.ServeHTTP(w, r.WithContext(ctx))
@@ -69,7 +72,7 @@ func JWTOptional(m *auth.Manager) func(http.Handler) http.Handler {
 	}
 }
 
-func JWTRequired(m *auth.Manager) func(http.Handler) http.Handler {
+func JWTRequired(m *auth.Manager, db *gorm.DB) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if uid, _ := r.Context().Value(CtxUserID).(int64); uid > 0 {
@@ -82,7 +85,7 @@ func JWTRequired(m *auth.Manager) func(http.Handler) http.Handler {
 				return
 			}
 			claims, err := m.Parse(strings.TrimPrefix(authz, "Bearer "))
-			if err != nil {
+			if err != nil || !sessionVersionOK(db, claims) {
 				response.WriteFail(w, http.StatusUnauthorized, errors.Unauthorized, "Invalid token")
 				return
 			}
@@ -92,6 +95,16 @@ func JWTRequired(m *auth.Manager) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+func sessionVersionOK(db *gorm.DB, claims *auth.Claims) bool {
+	if claims == nil {
+		return false
+	}
+	if db == nil {
+		return true
+	}
+	return data.TokenVersionOf(db, claims.UserID) == claims.Ver
 }
 
 func UserID(ctx context.Context) (int64, bool) {

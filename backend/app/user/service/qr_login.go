@@ -6,9 +6,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 )
 
 // QR login. Owner: auth-alt.
@@ -38,6 +40,10 @@ const (
 )
 
 func (s *UserService) qrCreate(w http.ResponseWriter, r *http.Request) {
+	if !system.QrLoginEnabled(s.DB) {
+		response.WriteFail(w, 200, bizerr.Forbidden, "QR login is disabled")
+		return
+	}
 	if altBlockedInDemo(w) {
 		return
 	}

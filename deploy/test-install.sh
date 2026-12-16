@@ -168,7 +168,8 @@ printf 'services:\n  gateway:\n    image: x\n  watchtower:\n    image: nickfedor
   DOMAIN="x.com"; EMAIL=""; INSTALL_DIR="$MERGE"; CHANNEL=""; PIN_VERSION=""; HTTP_PORT="8080"; UPDATER=""; IMAGE=""
   INSTALL_DIR_SET=1; ENV_FILE="$TMP/none/.env"
   resolve_config
-  [ "$HTTP_PORT" = 80 ] && [ "$ADMIN_PASSWORD_NEW" = 1 ] && [ "${#ADMIN_PASSWORD}" = 20 ] && [ "${#JWT_SECRET}" = 64 ]
+  [ "$HTTP_PORT" = 80 ] && [ "$ADMIN_PASSWORD_NEW" = 1 ] && [ "${#ADMIN_PASSWORD}" = 20 ] && [ "${#JWT_SECRET}" = 64 ] \
+    && [ "${#SECRET_KEY}" = 64 ] && [ "$PUBLIC_URL" = "https://x.com" ]
 ) 2>/dev/null && ok "fresh install: generated secrets; --port ignored with --domain" || bad "fresh install resolve"
 
 echo "== dry-run end-to-end"

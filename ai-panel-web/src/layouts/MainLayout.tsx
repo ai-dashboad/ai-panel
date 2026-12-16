@@ -34,6 +34,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useUserStore, type UiTheme } from '@/stores/user'
 import { adminApi } from '@/api/admin'
 import { billingApi } from '@/api/billing'
+import { systemSettingsApi } from '@/api/systemSettings'
 import { useI18n } from '@/i18n/useI18n'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
 import { useResolvedTheme } from '@/theme/useResolvedTheme'
@@ -91,6 +92,7 @@ const sections: Section[] = [
       { path: '/admin/alerts', titleKey: 'nav.alerts', icon: <BellOutlined /> },
       { path: '/admin/payments', titleKey: 'nav.payments', icon: <CreditCardOutlined /> },
       { path: '/admin/support', titleKey: 'nav.support', icon: <CustomerServiceOutlined /> },
+      { path: '/admin/system', titleKey: 'nav.systemSettings', icon: <SettingOutlined /> },
       { path: '/admin/dict', titleKey: 'nav.dict', icon: <BookOutlined /> },
       { path: '/models', titleKey: 'nav.models', icon: <CloudServerOutlined /> },
       { path: '/subscription-requests', titleKey: 'nav.subscription', icon: <ShoppingOutlined /> },
@@ -116,6 +118,7 @@ export default function MainLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [poolRemaining, setPoolRemaining] = useState<number | null>(null)
+  const [publicUrlMissing, setPublicUrlMissing] = useState(false)
   const versionInfo = useSystemVersion((s) => s.info)
   const refreshVersion = useSystemVersion((s) => s.refresh)
 
@@ -134,6 +137,7 @@ export default function MainLayout() {
   useEffect(() => {
     if (!isAdmin) {
       setPoolRemaining(null)
+      setPublicUrlMissing(false)
       return
     }
     // Admins operate the relay pool — personal wallet is usually $0 and looks broken in the chrome.
@@ -141,6 +145,16 @@ export default function MainLayout() {
       .pool()
       .then((res) => setPoolRemaining(res.data.remaining ?? null))
       .catch(() => setPoolRemaining(null))
+    systemSettingsApi
+      .get()
+      .then((res) => {
+        if (res.data.masked) {
+          setPublicUrlMissing(false)
+          return
+        }
+        setPublicUrlMissing(!res.data.effective?.publicBaseUrl)
+      })
+      .catch(() => setPublicUrlMissing(false))
   }, [isAdmin])
 
   const visibleSections = useMemo(
@@ -413,6 +427,21 @@ export default function MainLayout() {
               action={
                 <Button size="small" type="primary" onClick={() => navigate('/settings/security')}>
                   {t('layout.mustChangeAction')}
+                </Button>
+              }
+            />
+          )}
+          {isAdmin && publicUrlMissing && location.pathname !== '/admin/system' && (
+            <Alert
+              type="warning"
+              showIcon
+              banner
+              data-testid="public-url-missing-banner"
+              style={{ marginBottom: 16 }}
+              message={t('system.settings.publicUrlMissing')}
+              action={
+                <Button size="small" type="primary" onClick={() => navigate('/admin/system')}>
+                  {t('nav.systemSettings')}
                 </Button>
               }
             />

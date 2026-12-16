@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
@@ -85,9 +86,13 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v interface{}) bool {
 	return true
 }
 
-// publicBaseFor resolves the externally reachable origin for links in messages: support settings,
-// then the payment "public base URL" setting, then env. "" when none is known.
+// publicBaseFor resolves the externally reachable origin for links in messages:
+// system settings (DB then AI_PANEL_PUBLIC_URL), then legacy support/payment fields, then env.
+// "" when none is known.
 func publicBaseFor(db *gorm.DB, st Settings) string {
+	if u := system.PublicBaseURL(db); u != "" {
+		return u
+	}
 	if u := strings.TrimRight(strings.TrimSpace(st.PublicBaseURL), "/"); u != "" {
 		return u
 	}

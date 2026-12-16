@@ -74,5 +74,110 @@
   },
   "sidebar": {
     "tooltip": "AI Panel {{version}} · {{commit}}"
+  },
+  "settings": {
+    "title": "系统设置",
+    "subtitle": "原先写在 Coolify/环境变量里的运营配置：SMTP、公网地址、Turnstile、OAuth、登录节流。库内有值则覆盖 env；留空继续用 env。",
+    "reload": "刷新",
+    "save": "保存",
+    "saved": "系统设置已保存",
+    "secretsNote": "密钥字段已配置时显示 ********。保持掩码不变则不改原值；清空或填入新值才会更新。",
+    "demoReadonly": "演示模式不展示系统设置。",
+    "publicUrlMissing": "尚未配置公网地址。找回密码、Passkey、OAuth 回调与履约 Webhook 需要稳定的 https:// 宿主。",
+    "tabs": {
+      "mail": "邮件 SMTP",
+      "public": "公网与安全",
+      "auth": "注册与扫码",
+      "oauth": "登录提供商",
+      "runtime": "限流与运行"
+    },
+    "auth": {
+      "desc": "控制谁可以注册账号，以及登录页是否提供扫码登录。",
+      "registration": "注册模式",
+      "registrationHint": "开放 = 任意注册；邀请 = 需要邀请码；关闭 = 仅管理员建号。",
+      "regOpen": "开放",
+      "regInvite": "仅邀请",
+      "regClosed": "关闭",
+      "qrEnabled": "扫码登录",
+      "qrHint": "关闭后登录页隐藏二维码，且 /auth/qr/create 拒绝新会话。",
+      "invitesTitle": "邀请码",
+      "invitesHint": "注册模式为「仅邀请」时必填；开放模式下填写也会核销邀请码。",
+      "inviteCreate": "新建邀请码",
+      "inviteCreated": "邀请码已创建",
+      "inviteDeleted": "邀请码已删除",
+      "inviteDeleteConfirm": "删除此邀请码？",
+      "inviteCode": "邀请码",
+      "inviteCodeHint": "留空则自动生成",
+      "inviteNote": "备注",
+      "inviteUses": "使用次数",
+      "inviteMaxUses": "最大次数",
+      "inviteMaxUsesHint": "0 = 不限",
+      "inviteExpires": "过期时间",
+      "inviteExpiresHours": "有效小时数",
+      "inviteNoExpiry": "永不过期"
+    },
+    "limits": {
+      "title": "网关限流默认",
+      "hint": "填 0 表示沿用环境变量 / 内置默认（占位符为当前生效值）。单 Key 覆盖仍优先生效。",
+      "defaultRpm": "单 Key 默认 RPM",
+      "defaultTpm": "单 Key 默认 TPM",
+      "defaultConcurrency": "单 Key 默认并发",
+      "userRpm": "单用户 RPM（所有 Key）",
+      "userTpm": "单用户 TPM",
+      "userConcurrency": "单用户并发",
+      "defaultMaxTokens": "未传 max_tokens 时的假定值"
+    },
+    "runtime": {
+      "title": "运行参数",
+      "hint": "填 0 表示沿用环境变量 / 内置默认。健康检查仅对开启 healthProbe 的上游生效。",
+      "trustedProxyHops": "可信代理跳数（X-Forwarded-For）",
+      "holdMaxAgeSec": "预扣 Hold 最长存活（秒）",
+      "holdJanitorIntervalSec": "Hold 清理间隔（秒）",
+      "healthIntervalSec": "上游主动探测间隔（秒）",
+      "healthDisabled": "关闭上游主动健康检查"
+    },
+    "status": {
+      "publicUrl": "公网地址",
+      "smtp": "SMTP",
+      "turnstile": "Turnstile",
+      "ready": "已就绪",
+      "missing": "未配置"
+    },
+    "source": {
+      "db": "控制台",
+      "env": "环境变量",
+      "none": "未设置"
+    },
+    "publicBaseUrl": "公网基础地址",
+    "publicBaseUrlHint": "找回密码链接、Passkey、OAuth 回调与履约 Webhook 的统一宿主。建议 https://。",
+    "smtp": {
+      "host": "SMTP 主机",
+      "port": "端口",
+      "user": "用户名",
+      "password": "密码",
+      "from": "发件人",
+      "tls": "TLS 模式",
+      "test": "发送测试邮件",
+      "testToPlaceholder": "收件人（默认当前管理员邮箱）",
+      "testSent": "测试邮件已发送至 {{to}}"
+    },
+    "turnstile": {
+      "siteKey": "Turnstile Site Key",
+      "secret": "Turnstile Secret"
+    },
+    "login": {
+      "title": "登录节流",
+      "hint": "填 0 表示沿用环境变量 / 内置默认（占位符为当前生效值）。",
+      "maxFails": "单账号失败上限",
+      "lockSeconds": "锁定窗口（秒）",
+      "captchaAfter": "失败几次后要求验证码",
+      "ipMaxFails": "单 IP 失败上限",
+      "ipRpm": "单 IP 每分钟尝试次数"
+    },
+    "oauth": {
+      "desc": "配置 GitHub / Google / Discord OAuth 应用。Client ID 与 Secret 都填写后才会启用该提供商。",
+      "clientId": "Client ID",
+      "clientSecret": "Client Secret"
+    }
   }
 }

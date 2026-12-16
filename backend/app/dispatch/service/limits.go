@@ -7,12 +7,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
-	"strconv"
 	"strings"
 	"time"
 
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/internal/modelcaps"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/cluster"
@@ -21,10 +20,8 @@ import (
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 )
 
-// EnvDefaultMaxTokens caps the assumed output size of requests that omit max_tokens.
+// EnvDefaultMaxTokens is kept for docs/compatibility; prefer system.DefaultMaxTokens.
 const EnvDefaultMaxTokens = "AI_PANEL_DEFAULT_MAX_TOKENS"
-
-const builtinDefaultMaxTokens = 4096
 
 // LimitSettings overrides the process-wide limiter / config (tests, embedding). nil fields use env defaults.
 type LimitSettings struct {
@@ -45,17 +42,14 @@ func (s *ChatService) limitConfig() ratelimit.Config {
 	if s.Limits != nil && s.Limits.Config != nil {
 		return *s.Limits.Config
 	}
-	return ratelimit.DefaultConfig()
+	return system.RateLimitConfig(s.DB)
 }
 
 func (s *ChatService) defaultMaxTokens() int64 {
 	if s.Limits != nil && s.Limits.DefaultMaxTokens > 0 {
 		return s.Limits.DefaultMaxTokens
 	}
-	if v, err := strconv.ParseInt(strings.TrimSpace(os.Getenv(EnvDefaultMaxTokens)), 10, 64); err == nil && v > 0 {
-		return v
-	}
-	return builtinDefaultMaxTokens
+	return system.DefaultMaxTokens(s.DB)
 }
 
 // requestedMaxTokens reads the client's output cap in any of the three protocols.
@@ -281,7 +275,7 @@ func (s *ChatService) systemStats(w http.ResponseWriter, r *http.Request) {
 			"keyDefault":       cfg.KeyDefault,
 			"user":             cfg.User,
 			"defaultMaxTokens": s.defaultMaxTokens(),
-			"holdMaxAge":       billing.HoldMaxAgeFromEnv().String(),
+			"holdMaxAge":       system.HoldMaxAge(s.DB).String(),
 			"scope":            scope,
 		},
 	})

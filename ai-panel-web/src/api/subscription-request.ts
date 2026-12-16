@@ -1,7 +1,10 @@
 import { get, post, put, del } from './request'
 import type {
   SubscriptionRequest,
+  SubscriptionPlan,
   CreateSubscriptionRequest,
+  CreateSubscriptionPlan,
+  UpdateSubscriptionPlan,
   ReviewSubscriptionRequest,
   WhoAmI,
 } from '@/types/subscription-request'
@@ -20,4 +23,14 @@ export const subscriptionRequestApi = {
 
   review: (id: number, data: ReviewSubscriptionRequest) =>
     put<SubscriptionRequest>(`/subscription-requests/${id}/review`, data),
+
+  listPlans: () => get<SubscriptionPlan[]>('/subscription-plans'),
+
+  createPlan: (data: CreateSubscriptionPlan) =>
+    post<SubscriptionPlan>('/admin/subscription-plans', data),
+
+  updatePlan: (id: number, data: UpdateSubscriptionPlan) =>
+    put<SubscriptionPlan>(`/admin/subscription-plans/${id}`, data),
+
+  deletePlan: (id: number) => del(`/admin/subscription-plans/${id}`),
 }

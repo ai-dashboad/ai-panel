@@ -367,14 +367,28 @@ func (s *UserService) totpDisable(w http.ResponseWriter, r *http.Request) {
 		if err := tx.Where("user_id = ?", u.ID).Delete(&data.UserTOTP{}).Error; err != nil {
 			return err
 		}
-		return tx.Where("user_id = ?", u.ID).Delete(&data.RecoveryCode{}).Error
+		if err := tx.Where("user_id = ?", u.ID).Delete(&data.RecoveryCode{}).Error; err != nil {
+			return err
+		}
+		return data.BumpTokenVersion(tx, u.ID)
 	})
 	if err != nil {
 		response.WriteFail(w, 200, bizerr.InternalError, "Could not disable")
 		return
 	}
 	s.throttleClear(r.Context(), reauthKey(u.ID))
-	response.WriteOK(w, map[string]bool{"ok": true})
+	// Re-load so loginResult signs with the bumped TokenVersion; other sessions die, this one stays.
+	if err := s.DB.Take(&u, u.ID).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, "Could not disable")
+		return
+	}
+	res, err := s.loginResult(u)
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		return
+	}
+	res["ok"] = true
+	response.WriteOK(w, res)
 }
 
 // recoveryRegenerate replaces all recovery codes (password + current code required).

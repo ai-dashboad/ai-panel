@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/eventbus"
@@ -14,14 +16,22 @@ import (
 
 func (s *SupportService) settingsResponse(r *http.Request, st Settings) map[string]interface{} {
 	base := requestBase(s.DB, st, r)
+	view := adminView(st)
+	// Surface the unified system public URL so the support form does not diverge.
+	if u := system.PublicBaseURL(s.DB); u != "" {
+		view.PublicBaseURL = u
+	} else if view.PublicBaseURL == "" {
+		view.PublicBaseURL = base
+	}
 	out := map[string]interface{}{
-		"settings":               adminView(st),
+		"settings":               view,
 		"maskedValue":            MaskedSecret,
 		"baseUrl":                base,
 		"webhookUrl":             base + "/api/v1/support/telegram/webhook",
 		"discordInteractionsUrl": base + "/api/v1/support/discord/interactions",
 		"chatwootWebhookUrl":     base + "/api/v1/support/chatwoot/webhook",
 		"smtp":                   s.notifier().mailSender() != nil,
+		"systemSettingsPath":     "/admin/system",
 	}
 	if st.Chatwoot.DashboardKey != "" {
 		// the Dashboard App URL embeds the key: only an admin ever sees it
@@ -53,6 +63,20 @@ func (s *SupportService) adminPutSettings(w http.ResponseWriter, r *http.Request
 		fail(w, bizerr.ParamError, err.Error())
 		return
 	}
+	// Proxy publicBaseUrl into system settings (single source of truth).
+	pub := strings.TrimRight(strings.TrimSpace(in.PublicBaseURL), "/")
+	if pub != "" {
+		sys := system.Load(s.DB)
+		if sys.PublicBaseURL != pub {
+			sys.PublicBaseURL = pub
+			if err := system.Save(s.DB, sys); err != nil {
+				fail(w, bizerr.InternalError, "could not save system public URL")
+				return
+			}
+			system.Invalidate()
+		}
+	}
+	merged.PublicBaseURL = "" // stop dual-writing into support settings
 	// the customer-360 key and the Telegram webhook secret are server-generated on demand
 	if merged.Chatwoot.BaseURL != "" && merged.Chatwoot.DashboardKey == "" {
 		merged.Chatwoot.DashboardKey = randomHex(24)

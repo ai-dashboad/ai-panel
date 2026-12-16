@@ -1,13 +1,20 @@
 {
   "title": "欢迎使用 AI Gateway",
-  "hint": "先完成这三步，即可用本站 Key 接入 Claude Code / Cursor，无需再申请官方 API Key。",
+  "hint": "按下列步骤用面板 Key 接入 Claude Code / Cursor——无需官方 API Key。",
   "step1": "创建 API Key",
-  "step1Desc": "控制台可下载 Claude 配置、安装脚本，或一键复制 Cursor 设置",
-  "step2": "（管理员）配置上游 Provider Key",
-  "step2Desc": "Providers 页添加 OpenAI / Anthropic / DeepSeek 等上游密钥与余额",
+  "step1Desc": "在控制台下载 Claude 配置、安装脚本或复制 Cursor 设置",
+  "step2": "（管理员）配置上游 Provider 密钥",
+  "step2Desc": "在供应商页添加 OpenAI / Anthropic / DeepSeek 等密钥与额度",
   "step3": "开始调用",
-  "step3Desc": "用下载的配置打开 Claude Code 或 Cursor 即可编程",
+  "step3Desc": "用下载的配置打开 Claude Code 或 Cursor",
   "goKeys": "去创建 API Key",
   "goConsole": "进入控制台",
-  "ready": "可以开始配置了"
+  "goConnect": "打开接入页",
+  "ready": "可以开始配置了",
+  "checksTitle": "实时检查",
+  "checksHint": "可以先进入控制台；未完成项会保持 TODO，点进去即可补齐。",
+  "checkKeys": "至少有一把 API Key",
+  "checkBalance": "可用余额大于 0",
+  "checkProviders": "至少一个已启用上游供应商",
+  "checkPublicUrl": "已配置公网 URL（邮件重置 / OAuth / webhook）"
 }

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -25,9 +26,11 @@ import (
 	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
 	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	sysdict "github.com/ai-dashboad/ai-panel/backend/app/sysdict/service"
+	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/bootstrap"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/cluster"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
@@ -54,7 +57,23 @@ func main() {
 	data.InstallModelcapsStore(db)
 	data.InitUpstreamSecrets(db) // encrypt plaintext provider keys at rest (idempotent)
 
-	jwtSecret := env("JWT_SECRET", "ai-panel-dev-secret-change-me")
+	clearWeak := func(name string) {
+		switch strings.TrimSpace(os.Getenv(name)) {
+		case "", "change-me", "ai-panel-dev-secret-change-me":
+			_ = os.Unsetenv(name)
+		}
+	}
+	clearWeak("JWT_SECRET")
+	clearWeak("AI_PANEL_SECRET_KEY")
+	jwtSecret, err := bootstrap.EnsureSecrets()
+	if err != nil {
+		if strings.TrimSpace(os.Getenv("JWT_SECRET")) == "" {
+			helper.Warnf("bootstrap secrets unavailable (%v); using insecure local default — set JWT_SECRET for production", err)
+			jwtSecret = "ai-panel-dev-secret-change-me"
+		} else {
+			helper.Fatal(err)
+		}
+	}
 	jwtMgr := auth.NewManager(jwtSecret, 72)
 
 	// Shared limiter / key-pool state when AI_PANEL_REDIS_URL is set; otherwise nothing changes (in-memory, single node).
@@ -87,13 +106,17 @@ func main() {
 	(&delivery.DeliveryService{DB: db}).RegisterRoutes(mux)
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
+	(&system.SettingsService{DB: db}).RegisterRoutes(mux)
 	admin.StartAlertTicker(db, 5*time.Minute)
-	keypool.StartHealthLoop(context.Background(), keypool.For(db))                                                     // opt-in per provider; AI_PANEL_HEALTH_INTERVAL=0 disables
-	stopHoldJanitor := billing.StartHoldJanitor(db, billing.HoldJanitorIntervalFromEnv(), billing.HoldMaxAgeFromEnv()) // frees orphaned prepaid holds
+	keypool.HealthIntervalFunc = func() (time.Duration, bool) { return system.HealthInterval(db) }
+	keypool.StartHealthLoop(context.Background(), keypool.For(db))
+	stopHoldJanitor := billing.StartHoldJanitorDynamic(db, func() (time.Duration, time.Duration) {
+		return system.HoldJanitorInterval(db), system.HoldMaxAge(db)
+	})
 	defer stopHoldJanitor()
 
 	var handler http.Handler = mux
-	handler = mw.JWTOptional(jwtMgr)(handler)
+	handler = mw.JWTOptional(jwtMgr, db)(handler)
 	handler = mw.RequestID(handler)
 	handler = mw.CORS(handler)
 

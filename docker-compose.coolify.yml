@@ -1,4 +1,7 @@
-# Coolify: deploy as a single AI Gateway service
+# Coolify: single AI Gateway service — almost zero env.
+# Secrets: omit JWT_SECRET / AI_PANEL_SECRET_KEY → auto-created under /data/secrets on first boot.
+# Public URL: Coolify fills SERVICE_URL_GATEWAY when you assign a domain (fallback: Console → System settings).
+# Operator config (SMTP, OAuth, Turnstile, limits): Console → System settings after login.
 services:
   gateway:
     build:
@@ -11,20 +14,13 @@ services:
       - "8080:8080"
     environment:
       HTTP_ADDR: ":8080"
-      JWT_SECRET: ${JWT_SECRET:-change-me}
-      DATABASE_DRIVER: ${DATABASE_DRIVER:-sqlite}
-      DATABASE_DSN: ${DATABASE_DSN:-file:/data/ai_panel.db?cache=shared&_fk=1}
-      # Demo host defaults — override to empty/0 on non-demo installs
-      AI_PANEL_DEMO_SEED: ${AI_PANEL_DEMO_SEED:-0}
-      AI_PANEL_DEMO_CHAT: ${AI_PANEL_DEMO_CHAT:-0}
-      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-ai-panel-gateway}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-otlp}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-otlp}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER:-otlp}
-      OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_traceidratio}
-      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.15}
+      AI_PANEL_DATA_DIR: /data
+      DATABASE_DRIVER: sqlite
+      DATABASE_DSN: file:/data/ai_panel.db?cache=shared&_fk=1
+      # Coolify magic: set when a domain is attached to this service (https://…).
+      AI_PANEL_PUBLIC_URL: ${SERVICE_URL_GATEWAY:-}
+      AI_PANEL_DEMO_SEED: "0"
+      AI_PANEL_DEMO_CHAT: "0"
     volumes:
       - gateway_data:/data
     healthcheck:

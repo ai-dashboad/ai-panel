@@ -24,7 +24,7 @@ func TestStreamsThroughGatewayMiddlewareStack(t *testing.T) {
 	mux := http.NewServeMux()
 	e.svc.RegisterRoutes(mux)
 	var h http.Handler = mux
-	h = mw.JWTOptional(nil)(h)
+	h = mw.JWTOptional(nil, nil)(h)
 	h = observability.Capture5xxMiddleware(h)
 	h = observability.RecoverMiddleware(h)
 	h = observability.TracingMiddleware(h)

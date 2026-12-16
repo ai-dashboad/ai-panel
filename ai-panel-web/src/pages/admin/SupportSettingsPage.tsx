@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert, Button, Card, Input, Space, Switch, Table, Tag, Typography, message } from 'antd'
 import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -177,7 +178,7 @@ export default function SupportSettingsPage() {
     />
   )
 
-  const field = (label: string, control: React.ReactNode, hint?: string, wide?: boolean) => (
+  const field = (label: string, control: React.ReactNode, hint?: React.ReactNode, wide?: boolean) => (
     <div className={`supcfg-field${wide ? ' supcfg-field--wide' : ''}`}>
       <label className="supcfg-field__label">{label}</label>
       {control}
@@ -221,7 +222,10 @@ export default function SupportSettingsPage() {
               onChange={(e) => set('publicBaseUrl', e.target.value)}
               data-testid="support-public-base"
             />,
-            t('support.admin.publicBaseHint'),
+            <>
+              {t('support.admin.publicBaseHint')}{' '}
+              <Link to={view?.systemSettingsPath || '/admin/system'}>{t('support.admin.openSystemSettings')}</Link>
+            </>,
             true,
           )}
         </div>
@@ -402,7 +406,26 @@ export default function SupportSettingsPage() {
           <Switch checked={draft.email.enabled} onChange={(v) => set('email', { enabled: v })} data-testid="support-email-enabled" />
           <span>{t('support.admin.email.enabled')}</span>
         </div>
-        {view && !view.smtp && <Alert style={{ marginTop: 12 }} type="warning" showIcon message={t('support.admin.email.smtpMissing')} />}
+        {view && (
+          <Alert
+            style={{ marginTop: 12 }}
+            type={view.smtp ? 'success' : 'warning'}
+            showIcon
+            message={
+              view.smtp ? (
+                <>
+                  {t('support.admin.email.smtpReady')}{' '}
+                  <Link to={view.systemSettingsPath || '/admin/system'}>{t('support.admin.openSystemSettings')}</Link>
+                </>
+              ) : (
+                <>
+                  {t('support.admin.email.smtpMissing')}{' '}
+                  <Link to={view.systemSettingsPath || '/admin/system'}>{t('support.admin.openSystemSettings')}</Link>
+                </>
+              )
+            }
+          />
+        )}
       </Card>
 
       <Card loading={loading} title={t('support.admin.webhook.title')} className="supcfg-card">

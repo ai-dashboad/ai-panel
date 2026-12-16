@@ -59,7 +59,7 @@ func altNewEnv(t *testing.T, db *gorm.DB) *altEnv {
 	svc := &UserService{DB: db, JWT: jwt}
 	mux := http.NewServeMux()
 	svc.RegisterRoutes(mux)
-	e := &altEnv{t: t, db: db, svc: svc, jwt: jwt, h: mw.JWTOptional(jwt)(mux)}
+	e := &altEnv{t: t, db: db, svc: svc, jwt: jwt, h: mw.JWTOptional(jwt, db)(mux)}
 	e.ip.Store(10)
 	return e
 }

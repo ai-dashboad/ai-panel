@@ -10,10 +10,10 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
@@ -45,9 +45,10 @@ var (
 )
 
 // oauthProviders returns the providers with BOTH client id and secret configured.
+// Credentials prefer t_system_setting, then AI_PANEL_OAUTH_* env.
 func oauthProviders() map[string]*oauthx.Provider {
 	if oauthProvidersOverride == nil {
-		return oauthx.FromEnv(os.Getenv)
+		return system.OAuthProviders(altSettingsDB)
 	}
 	out := map[string]*oauthx.Provider{}
 	for id, p := range oauthProvidersOverride() {

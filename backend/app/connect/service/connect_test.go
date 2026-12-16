@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
@@ -44,7 +45,7 @@ func newHandler(db *gorm.DB) (http.Handler, *auth.Manager) {
 	jwt := auth.NewManager("test-secret", 1)
 	mux := http.NewServeMux()
 	(&ConnectService{DB: db}).RegisterRoutes(mux)
-	return mw.JWTOptional(jwt)(mux), jwt
+	return mw.JWTOptional(jwt, db)(mux), jwt
 }
 
 func doMeta(t *testing.T, h http.Handler, jwt *auth.Manager, uid int64, query string, mod func(*http.Request)) (*httptest.ResponseRecorder, metaResp) {
@@ -209,6 +210,30 @@ func TestMetaRespectsAllowedModelsOfKey(t *testing.T) {
 		if out.Code != 404 {
 			t.Fatalf("keyId=%s: want business code 404, got %d", id, out.Code)
 		}
+	}
+}
+
+func TestResolvePublicBaseURLPrefersDB(t *testing.T) {
+	t.Setenv(EnvPublicURL, "https://env.example.com")
+	db, err := gorm.Open(sqlite.Open("file:connect_puburl?mode=memory&cache=shared"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&data.SystemSetting{}); err != nil {
+		t.Fatal(err)
+	}
+	sys := system.Settings{PublicBaseURL: "https://db.example.com/panel/"}
+	if err := system.Save(db, sys); err != nil {
+		t.Fatal(err)
+	}
+	system.Invalidate()
+	t.Cleanup(system.Invalidate)
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Host = "ignored.example.com"
+	got, src := ResolvePublicBaseURL(db, req)
+	if got != "https://db.example.com/panel" || src != "db" {
+		t.Fatalf("got (%q,%q)", got, src)
 	}
 }
 

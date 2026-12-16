@@ -255,27 +255,61 @@ func (p *Pool) CheckAll(ctx context.Context, client *http.Client) {
 	p.ResetStaleQuotas()
 }
 
-// StartHealthLoop runs CheckAll every AI_PANEL_HEALTH_INTERVAL until ctx ends. It returns
-// false (and starts nothing) when the loop is disabled.
+// HealthIntervalFunc overrides HealthInterval (e.g. console system settings). Nil = env only.
+var HealthIntervalFunc func() (time.Duration, bool)
+
+// ResolveHealthInterval uses HealthIntervalFunc when set, otherwise env.
+func ResolveHealthInterval() (time.Duration, bool) {
+	if HealthIntervalFunc != nil {
+		return HealthIntervalFunc()
+	}
+	return HealthInterval()
+}
+
+// StartHealthLoop runs CheckAll every health interval until ctx ends. It returns
+// false (and starts nothing) when the loop is disabled at start. Interval is
+// re-read each tick so operator settings can change without restart; if it
+// becomes disabled the loop idles until re-enabled or ctx ends.
 func StartHealthLoop(ctx context.Context, p *Pool) bool {
-	iv, ok := HealthInterval()
+	iv, ok := ResolveHealthInterval()
 	if !ok {
 		log.Printf("keypool: active health checks disabled (%s)", EnvHealthInterval)
-		return false
+		// Still start a watcher so enabling via console later takes effect.
 	}
 	client := &http.Client{Timeout: 15 * time.Second}
 	go func() {
-		t := time.NewTicker(iv)
+		cur := iv
+		if !ok || cur <= 0 {
+			cur = 30 * time.Second // idle poll while disabled
+		}
+		t := time.NewTicker(cur)
 		defer t.Stop()
+		if ok && iv > 0 {
+			log.Printf("keypool: active health checks every %s (opt-in per provider via ConfigJSON {\"healthProbe\":true})", iv)
+		}
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-t.C:
+				niv, nok := ResolveHealthInterval()
+				if !nok || niv <= 0 {
+					if cur != 30*time.Second {
+						t.Stop()
+						t = time.NewTicker(30 * time.Second)
+						cur = 30 * time.Second
+					}
+					continue
+				}
+				if niv != cur {
+					t.Stop()
+					t = time.NewTicker(niv)
+					cur = niv
+					log.Printf("keypool: active health checks every %s", niv)
+				}
 				p.CheckAll(ctx, client)
 			}
 		}
 	}()
-	log.Printf("keypool: active health checks every %s (opt-in per provider via ConfigJSON {\"healthProbe\":true})", iv)
 	return true
 }

@@ -66,7 +66,7 @@ EOF
 DOMAIN=""; EMAIL=""; INSTALL_DIR=""; CHANNEL=""; PIN_VERSION=""; HTTP_PORT=""
 UPDATER=""; UPDATER_IMAGE=""; IMAGE=""; DOCKER_INSTALL=1; DRY_RUN=0; UNINSTALL=0; PURGE=0; ASSUME_YES=0
 OS_KIND=""; OS_ID=""; ARCH=""; SUDO=""
-JWT_SECRET=""; ADMIN_PASSWORD=""; UPD_TOKEN=""; ADMIN_PASSWORD_NEW=0; MIGRATING_WATCHTOWER=0
+JWT_SECRET=""; SECRET_KEY=""; PUBLIC_URL=""; ADMIN_PASSWORD=""; UPD_TOKEN=""; ADMIN_PASSWORD_NEW=0; MIGRATING_WATCHTOWER=0
 AI_PANEL_VERSION_TAG=""
 UPDATE_INTERVAL=""; UPDATE_CHECK=""; DEMO_SEED=""; DEMO_CHAT=""
 OFFLINE=""; BUNDLE=""; BUNDLE_DIR=""; BUNDLE_TMP=""; PREV_TAG=""
@@ -333,6 +333,8 @@ resolve_config() {
   # Secrets: keep existing, otherwise generate.
   JWT_SECRET=$(env_get JWT_SECRET)
   if [ -z "$JWT_SECRET" ]; then JWT_SECRET=$(rand_alnum 64); fi
+  SECRET_KEY=$(env_get AI_PANEL_SECRET_KEY)
+  if [ -z "$SECRET_KEY" ]; then SECRET_KEY=$(rand_alnum 64); fi
   ADMIN_PASSWORD=$(env_get AI_PANEL_ADMIN_PASSWORD)
   if [ -z "$ADMIN_PASSWORD" ] && [ -z "$(env_get JWT_SECRET)" ]; then
     # fresh install: first boot seeds the admin account with this password
@@ -342,6 +344,9 @@ resolve_config() {
   UPD_TOKEN=$(env_get AI_PANEL_UPDATER_TOKEN)
   if [ -z "$UPD_TOKEN" ]; then UPD_TOKEN=$(env_get WATCHTOWER_HTTP_API_TOKEN); fi
   if [ -z "$UPD_TOKEN" ]; then UPD_TOKEN=$(rand_alnum 40); fi
+  # Public URL from domain when not already set (console system settings can override later).
+  PUBLIC_URL=$(env_get AI_PANEL_PUBLIC_URL)
+  if [ -z "$PUBLIC_URL" ] && [ -n "$DOMAIN" ]; then PUBLIC_URL="https://${DOMAIN}"; fi
   # An existing Watchtower-era install is migrated: the new compose file drops watchtower and `up --remove-orphans` removes it.
   MIGRATING_WATCHTOWER=0
   if [ -f "$COMPOSE_FILE" ] && as_root grep -q '^  watchtower:' "$COMPOSE_FILE" 2>/dev/null; then MIGRATING_WATCHTOWER=1; fi
@@ -382,7 +387,15 @@ AI_PANEL_HTTP_PORT=${HTTP_PORT}
 
 # --- secrets ---
 JWT_SECRET=${JWT_SECRET}
+# Dedicated key material for encrypting secrets at rest (payment, SMTP, TOTP…). Keep stable; do not rotate with JWT.
+AI_PANEL_SECRET_KEY=${SECRET_KEY}
 EOF
+  if [ -n "$PUBLIC_URL" ]; then
+    cat <<EOF
+# External origin (password-reset links, Passkeys, OAuth, webhooks). Console System settings can override.
+AI_PANEL_PUBLIC_URL=${PUBLIC_URL}
+EOF
+  fi
   if [ -n "$ADMIN_PASSWORD" ]; then
     cat <<EOF
 # First-boot admin password. Only read when the database is empty; install.sh removes this line
@@ -415,7 +428,7 @@ EOF
   local extra=""
   if [ -f "$ENV_FILE" ]; then
     extra=$(as_root cat "$ENV_FILE" 2>/dev/null | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' \
-      | grep -Ev '^(AI_PANEL_IMAGE|AI_PANEL_VERSION|AI_PANEL_CHANNEL|AI_PANEL_OFFLINE|AI_PANEL_DOMAIN|AI_PANEL_ACME_EMAIL|AI_PANEL_HTTP_PORT|JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_DEMO_SEED|AI_PANEL_DEMO_CHAT|AI_PANEL_UPDATE_CHECK|AI_PANEL_WATCHTOWER|AI_PANEL_UPDATER|AI_PANEL_UPDATER_IMAGE|AI_PANEL_UPDATER_TOKEN|AI_PANEL_UPDATER_URL|AI_PANEL_INSTALL_DIR|AI_PANEL_UPDATE_INTERVAL|WATCHTOWER_HTTP_API_TOKEN|WATCHTOWER_HTTP_API_URL)=' || true)
+      | grep -Ev '^(AI_PANEL_IMAGE|AI_PANEL_VERSION|AI_PANEL_CHANNEL|AI_PANEL_OFFLINE|AI_PANEL_DOMAIN|AI_PANEL_ACME_EMAIL|AI_PANEL_HTTP_PORT|JWT_SECRET|AI_PANEL_SECRET_KEY|AI_PANEL_PUBLIC_URL|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_DEMO_SEED|AI_PANEL_DEMO_CHAT|AI_PANEL_UPDATE_CHECK|AI_PANEL_WATCHTOWER|AI_PANEL_UPDATER|AI_PANEL_UPDATER_IMAGE|AI_PANEL_UPDATER_TOKEN|AI_PANEL_UPDATER_URL|AI_PANEL_INSTALL_DIR|AI_PANEL_UPDATE_INTERVAL|WATCHTOWER_HTTP_API_TOKEN|WATCHTOWER_HTTP_API_URL)=' || true)
   fi
   if [ -n "$extra" ]; then
     printf '\n# --- custom (preserved from previous .env) ---\n%s\n' "$extra"
@@ -776,7 +789,7 @@ write_file() {
   if [ "$DRY_RUN" = 1 ]; then
     printf '  [dry-run] would write %s (mode %s, %s bytes)\n' "$dest" "$mode" "$(wc -c <"$tmp" | tr -d ' ')"
     case "$dest" in
-      *.env) sed -E 's/^((JWT_SECRET|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_UPDATER_TOKEN|WATCHTOWER_HTTP_API_TOKEN)=).*/\1********/' "$tmp" | sed 's/^/      | /' ;;
+      *.env) sed -E 's/^((JWT_SECRET|AI_PANEL_SECRET_KEY|AI_PANEL_ADMIN_PASSWORD|AI_PANEL_UPDATER_TOKEN|WATCHTOWER_HTTP_API_TOKEN)=).*/\1********/' "$tmp" | sed 's/^/      | /' ;;
       *) sed 's/^/      | /' "$tmp" ;;
     esac
   else

@@ -42,6 +42,7 @@ func (s *AdminService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/admin/alerts", s.putAlerts)
 	mux.HandleFunc("POST /api/v1/admin/alerts/check", s.checkAlerts)
 	mux.HandleFunc("GET /api/v1/admin/alerts/events", s.alertEvents)
+	s.registerInviteRoutes(mux)
 }
 
 func (s *AdminService) listUsers(w http.ResponseWriter, r *http.Request) {
@@ -163,8 +164,8 @@ type resetPasswordReq struct {
 
 // resetUserPassword: POST /api/v1/admin/users/{id}/reset-password. Sets a random one-time password,
 // shown to the administrator exactly once, flags the account so the console prompts for a new password
-// at the next sign-in, lifts the failure lock of the account and voids any pending e-mail reset links.
-// Existing sessions are not revoked (JWTs are stateless; see docs/AUTH.md).
+// at the next sign-in, lifts the failure lock of the account, voids pending e-mail reset links, and
+// bumps token_version so existing sessions stop working immediately.
 func (s *AdminService) resetUserPassword(w http.ResponseWriter, r *http.Request) {
 	adminID, ok := mw.RequireAdmin(s.DB, w, r)
 	if !ok {
@@ -204,6 +205,9 @@ func (s *AdminService) resetUserPassword(w http.ResponseWriter, r *http.Request)
 		if err := tx.Model(&data.User{}).Where("id = ?", u.ID).Updates(map[string]interface{}{
 			"password_hash": string(hash), "must_change_password": true, "updated_at": now,
 		}).Error; err != nil {
+			return err
+		}
+		if err := data.BumpTokenVersion(tx, u.ID); err != nil {
 			return err
 		}
 		return data.ClearAccountLockout(tx, u, req.ResetMFA)

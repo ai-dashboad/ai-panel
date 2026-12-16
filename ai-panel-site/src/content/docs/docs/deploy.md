@@ -140,22 +140,14 @@ server {
 
 ## Option D: Coolify
 
-1. **New resource → Application** from this repository.
-2. Build pack **Dockerfile** (repo root `Dockerfile`), or use `docker-compose.coolify.yml` as a Compose application.
-3. Exposed port **8080**; add a **persistent storage** volume mounted at `/data`.
-4. Domain: your console domain. Coolify terminates TLS.
-5. Environment variables — set at least:
-   - `JWT_SECRET` (a long random value)
-   - `AI_PANEL_ADMIN_PASSWORD` (first boot only)
-   - `DATABASE_DRIVER=sqlite`, `DATABASE_DSN=file:/data/ai_panel.db?cache=shared&_fk=1`
-   - **`AI_PANEL_DEMO_SEED=0` and `AI_PANEL_DEMO_CHAT=0`**
-6. Deploy and check `https://YOUR_HOST/healthz`.
+1. **New resource** from this repository using compose file `docker-compose.coolify.yml` (or Dockerfile + `/data` volume).
+2. Assign a **domain** to the `gateway` service — Coolify fills `SERVICE_URL_GATEWAY` → public URL.
+3. Deploy. JWT / encryption keys are auto-created under `/data/secrets/` when unset.
+4. Sign in as `admin` (change the default password), then configure SMTP / OAuth / limits in **System settings** and upstream keys under **Providers**.
 
-:::caution[Demo flags]
-`docker-compose.coolify.yml` historically defaulted the two `AI_PANEL_DEMO_*` flags to `1` for the public demo host. On a real install set both to `0` explicitly. See the [security checklist](/docs/security/).
-:::
+You should **not** paste SMTP, OAuth, Turnstile, or rate limits into Coolify env. Optional Redis / external DB / OTEL: see [`deploy/coolify/README.md`](https://github.com/ai-dashboad/ai-panel/blob/main/deploy/coolify/README.md).
 
-Upgrade by redeploying from Coolify. The console's **Upgrade now** button needs the Watchtower setup the installer creates.
+Upgrade by Coolify **Redeploy**. Console **Upgrade now** needs the installer updater stack.
 
 ## Option E: build from source
 

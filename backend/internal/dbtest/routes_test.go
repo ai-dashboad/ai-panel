@@ -198,7 +198,7 @@ func buildMux(db *gorm.DB, jwt *auth.Manager) http.Handler {
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
 	(&payment.PaymentService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
-	return mw.JWTOptional(jwt)(mux)
+	return mw.JWTOptional(jwt, db)(mux)
 }
 
 // Every GET endpoint, called as an admin against a database full of demo data, must answer

@@ -91,8 +91,8 @@ func (s *SubscriptionService) create(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(req.Email)
 	service := strings.ToLower(strings.TrimSpace(req.Service))
 	planCode := strings.ToLower(strings.TrimSpace(req.PlanCode))
-	if email == "" || service == "" {
-		response.WriteFail(w, 200, bizerr.ParamError, "email and service required")
+	if email == "" || service == "" || planCode == "" {
+		response.WriteFail(w, 200, bizerr.ParamError, "email, service and planCode required")
 		return
 	}
 	switch service {
@@ -101,16 +101,14 @@ func (s *SubscriptionService) create(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.ParamError, "service must be claude|chatgpt|other")
 		return
 	}
-	if planCode != "" {
-		var plan data.SubscriptionPlan
-		if err := s.DB.Where("code = ? AND enabled = ?", planCode, true).First(&plan).Error; err != nil {
-			response.WriteFail(w, 200, bizerr.NotFound, "plan not found")
-			return
-		}
-		if plan.Service != "any" && plan.Service != "" && plan.Service != service {
-			response.WriteFail(w, 200, bizerr.ParamError, "plan service mismatch")
-			return
-		}
+	var plan data.SubscriptionPlan
+	if err := s.DB.Where("code = ? AND enabled = ?", planCode, true).First(&plan).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.NotFound, "plan not found")
+		return
+	}
+	if plan.Service != "any" && plan.Service != "" && plan.Service != service {
+		response.WriteFail(w, 200, bizerr.ParamError, "plan service mismatch")
+		return
 	}
 	var u data.User
 	_ = s.DB.First(&u, uid).Error

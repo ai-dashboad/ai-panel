@@ -50,6 +50,11 @@
     "envLabel": "本机环境变量示例",
     "note": "请在编程客户端限制输出预算，避免一上来就发超大 max_tokens。网关也会按上游上限自动拟合。"
   },
+  "mcp": {
+    "title": "MCP 服务器",
+    "hint": "来自「管理 → MCP」中已启用的服务器，可粘贴到 Claude Desktop / Cursor 的 mcp.json。",
+    "file": "MCP 配置"
+  },
   "notifyTip": "在「设置 → 通知」绑定 Discord 或 Telegram，可接收调用问题提醒（额度不足、不支持特性、上下文过长等）。",
   "notifyTipAction": "通知设置",
 

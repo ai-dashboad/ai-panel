@@ -50,6 +50,11 @@
     "envLabel": "ローカル環境変数の例",
     "note": "コーディングクライアント側で出力予算を制限し、過大な max_tokens を送らないでください。ゲートウェイも上流上限に合わせて調整します。"
   },
+  "mcp": {
+    "title": "MCP サーバー",
+    "hint": "管理 → MCP で有効なサーバーを Claude Desktop / Cursor の mcp.json 用に出力します。",
+    "file": "MCP 設定"
+  },
   "notifyTip": "「設定 → 通知」で Discord または Telegram を連携すると、呼び出し問題（残高不足・非対応機能・コンテキスト超過など）を受け取れます。",
   "notifyTipAction": "通知設定",
 

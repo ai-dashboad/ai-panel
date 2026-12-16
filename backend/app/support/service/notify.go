@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/eventbus"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/mailer"
@@ -37,7 +38,7 @@ type Notifier struct {
 	TelegramAPI string
 	// DiscordAPI overrides https://discord.com/api/v10 (tests).
 	DiscordAPI string
-	// Mail overrides the SMTP sender (tests). Nil = mailer.FromEnv() per call; no SMTP = email unavailable.
+	// Mail overrides the SMTP sender (tests). Nil = system.Mailer (DB then env); no SMTP = email unavailable.
 	Mail mailer.Sender
 	// Now overrides the clock (tests).
 	Now func() time.Time
@@ -68,10 +69,7 @@ func (n *Notifier) mailSender() mailer.Sender {
 	if n.Mail != nil {
 		return n.Mail
 	}
-	if s := mailer.FromEnv(); s != nil {
-		return s
-	}
-	return nil
+	return system.Mailer(n.DB)
 }
 
 // Subscribe wires the notifier to the global event bus.

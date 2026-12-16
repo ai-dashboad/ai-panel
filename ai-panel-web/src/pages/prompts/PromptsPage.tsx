@@ -34,6 +34,15 @@ export default function PromptsPage() {
     return body.length > 160 ? body.slice(0, 160) + '…' : body
   }
 
+  const copyPrompt = async (item: Prompt) => {
+    try {
+      await navigator.clipboard.writeText(item.body)
+      message.success(t('common.copyOk', { defaultValue: 'Copied' }))
+    } catch {
+      message.error(t('common.copyFail', { defaultValue: 'Copy failed' }))
+    }
+  }
+
   const openCreate = () => {
     setEditing(null)
     form.setFieldsValue({ name: '', body: '', toolScope: 'all', variablesText: '' })
@@ -135,16 +144,21 @@ export default function PromptsPage() {
                   ))}
                 </div>
               )}
-              {isAdmin ? (
-                <div className="card-actions">
-                  <Button size="small" onClick={() => openEdit(item)}>
-                    {t('prompts.edit')}
-                  </Button>
-                  <Button size="small" type="primary" danger onClick={() => remove(item)}>
-                    {t('prompts.delete')}
-                  </Button>
-                </div>
-              ) : null}
+              <div className="card-actions">
+                <Button size="small" onClick={() => void copyPrompt(item)}>
+                  {t('prompts.copy', { defaultValue: 'Copy' })}
+                </Button>
+                {isAdmin ? (
+                  <>
+                    <Button size="small" onClick={() => openEdit(item)}>
+                      {t('prompts.edit')}
+                    </Button>
+                    <Button size="small" type="primary" danger onClick={() => remove(item)}>
+                      {t('prompts.delete')}
+                    </Button>
+                  </>
+                ) : null}
+              </div>
             </div>
           ))}
           {!loading && items.length === 0 && <Empty description={t('prompts.empty')} />}

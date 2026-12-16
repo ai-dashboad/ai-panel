@@ -36,6 +36,7 @@ import (
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/bootstrap"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/cluster"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/demo"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/keypool"
@@ -80,11 +81,9 @@ func main() {
 		data.StartDemoResetLoop(db, demo.ResetInterval())
 	}
 
-	jwtSecret := env("JWT_SECRET", "ai-panel-dev-secret-change-me")
-	if demo.Enabled() && os.Getenv("JWT_SECRET") == "" {
-		// Never run the public demo with the well-known dev secret.
-		jwtSecret = randomSecret()
-		helper.Warn("AI_PANEL_MODE=demo without JWT_SECRET: using an ephemeral random secret (sessions reset on restart)")
+	jwtSecret, err := resolveJWTSecret(helper)
+	if err != nil {
+		helper.Fatal(err)
 	}
 	jwtMgr := auth.NewManager(jwtSecret, 72)
 
@@ -123,12 +122,16 @@ func main() {
 	(&payment.PaymentService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
 	(&support.SupportService{DB: db, DisableSubscribe: demo.Enabled()}).RegisterRoutes(mux) // demo: never send messages
-	if !demo.Enabled() {                                                                    // demo alerts are seeded data; never post webhooks
+	(&system.SettingsService{DB: db}).RegisterRoutes(mux)
+	if !demo.Enabled() { // demo alerts are seeded data; never post webhooks
 		admin.StartAlertTicker(db, 5*time.Minute)
-		// active upstream health probes (opt-in per provider; AI_PANEL_HEALTH_INTERVAL, 0 = off). Never in demo.
+		// active upstream health probes (opt-in per provider; console / AI_PANEL_HEALTH_INTERVAL). Never in demo.
+		keypool.HealthIntervalFunc = func() (time.Duration, bool) { return system.HealthInterval(db) }
 		keypool.StartHealthLoop(context.Background(), keypool.For(db))
 	}
-	stopHoldJanitor := billing.StartHoldJanitor(db, billing.HoldJanitorIntervalFromEnv(), billing.HoldMaxAgeFromEnv()) // frees orphaned prepaid holds
+	stopHoldJanitor := billing.StartHoldJanitorDynamic(db, func() (time.Duration, time.Duration) {
+		return system.HoldJanitorInterval(db), system.HoldMaxAge(db)
+	})
 	defer stopHoldJanitor()
 	system.NewDemoInfoService().RegisterRoutes(mux)
 	versionSvc := system.NewVersionService(db, system.BuildInfo{Version: version, Commit: commit, BuildDate: buildDate})
@@ -151,7 +154,7 @@ func main() {
 		// Read-only guard + sandboxed chat mock: no upstream call can ever happen in demo mode.
 		handler = demo.ReadOnly(demo.Options{})(handler)
 	}
-	handler = mw.JWTOptional(jwtMgr)(handler)
+	handler = mw.JWTOptional(jwtMgr, db)(handler)
 	handler = observability.Capture5xxMiddleware(handler)
 	handler = observability.RecoverMiddleware(handler)
 	handler = observability.TracingMiddleware(handler)
@@ -247,6 +250,35 @@ func randomSecret() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// resolveJWTSecret prefers env; empty/weak values are replaced by a volume-persisted secret
+// under /data/secrets (Coolify one-click). Demo without JWT gets an ephemeral secret.
+func resolveJWTSecret(helper *log.Helper) (string, error) {
+	if demo.Enabled() && strings.TrimSpace(os.Getenv("JWT_SECRET")) == "" {
+		helper.Warn("AI_PANEL_MODE=demo without JWT_SECRET: using an ephemeral random secret (sessions reset on restart)")
+		return randomSecret(), nil
+	}
+	clearWeakSecret("JWT_SECRET")
+	clearWeakSecret("AI_PANEL_SECRET_KEY")
+	jwt, err := bootstrap.EnsureSecrets()
+	if err != nil {
+		// Local/dev without a writable data dir: fall back to a fixed-but-obvious default.
+		if strings.TrimSpace(os.Getenv("JWT_SECRET")) == "" {
+			helper.Warnf("bootstrap secrets unavailable (%v); using insecure local default — set JWT_SECRET for production", err)
+			return "ai-panel-dev-secret-change-me", nil
+		}
+		return "", err
+	}
+	return jwt, nil
+}
+
+func clearWeakSecret(name string) {
+	v := strings.TrimSpace(os.Getenv(name))
+	switch v {
+	case "", "change-me", "ai-panel-dev-secret-change-me":
+		_ = os.Unsetenv(name)
+	}
 }
 
 func env(k, def string) string {

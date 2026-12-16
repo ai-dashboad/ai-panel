@@ -30,6 +30,51 @@ export interface ConnectCtx {
 /** Env var that holds the key for tools that read it from the environment (Codex, OpenCode). */
 export const KEY_ENV = 'AI_PANEL_API_KEY'
 
+/** MCP server row shape used by Connect export (matches GET /mcp). */
+export interface ConnectMcpServer {
+  name: string
+  transport?: string
+  command?: string
+  args?: unknown
+  url?: string
+  env?: unknown
+}
+
+/** Claude Desktop / Cursor-style mcp.json from enabled panel MCP servers. */
+export function mcpServersJson(servers: ConnectMcpServer[]): string {
+  const mcpServers: Record<string, Record<string, unknown>> = {}
+  for (const s of servers) {
+    const name = (s.name || '').trim()
+    if (!name) continue
+    const transport = (s.transport || 'stdio').toLowerCase()
+    const entry: Record<string, unknown> = {}
+    if (transport === 'sse' || transport === 'http') {
+      if (s.url) entry.url = s.url
+      entry.type = transport === 'http' ? 'http' : 'sse'
+    } else {
+      if (s.command) entry.command = s.command
+      if (Array.isArray(s.args)) entry.args = s.args
+      else if (typeof s.args === 'string' && s.args.trim()) {
+        try {
+          entry.args = JSON.parse(s.args)
+        } catch {
+          entry.args = s.args.split(/\s+/).filter(Boolean)
+        }
+      }
+    }
+    if (s.env && typeof s.env === 'object' && !Array.isArray(s.env)) entry.env = s.env
+    else if (typeof s.env === 'string' && s.env.trim()) {
+      try {
+        entry.env = JSON.parse(s.env)
+      } catch {
+        /* ignore */
+      }
+    }
+    mcpServers[name] = entry
+  }
+  return JSON.stringify({ mcpServers }, null, 2)
+}
+
 // ---------- shell helpers ----------
 
 const q = (v: string) => `"${v.replace(/(["\\$`])/g, '\\$1')}"`

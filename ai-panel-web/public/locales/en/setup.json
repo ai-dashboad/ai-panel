@@ -1,6 +1,6 @@
 {
   "title": "Welcome to AI Gateway",
-  "hint": "Complete these three steps to use Claude Code / Cursor with a panel key — no official API key needed.",
+  "hint": "Complete these steps to use Claude Code / Cursor with a panel key — no official API key needed.",
   "step1": "Create an API Key",
   "step1Desc": "Download Claude config, install script, or copy Cursor settings from the console",
   "step2": "(Admin) Configure upstream Provider keys",
@@ -9,5 +9,12 @@
   "step3Desc": "Open Claude Code or Cursor with the downloaded config",
   "goKeys": "Create API Key",
   "goConsole": "Enter console",
-  "ready": "You are ready to configure"
+  "goConnect": "Open Connect",
+  "ready": "You are ready to configure",
+  "checksTitle": "Live checklist",
+  "checksHint": "You can continue now; unfinished items stay marked TODO until fixed.",
+  "checkKeys": "At least one API key",
+  "checkBalance": "Positive available balance",
+  "checkProviders": "At least one enabled upstream provider",
+  "checkPublicUrl": "Public base URL configured (SMTP / OAuth / webhooks)"
 }

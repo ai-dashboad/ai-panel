@@ -9,7 +9,8 @@
     "enabled": "启用客户沟通",
     "enabledHint": "在线客服挂件、客户通知和 Telegram 机器人的总开关。",
     "publicBase": "公网地址",
-    "publicBaseHint": "用于消息中的链接和 Telegram Webhook。Telegram 要求公网 https:// 地址。",
+    "publicBaseHint": "用于消息中的链接和 Telegram Webhook。保存时写入「系统设置」（统一真相源）。",
+    "openSystemSettings": "打开系统设置",
     "chatwoot": {
       "title": "Chatwoot(在线客服收件箱)",
       "desc": "客户在控制台内发起会话,客服在 Chatwoot 里回复。请在 Chatwoot 创建一个 Website 收件箱,把相关值填到这里。",
@@ -58,7 +59,8 @@
       "title": "邮件",
       "desc": "所有客户都可用的兜底渠道,使用面板已配置的 SMTP 服务器。",
       "enabled": "通过邮件发送通知",
-      "smtpMissing": "服务器未配置 SMTP(AI_PANEL_SMTP_HOST / AI_PANEL_SMTP_FROM)。"
+      "smtpMissing": "尚未配置 SMTP。请到「系统设置」配置（或继续用 AI_PANEL_SMTP_* 环境变量回退）。",
+      "smtpReady": "SMTP 已就绪。"
     },
     "webhook": {
       "title": "Webhook(Slack、飞书、钉钉、自有系统)",
@@ -170,7 +172,11 @@
       "call_context": "调用被拒：上下文过长",
       "call_context_desc": "提示词超过上游上下文窗口时通知。",
       "call_upstream": "上游连续报错",
-      "call_upstream_desc": "短时多次上游失败时合并提醒（限频）。"
+      "call_upstream_desc": "短时多次上游失败时合并提醒（限频）。",
+      "delivery_fulfilled": "发货完成",
+      "delivery_fulfilled_desc": "市集 / Delivery 订单已为你交付。",
+      "delivery_failed": "发货失败",
+      "delivery_failed_desc": "订单自动交付失败时通知。"
     },
     "saved": "偏好已保存"
   },

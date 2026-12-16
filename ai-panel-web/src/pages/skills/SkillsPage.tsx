@@ -34,6 +34,15 @@ export default function SkillsPage() {
     return content.length > 140 ? content.slice(0, 140) + '…' : content
   }
 
+  const copySkill = async (item: Skill) => {
+    try {
+      await navigator.clipboard.writeText(`# ${item.name}\n\n${item.content}`)
+      message.success(t('common.copyOk', { defaultValue: 'Copied' }))
+    } catch {
+      message.error(t('common.copyFail', { defaultValue: 'Copy failed' }))
+    }
+  }
+
   const openCreate = () => {
     setEditing(null)
     form.setFieldsValue({ name: '', content: '', tagsText: '' })
@@ -124,16 +133,21 @@ export default function SkillsPage() {
                 {isAdmin ? <Switch checked={item.enabled} onChange={() => toggle(item)} /> : null}
               </div>
               <p className="desc">{preview(item.content)}</p>
-              {isAdmin ? (
-                <div className="card-actions">
-                  <Button size="small" onClick={() => openEdit(item)}>
-                    {t('skills.edit')}
-                  </Button>
-                  <Button size="small" type="primary" danger onClick={() => remove(item)}>
-                    {t('skills.delete')}
-                  </Button>
-                </div>
-              ) : null}
+              <div className="card-actions">
+                <Button size="small" onClick={() => void copySkill(item)}>
+                  {t('skills.copy', { defaultValue: 'Copy' })}
+                </Button>
+                {isAdmin ? (
+                  <>
+                    <Button size="small" onClick={() => openEdit(item)}>
+                      {t('skills.edit')}
+                    </Button>
+                    <Button size="small" type="primary" danger onClick={() => remove(item)}>
+                      {t('skills.delete')}
+                    </Button>
+                  </>
+                ) : null}
+              </div>
             </div>
           ))}
           {!loading && items.length === 0 && <Empty description={t('skills.empty')} />}

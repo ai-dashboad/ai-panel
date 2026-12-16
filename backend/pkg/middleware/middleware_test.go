@@ -12,7 +12,7 @@ import (
 // (it used to allow unauthenticated admin impersonation).
 func TestJWTRequiredIgnoresXUserIDHeader(t *testing.T) {
 	m := auth.NewManager("test-secret-test-secret-test-secret", 1)
-	h := JWTOptional(m)(JWTRequired(m)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := JWTOptional(m, nil)(JWTRequired(m, nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})))
 
@@ -32,7 +32,7 @@ func TestBearerTokenIdentityWinsOverHeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got int64
-	h := JWTOptional(m)(JWTRequired(m)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := JWTOptional(m, nil)(JWTRequired(m, nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got, _ = UserID(r.Context())
 		w.WriteHeader(http.StatusOK)
 	})))

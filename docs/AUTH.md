@@ -96,10 +96,10 @@ otherwise `POST /auth/password/forgot` answers `503`.
   login locks. The owner gets a "password changed" notice.
 * `POST /auth/password/reset {token, newPassword}`: 6-72 bytes (same minimum as registration; 72 is bcrypt's limit).
   Invalid, expired or used tokens all answer `400`.
-* **Limitation: sessions are stateless JWTs and are not revoked.** A reset (or a normal password change) does not log out
-  tokens that were already issued; they stay valid until they expire (72 h, fixed in code). If you suspect a
-  compromise, rotate `JWT_SECRET` (which signs everyone out). Revocation would need a token-version column and a check on
-  every request and is not part of this release.
+* **Session revoke:** session JWTs carry `ver` (= `t_user.token_version`). Password change/reset, MFA disable and
+  admin password reset bump the version so previously issued tokens fail middleware immediately. A successful
+  self-service password change returns a fresh token so the current browser stays signed in. Rotating `JWT_SECRET`
+  still signs everyone out at once.
 
 ## Locked out / forgot the password (recovery loop)
 
@@ -111,8 +111,8 @@ Whatever the setup, a user who cannot sign in has a way back, and every way lift
 | No e-mail reset, ordinary user | The login page still shows "Forgot password?"; it explains that an administrator resets the password. **Console -> Users -> Reset password** generates a random one-time password (shown once, `Cache-Control: no-store`), sets `must_change_password`, lifts the account's login lock, voids pending reset links and, if ticked, turns two-factor off (lost authenticator). The user signs in and the console asks for a new password (banner linking to Settings -> Security); keeping the temporary one is refused. Administrators cannot reset themselves here. Every reset is logged as `admin_password_reset` (who, whom; never the password). |
 | The administrator is locked out / lost the password | On the server: `ai-panel passwd [user] [--reset-mfa]` (`gateway admin-reset-password --user U [--reset-mfa]`). Lifts that account's lock and the force-change flag; `--reset-mfa` removes 2FA. |
 
-The "must change" prompt is a **soft prompt**: sessions are stateless JWTs, so the console nags but the API does not refuse
-other calls until the password is changed, and a reset does not sign out sessions that already exist (see the limitation above).
+The "must change" prompt is a **soft prompt**: the console nags but the API does not refuse other calls until the
+password is changed. Admin / e-mail password resets do bump `token_version` and invalidate other sessions.
 
 ## Login history and new-device alerts
 

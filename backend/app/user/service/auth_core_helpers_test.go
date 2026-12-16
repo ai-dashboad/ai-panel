@@ -162,7 +162,7 @@ func newCoreHarness(t *testing.T, db *gorm.DB, o coreOpts) *coreHarness {
 	}
 	mux := http.NewServeMux()
 	h.svc.RegisterRoutes(mux)
-	h.h = mw.JWTOptional(h.jwt)(mux)
+	h.h = mw.JWTOptional(h.jwt, h.db)(mux)
 	return h
 }
 

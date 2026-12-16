@@ -1,13 +1,20 @@
 {
   "title": "AI Gateway へようこそ",
-  "hint": "この3ステップで Claude Code / Cursor をパネル Key で利用できます。公式 API Key は不要です。",
+  "hint": "パネルの Key で Claude Code / Cursor を使う手順です。公式 API Key は不要です。",
   "step1": "API Key を作成",
   "step1Desc": "コンソールから Claude 設定・インストールスクリプト・Cursor 設定を取得",
-  "step2": "（管理者）上流 Provider Key を設定",
-  "step2Desc": "Providers で OpenAI / Anthropic / DeepSeek などの鍵と残高を追加",
+  "step2": "（管理者）上流 Provider キーを設定",
+  "step2Desc": "Providers で OpenAI / Anthropic / DeepSeek などのキーと残高を追加",
   "step3": "呼び出し開始",
-  "step3Desc": "取得した設定で Claude Code または Cursor を開く",
+  "step3Desc": "ダウンロードした設定で Claude Code または Cursor を開く",
   "goKeys": "API Key を作成",
   "goConsole": "コンソールへ",
-  "ready": "設定を開始できます"
+  "goConnect": "Connect を開く",
+  "ready": "設定を始められます",
+  "checksTitle": "ライブチェック",
+  "checksHint": "今すぐ進められます。未完了は TODO のまま残り、クリックで補完できます。",
+  "checkKeys": "API Key が 1 つ以上",
+  "checkBalance": "利用可能残高が正",
+  "checkProviders": "有効な上流プロバイダーが 1 つ以上",
+  "checkPublicUrl": "公開ベース URL が設定済み（SMTP / OAuth / webhook）"
 }

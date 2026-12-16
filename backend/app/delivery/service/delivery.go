@@ -46,7 +46,7 @@ func (s *DeliveryService) listPlatforms(w http.ResponseWriter, r *http.Request) 
 	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
 		return
 	}
-	base, _ := connectsvc.PublicBaseURL(r)
+	base, _ := connectsvc.ResolvePublicBaseURL(s.DB, r)
 	var rows []data.PlatformConfig
 	s.DB.Order("id asc").Find(&rows)
 	out := make([]map[string]interface{}, 0, len(rows))
@@ -66,7 +66,7 @@ func (s *DeliveryService) getPlatform(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.NotFound, "platform not found")
 		return
 	}
-	base, _ := connectsvc.PublicBaseURL(r)
+	base, _ := connectsvc.ResolvePublicBaseURL(s.DB, r)
 	response.WriteOK(w, platformDTO(row, base))
 }
 
@@ -94,7 +94,7 @@ func (s *DeliveryService) createPlatform(w http.ResponseWriter, r *http.Request)
 	}
 	now := time.Now()
 	code := strings.ToLower(strings.TrimSpace(req.Platform))
-	base, _ := connectsvc.PublicBaseURL(r)
+	base, _ := connectsvc.ResolvePublicBaseURL(s.DB, r)
 	row := data.PlatformConfig{
 		Platform: code,
 		Name:     req.Name, AppKey: req.AppKey, AppSecret: req.AppSecret, WebhookSecret: req.WebhookSecret,
@@ -160,7 +160,7 @@ func (s *DeliveryService) updatePlatform(w http.ResponseWriter, r *http.Request)
 	}
 	row.UpdatedAt = time.Now()
 	_ = s.DB.Save(&row).Error
-	base, _ := connectsvc.PublicBaseURL(r)
+	base, _ := connectsvc.ResolvePublicBaseURL(s.DB, r)
 	response.WriteOK(w, platformDTO(row, base))
 }
 
@@ -177,7 +177,7 @@ func (s *DeliveryService) webhookURL(w http.ResponseWriter, r *http.Request) {
 	if _, ok := mw.RequireAdmin(s.DB, w, r); !ok {
 		return
 	}
-	base, _ := connectsvc.PublicBaseURL(r)
+	base, _ := connectsvc.ResolvePublicBaseURL(s.DB, r)
 	response.WriteOK(w, liveWebhookURL(base, r.PathValue("platform")))
 }
 

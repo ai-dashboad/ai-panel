@@ -2,12 +2,13 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/auth"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/captcha"
@@ -30,9 +31,8 @@ type UserService struct {
 	Limiter ratelimit.Limiter // attempt-rate limiter; nil = ratelimit.Active() (Redis when configured)
 	Now     func() time.Time  // clock (tests)
 
-	async  func(func()) // runs background work (tests run it inline)
-	rtOnce sync.Once
-	rtv    coreRT
+	async func(func()) // runs background work (tests run it inline)
+	rtv   coreRT
 }
 
 func (s *UserService) RegisterRoutes(mux *http.ServeMux) {
@@ -53,6 +53,7 @@ type registerReq struct {
 	Email       string `json:"email"`
 	Password    string `json:"password"`
 	DisplayName string `json:"displayName"`
+	InviteCode  string `json:"inviteCode"`
 }
 
 type loginReq struct {
@@ -67,10 +68,20 @@ func (s *UserService) register(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.ParamError, "Invalid body")
 		return
 	}
+	mode := system.RegistrationMode(s.DB)
+	if mode == system.RegistrationClosed {
+		response.WriteFail(w, 200, bizerr.Forbidden, "Registration is closed")
+		return
+	}
 	req.Username = strings.TrimSpace(req.Username)
 	req.Email = strings.TrimSpace(req.Email)
+	req.InviteCode = strings.TrimSpace(req.InviteCode)
 	if req.Username == "" || req.Email == "" || len(req.Password) < 6 {
 		response.WriteFail(w, 200, bizerr.ParamError, "username/email/password required")
+		return
+	}
+	if mode == system.RegistrationInvite && req.InviteCode == "" {
+		response.WriteFail(w, 200, bizerr.ParamError, "inviteCode required")
 		return
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
@@ -86,15 +97,35 @@ func (s *UserService) register(w http.ResponseWriter, r *http.Request) {
 	if u.DisplayName == "" {
 		u.DisplayName = u.Username
 	}
-	if err := s.DB.Create(&u).Error; err != nil {
+	err = data.RetryTx(s.DB, func(tx *gorm.DB) error {
+		if mode == system.RegistrationInvite || req.InviteCode != "" {
+			_, ok, cerr := data.ConsumeInvite(tx, req.InviteCode)
+			if cerr != nil {
+				return cerr
+			}
+			if !ok {
+				return errInviteInvalid
+			}
+		}
+		if err := tx.Create(&u).Error; err != nil {
+			return err
+		}
+		return tx.Create(&data.BillingAccount{
+			UserID: u.ID, Balance: 0, Currency: "USD", UpdatedAt: time.Now(),
+		}).Error
+	})
+	if err == errInviteInvalid {
+		response.WriteFail(w, 200, bizerr.ParamError, "Invalid or exhausted invite code")
+		return
+	}
+	if err != nil {
 		response.WriteFail(w, 200, bizerr.Conflict, "Username or email already exists")
 		return
 	}
-	_ = s.DB.Create(&data.BillingAccount{
-		UserID: u.ID, Balance: 0, Currency: "USD", UpdatedAt: time.Now(),
-	}).Error
 	response.WriteOK(w, userDTO(u))
 }
+
+var errInviteInvalid = errors.New("invalid invite")
 
 // login: password sign-in with throttling, optional captcha and TOTP second factor.
 // Contract: docs/AUTH_API.md ("Password login, throttling, captcha, MFA").
@@ -279,12 +310,20 @@ func (s *UserService) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	u.PasswordHash = string(hash)
 	u.MustChangePassword = false
+	u.TokenVersion++
 	u.UpdatedAt = time.Now()
 	if err := s.DB.Save(&u).Error; err != nil {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
 		return
 	}
-	response.WriteOK(w, map[string]bool{"ok": true})
+	// Re-issue so this browser stays signed in; other sessions die on the bumped version.
+	res, err := s.loginResult(u)
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		return
+	}
+	res["ok"] = true
+	response.WriteOK(w, res)
 }
 
 func normalizeUILanguage(raw string) string {

@@ -11,12 +11,12 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/demo"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
@@ -24,14 +24,20 @@ import (
 	"github.com/ai-dashboad/ai-panel/backend/pkg/oauthx"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/ratelimit"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
+	"gorm.io/gorm"
 )
 
 // Alternative login methods (passkeys, QR login, OAuth). Owner: auth-alt.
 //
 // Every successful login ends in s.finishLogin(w, r, u, method). Nothing here signs tokens.
 
+// altSettingsDB is set by registerAltRoutes so package-level helpers (passkey/OAuth
+// public URL, OAuth credentials) can resolve DB-first system settings.
+var altSettingsDB *gorm.DB
+
 // registerAltRoutes registers passkey, QR-login and OAuth routes. Owner: auth-alt.
 func (s *UserService) registerAltRoutes(mux *http.ServeMux) {
+	altSettingsDB = s.DB
 	// passkeys: anonymous login ceremony + authenticated management
 	mux.HandleFunc("POST /api/v1/auth/passkey/login/begin", s.passkeyLoginBegin)
 	mux.HandleFunc("POST /api/v1/auth/passkey/login/finish", s.passkeyLoginFinish)
@@ -61,7 +67,7 @@ func (s *UserService) altCapabilities() (passkey, qr bool, oauth []map[string]st
 		return false, false, nil
 	}
 	passkey = passkeyAvailable()
-	qr = true
+	qr = system.QrLoginEnabled(s.DB)
 	provs := oauthProviders()
 	for _, id := range oauthx.SortedIDs(provs) {
 		oauth = append(oauth, map[string]string{"id": id, "name": provs[id].Name})
@@ -286,9 +292,10 @@ func hashToken(v string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// altPublicURL is AI_PANEL_PUBLIC_URL parsed to its origin; nil when unset/invalid.
+// altPublicURL is the configured public origin (system settings, then AI_PANEL_PUBLIC_URL);
+// nil when unset/invalid.
 func altPublicURL() *url.URL {
-	raw := strings.TrimSpace(os.Getenv("AI_PANEL_PUBLIC_URL"))
+	raw := system.PublicBaseURL(altSettingsDB)
 	if raw == "" {
 		return nil
 	}

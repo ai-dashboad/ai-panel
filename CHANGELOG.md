@@ -9,6 +9,26 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ## [Unreleased]
 
 ### Added
+- Product loop closures (non-payment): subscription **plan catalog UI** + required `planCode` so
+  approve credits USD; **JWT `token_version`** revoke on password change/reset, MFA disable, admin
+  reset; system settings **registration mode** (open/invite/closed) + **QR toggle** + **invite codes**;
+  Connect **model-mapping-aware** catalog + **MCP → mcp.json** export; Delivery
+  `delivery_fulfilled` / `delivery_failed` notifications; Setup live go-live checks.
+  **Migration v10** (`t_user.token_version`, `t_invite_code`) — rollback restores the previous program,
+  not session/invite rows.
+- Operator **system settings** in the console (`/admin/system`): SMTP, public base URL, Turnstile,
+  OAuth (GitHub/Google/Discord), login throttle, **gateway rate-limit defaults**, hold/health/proxy
+  runtime knobs. Values live in `t_system_setting` (secretbox for secrets) and override Coolify/env
+  when set; empty DB keeps today’s env behaviour. Support “public base URL” / SMTP readiness
+  deep-link here; admin banner when public URL is missing. Admin APIs: `GET/PUT /api/v1/admin/system/settings`,
+  `POST …/smtp/test`.
+  **Migration v9** — rollback restores the previous program, not rows already written to
+  `t_system_setting`.
+- Easier one-click deploy: `install.sh` generates `AI_PANEL_SECRET_KEY` and sets
+  `AI_PANEL_PUBLIC_URL=https://$DOMAIN` when a domain is chosen; Coolify/Docker omit
+  `JWT_SECRET`/`AI_PANEL_SECRET_KEY` to auto-create them under `/data/secrets/` on first boot.
+  Coolify compose is stripped to volume + SQLite + domain-derived public URL (`SERVICE_URL_GATEWAY`);
+  SMTP/OAuth/limits stay in Console → System settings (not Coolify env).
 - Admin dashboard shows relay business metrics for the selected window: revenue (customer charges),
   gross margin vs upstream cost basis, customer count and active payers — alongside request volume.
   Admin no longer sees a personal “balance is zero” go-live banner (pool/upstream tips only when needed).

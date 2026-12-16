@@ -140,22 +140,14 @@ server {
 
 ## 方式 D：Coolify
 
-1. **New resource → Application**，选择本仓库。
-2. 构建方式选 **Dockerfile**（仓库根目录的 `Dockerfile`），或把 `docker-compose.coolify.yml` 当作 Compose 应用。
-3. 暴露端口 **8080**，并添加挂载到 `/data` 的**持久化存储**。
-4. 域名填控制台域名，由 Coolify 终止 TLS。
-5. 环境变量至少设置：
-   - `JWT_SECRET`（足够长的随机值）
-   - `AI_PANEL_ADMIN_PASSWORD`（仅首次启动读取）
-   - `DATABASE_DRIVER=sqlite`、`DATABASE_DSN=file:/data/ai_panel.db?cache=shared&_fk=1`
-   - **`AI_PANEL_DEMO_SEED=0` 与 `AI_PANEL_DEMO_CHAT=0`**
-6. 部署后检查 `https://YOUR_HOST/healthz`。
+1. 用本仓库创建资源，Compose 文件选 `docker-compose.coolify.yml`（或 Dockerfile + `/data` 卷）。
+2. 给 `gateway` 服务绑定**域名**——Coolify 会写入 `SERVICE_URL_GATEWAY` 作为公网 URL。
+3. 部署。未设置时 JWT / 加密密钥会自动写入 `/data/secrets/`。
+4. 用 `admin` 登录（立刻改密），在 **系统设置** 配 SMTP / OAuth / 限流，在 **供应商** 填上游密钥。
 
-:::caution[演示开关]
-`docker-compose.coolify.yml` 过去为公开演示站把两个 `AI_PANEL_DEMO_*` 默认设为 `1`。真实环境请显式设为 `0`，参见[安全加固清单](/zh/docs/security/)。
-:::
+SMTP、OAuth、Turnstile、限流等**不要**再塞进 Coolify 环境变量。可选 Redis / 外部库 / OTEL 见 [`deploy/coolify/README.md`](https://github.com/ai-dashboad/ai-panel/blob/main/deploy/coolify/README.md)。
 
-通过 Coolify 重新部署来升级。控制台的 **Upgrade now** 按钮依赖安装脚本创建的 Watchtower 环境。
+升级用 Coolify **Redeploy**。控制台 **Upgrade now** 依赖安装脚本的 updater 栈。
 
 ## 方式 E：源码构建
 

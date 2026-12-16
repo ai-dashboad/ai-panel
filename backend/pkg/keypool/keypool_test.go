@@ -305,8 +305,12 @@ func TestHealthIntervalEnv(t *testing.T) {
 		if _, ok := HealthInterval(); ok {
 			t.Fatalf("%q must disable", off)
 		}
-		if StartHealthLoop(context.Background(), &Pool{}) {
-			t.Fatal("loop started although disabled")
+		if _, ok := ResolveHealthInterval(); ok {
+			t.Fatalf("%q must disable ResolveHealthInterval", off)
+		}
+		// Loop goroutine still starts (idle watcher) so console can re-enable later.
+		if !StartHealthLoop(context.Background(), &Pool{}) {
+			t.Fatal("idle health watcher should still start when disabled")
 		}
 	}
 }

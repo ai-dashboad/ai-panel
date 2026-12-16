@@ -11,6 +11,9 @@ type Claims struct {
 	UserID   int64  `json:"userId"`
 	Username string `json:"username"`
 	Role     string `json:"role"`
+	// Ver is the user's TokenVersion at issue time. Middleware rejects the session when the DB
+	// version has been bumped (password reset, password change, MFA clear, admin reset).
+	Ver int `json:"ver,omitempty"`
 	// Purpose is empty for session tokens. Scoped tokens (e.g. "mfa", the 5-minute token between password
 	// and second factor) carry it, and Parse REJECTS them, so a scoped token can never be used as a session.
 	Purpose string `json:"purpose,omitempty"`
@@ -30,6 +33,11 @@ func NewManager(secret string, ttlHours int) *Manager {
 }
 
 func (m *Manager) Issue(userID int64, username, role string) (string, time.Time, error) {
+	return m.IssueVersion(userID, username, role, 0)
+}
+
+// IssueVersion signs a session token bound to the user's current TokenVersion.
+func (m *Manager) IssueVersion(userID int64, username, role string, ver int) (string, time.Time, error) {
 	if role == "" {
 		role = "employee"
 	}
@@ -38,6 +46,7 @@ func (m *Manager) Issue(userID int64, username, role string) (string, time.Time,
 		UserID:   userID,
 		Username: username,
 		Role:     role,
+		Ver:      ver,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(exp),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

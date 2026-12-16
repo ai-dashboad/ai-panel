@@ -40,7 +40,8 @@ bash install.sh --dry-run --domain panel.example.com      # print every action, 
 1. Detects OS/arch (macOS is accepted with a warning — evaluation only) and requires root or `sudo`.
 2. Installs Docker Engine + compose plugin via `get.docker.com` (`apk` on Alpine) if missing.
 3. Creates the install dir (default `/opt/ai-panel`) with `.env` (mode 600), `docker-compose.yml`, `Caddyfile`, `backups/`.
-4. Generates a strong random `JWT_SECRET`, updater API token and a **random initial admin password**.
+4. Generates a strong random `JWT_SECRET`, `AI_PANEL_SECRET_KEY`, updater API token and a **random initial admin password**;
+   with a domain, also writes `AI_PANEL_PUBLIC_URL=https://$DOMAIN`.
 5. `docker compose pull && up -d`, waits for the gateway health check, installs the `ai-panel` helper CLI.
 6. Prints URL + credentials **once**. The first-boot password line is then removed from `.env`; lose it with
    `ai-panel passwd` (random new password) or `AI_PANEL_NEW_PASSWORD=... ai-panel passwd`. It also lifts the account's failed-login lock; add `--reset-mfa` if two-factor was lost. Other users: an admin uses Console -> Users -> Reset password.
@@ -107,7 +108,9 @@ Set these in `<install dir>/.env` (then `ai-panel upgrade` or `docker compose up
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `JWT_SECRET` | generated | Signs console sessions. **Must be strong and stable**; rotating it logs everyone out |
+| `JWT_SECRET` | generated | Signs console sessions. **Must be strong and stable**; rotating it logs everyone out. Coolify/Docker: omit to auto-create under `/data/secrets/jwt` |
+| `AI_PANEL_SECRET_KEY` | generated | Encrypts payment/SMTP/TOTP secrets at rest (prefer over relying on `JWT_SECRET`). Installer generates; Coolify auto-creates `/data/secrets/secret_key` when unset |
+| `AI_PANEL_PUBLIC_URL` | from domain | External origin for reset links / Passkeys / OAuth. Installer sets `https://$DOMAIN` when a domain is chosen; console System settings can override |
 | `AI_PANEL_ADMIN_PASSWORD` | generated (first boot only) | Password of the seeded `admin`. Only read while the DB is empty. Unset ⇒ legacy public default `password123` + loud log warning |
 | `AI_PANEL_NEW_PASSWORD` | – | Read by `gateway admin-reset-password` / `ai-panel passwd` |
 | `AI_PANEL_VERSION` | `latest` | Image tag. Pin for reproducible installs / rollback |
@@ -157,18 +160,22 @@ ai-panel uninstall --purge    # also delete the database volume and ./backups
 
 ## 3. Coolify
 
-Existing demo host path (`docker-compose.coolify.yml` / Dockerfile build pack) is unchanged, with these notes:
+Use [`docker-compose.coolify.yml`](../docker-compose.coolify.yml) — **minimal env by design**:
 
-- The image no longer enables demo seed/chat by default. `docker-compose.coolify.yml` still passes
-  `AI_PANEL_DEMO_SEED`/`AI_PANEL_DEMO_CHAT` defaulting to `1` for the public demo host. For a **real** Coolify install
-  set `AI_PANEL_DEMO_SEED=0`, `AI_PANEL_DEMO_CHAT=0` and a strong `JWT_SECRET` and `AI_PANEL_ADMIN_PASSWORD` in the
-  Coolify environment before the first start. For the **demo** host set `AI_PANEL_MODE=demo`.
-- Version shown in the console is `dev` for Coolify source builds (commit is injected from `SOURCE_COMMIT`); update
-  badges only appear for released builds. Upgrades = Coolify **Redeploy** (the console button reports that
-  one-click upgrade is unavailable because `AI_PANEL_UPDATER_URL` is unset).
-- Alternative: deploy the published image `ghcr.io/ai-dashboad/ai-panel:latest` as a Docker-image resource in Coolify and
-  enable Coolify's own auto-update webhook.
-- Observability env: `deploy/coolify/README.md`. Deploy trigger workflow: `.github/workflows/coolify-deploy.yml` (unchanged).
+1. Assign a domain to the `gateway` service → Coolify sets `SERVICE_URL_GATEWAY` → `AI_PANEL_PUBLIC_URL`.
+2. Persist `/data` (compose volume `gateway_data`). JWT / secret key auto-create under `/data/secrets/` when unset.
+3. Deploy → sign in as `admin` → change password → **System settings** for SMTP/OAuth/limits; **Providers** for upstream keys.
+
+Do **not** put SMTP, OAuth, Turnstile, or rate limits in Coolify env — those live in the console. Optional ops-only knobs
+(Redis, external DB, OTEL for the hosted SigNoz stack): [`deploy/coolify/README.md`](../deploy/coolify/README.md).
+
+Notes:
+
+- Demo host: set `AI_PANEL_MODE=demo` (and demo seed/chat) only on the public demo resource.
+- Coolify source builds show version `dev` (`SOURCE_COMMIT`); upgrades = Coolify **Redeploy** (console one-click upgrade
+  needs the installer updater / `AI_PANEL_UPDATER_URL`).
+- Alternative: Docker image `ghcr.io/ai-dashboad/ai-panel:latest` + Coolify auto-update webhook.
+- Deploy trigger: `.github/workflows/coolify-deploy.yml`.
 
 ## 4. Docker Compose from source
 

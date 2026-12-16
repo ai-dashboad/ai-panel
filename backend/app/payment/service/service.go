@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
@@ -73,7 +74,13 @@ func (s *PaymentService) RegisterRoutes(mux *http.ServeMux) {
 
 func fail(w http.ResponseWriter, code int, msg string) { response.WriteFail(w, 200, code, msg) }
 
-func publicBaseURL(r *http.Request, g GlobalSettings) string {
+func publicBaseURL(db *gorm.DB, r *http.Request, g GlobalSettings) string {
+	// Unified system public URL first (console system settings / AI_PANEL_PUBLIC_URL).
+	if db != nil {
+		if u := system.PublicBaseURL(db); u != "" {
+			return u
+		}
+	}
 	if u := strings.TrimRight(strings.TrimSpace(g.PublicBaseURL), "/"); u != "" {
 		return u
 	}
@@ -258,7 +265,7 @@ func (s *PaymentService) createOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	base := publicBaseURL(r, g)
+	base := publicBaseURL(s.DB, r, g)
 	env := CreateEnv{
 		NotifyURL: base + "/api/v1/payment/notify/" + code,
 		ReturnURL: base + "/recharge?order=" + order.OrderNo,
@@ -409,7 +416,7 @@ func (s *PaymentService) adminGetSettings(w http.ResponseWriter, r *http.Request
 	view := adminSettingsView(s.DB)
 	response.WriteOK(w, map[string]interface{}{
 		"global": view.Global, "providers": view.Providers,
-		"baseUrl": publicBaseURL(r, g), "maskedValue": MaskedSecret,
+		"baseUrl": publicBaseURL(s.DB, r, g), "maskedValue": MaskedSecret,
 	})
 }
 

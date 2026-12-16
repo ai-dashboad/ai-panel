@@ -74,7 +74,7 @@ func (s *KeyService) create(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, code, err.Error())
 		return
 	}
-	response.WriteOK(w, keyDTO(row, full))
+	response.WriteOK(w, keyDTO(s.DB, row, full))
 }
 
 func (s *KeyService) list(w http.ResponseWriter, r *http.Request) {
@@ -98,7 +98,7 @@ func (s *KeyService) list(w http.ResponseWriter, r *http.Request) {
 	q.Order("created_at desc").Limit(size).Offset((page - 1) * size).Find(&rows)
 	list := make([]map[string]interface{}, 0, len(rows))
 	for _, row := range rows {
-		list = append(list, keyDTO(row, ""))
+		list = append(list, keyDTO(s.DB, row, ""))
 	}
 	totalPages := int((total + int64(size) - 1) / int64(size))
 	response.WriteOK(w, map[string]interface{}{
@@ -118,7 +118,7 @@ func (s *KeyService) get(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.NotFound, "API key not found")
 		return
 	}
-	response.WriteOK(w, keyDTO(row, ""))
+	response.WriteOK(w, keyDTO(s.DB, row, ""))
 }
 
 func (s *KeyService) update(w http.ResponseWriter, r *http.Request) {
@@ -161,7 +161,7 @@ func (s *KeyService) update(w http.ResponseWriter, r *http.Request) {
 	row.ConcurrencyOverride = req.MaxConcurrency
 	row.UpdatedAt = time.Now()
 	s.DB.Save(&row)
-	response.WriteOK(w, keyDTO(row, ""))
+	response.WriteOK(w, keyDTO(s.DB, row, ""))
 }
 
 func (s *KeyService) delete(w http.ResponseWriter, r *http.Request) {
@@ -206,7 +206,7 @@ func (s *KeyService) regenerate(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
 		return
 	}
-	response.WriteOK(w, keyDTO(row, full))
+	response.WriteOK(w, keyDTO(s.DB, row, full))
 }
 
 func (s *KeyService) ensureDefault(w http.ResponseWriter, r *http.Request) {
@@ -218,7 +218,7 @@ func (s *KeyService) ensureDefault(w http.ResponseWriter, r *http.Request) {
 	var existing data.APIKey
 	err := s.DB.Where("user_id = ? AND deleted = ?", uid, false).Order("created_at asc").First(&existing).Error
 	if err == nil {
-		response.WriteOK(w, keyDTO(existing, ""))
+		response.WriteOK(w, keyDTO(s.DB, existing, ""))
 		return
 	}
 	row, full, err := s.issue(uid, createKeyReq{Name: "Default", Description: "Auto-created default key"})
@@ -226,7 +226,7 @@ func (s *KeyService) ensureDefault(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
 		return
 	}
-	response.WriteOK(w, keyDTO(row, full))
+	response.WriteOK(w, keyDTO(s.DB, row, full))
 }
 
 func (s *KeyService) validate(w http.ResponseWriter, r *http.Request) {
@@ -340,7 +340,7 @@ func keyAllowsModelJSON(allowedJSON, modelID string) bool {
 	return false
 }
 
-func keyDTO(row data.APIKey, full string) map[string]interface{} {
+func keyDTO(db *gorm.DB, row data.APIKey, full string) map[string]interface{} {
 	var models []string
 	if row.AllowedModelsJSON != "" {
 		_ = json.Unmarshal([]byte(row.AllowedModelsJSON), &models)
@@ -352,7 +352,7 @@ func keyDTO(row data.APIKey, full string) map[string]interface{} {
 		"expiresAt": row.ExpiresAt, "lastUsedAt": row.LastUsedAt, "createdAt": row.CreatedAt,
 		"tokenLimitPerMinute": row.TPMLimitOverride, "maxConcurrency": row.ConcurrencyOverride,
 	}
-	addLimitInfo(out, row)
+	addLimitInfo(db, out, row)
 	if full != "" {
 		out["fullKey"] = full
 	}

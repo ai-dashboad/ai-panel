@@ -15,7 +15,7 @@ export const userApi = {
     put<UserInfo>('/users/me', data, config),
 
   changePassword: (data: { oldPassword: string; newPassword: string }) =>
-    post('/users/me/password', data),
+    post<{ ok?: boolean; token?: string; expiresAt?: string; user?: UserInfo }>('/users/me/password', data),
 
   getPlan: () => get<{ planType: string; quota: number; used: number }>('/users/me/plan'),
 }

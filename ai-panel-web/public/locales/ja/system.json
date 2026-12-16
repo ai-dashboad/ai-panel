@@ -74,5 +74,110 @@
   },
   "sidebar": {
     "tooltip": "AI Panel {{version}} · {{commit}}"
+  },
+  "settings": {
+    "title": "システム設定",
+    "subtitle": "以前は Coolify / 環境変数で設定していた運用項目：SMTP、公開 URL、Turnstile、OAuth、ログイン制限。DB の値が env より優先。空欄なら env のまま。",
+    "reload": "再読込",
+    "save": "保存",
+    "saved": "システム設定を保存しました",
+    "secretsNote": "秘密鍵は設定済みのとき ******** と表示されます。マスクのままなら変更しません。空にするか新しい値を入れると更新されます。",
+    "demoReadonly": "デモモードではシステム設定は表示されません。",
+    "publicUrlMissing": "公開ベース URL が未設定です。パスワード再設定、Passkey、OAuth、納品 Webhook には安定した https:// オリジンが必要です。",
+    "tabs": {
+      "mail": "メール (SMTP)",
+      "public": "公開 URL とセキュリティ",
+      "auth": "登録と QR",
+      "oauth": "ログインプロバイダー",
+      "runtime": "制限とランタイム"
+    },
+    "auth": {
+      "desc": "誰がアカウントを作れるか、およびログイン画面で QR を出すかを制御します。",
+      "registration": "登録モード",
+      "registrationHint": "開放 = 誰でも登録。招待 = 招待コード必須。閉鎖 = 管理者のみ作成。",
+      "regOpen": "開放",
+      "regInvite": "招待のみ",
+      "regClosed": "閉鎖",
+      "qrEnabled": "QR ログイン",
+      "qrHint": "オフにするとログイン画面の QR が消え、/auth/qr/create は拒否します。",
+      "invitesTitle": "招待コード",
+      "invitesHint": "登録モードが「招待のみ」のとき必須。開放モードでも入力すると消費されます。",
+      "inviteCreate": "招待を作成",
+      "inviteCreated": "招待を作成しました",
+      "inviteDeleted": "招待を削除しました",
+      "inviteDeleteConfirm": "この招待コードを削除しますか？",
+      "inviteCode": "コード",
+      "inviteCodeHint": "空欄で自動生成",
+      "inviteNote": "メモ",
+      "inviteUses": "使用数",
+      "inviteMaxUses": "最大使用数",
+      "inviteMaxUsesHint": "0 = 無制限",
+      "inviteExpires": "有効期限",
+      "inviteExpiresHours": "有効時間（時間）",
+      "inviteNoExpiry": "無期限"
+    },
+    "limits": {
+      "title": "ゲートウェイ制限の既定値",
+      "hint": "0 = 環境変数 / 組み込みデフォルト（プレースホルダーが現在値）。API キー個別設定が優先されます。",
+      "defaultRpm": "キーあたり既定 RPM",
+      "defaultTpm": "キーあたり既定 TPM",
+      "defaultConcurrency": "キーあたり既定同時実行",
+      "userRpm": "ユーザーあたり RPM（全キー）",
+      "userTpm": "ユーザーあたり TPM",
+      "userConcurrency": "ユーザーあたり同時実行",
+      "defaultMaxTokens": "max_tokens 省略時の想定値"
+    },
+    "runtime": {
+      "title": "ランタイム",
+      "hint": "0 = 環境変数 / 組み込みデフォルト。ヘルスチェックは healthProbe 有効なプロバイダーのみ。",
+      "trustedProxyHops": "信頼プロキシ段数（X-Forwarded-For）",
+      "holdMaxAgeSec": "前払い Hold 最大寿命（秒）",
+      "holdJanitorIntervalSec": "Hold 掃除間隔（秒）",
+      "healthIntervalSec": "上流ヘルスチェック間隔（秒）",
+      "healthDisabled": "上流のアクティブヘルスチェックを無効化"
+    },
+    "status": {
+      "publicUrl": "公開 URL",
+      "smtp": "SMTP",
+      "turnstile": "Turnstile",
+      "ready": "設定済み",
+      "missing": "未設定"
+    },
+    "source": {
+      "db": "コンソール",
+      "env": "環境変数",
+      "none": "なし"
+    },
+    "publicBaseUrl": "公開ベース URL",
+    "publicBaseUrlHint": "パスワード再設定リンク、Passkey、OAuth コールバック、納品 Webhook の共通オリジン。https:// を推奨。",
+    "smtp": {
+      "host": "SMTP ホスト",
+      "port": "ポート",
+      "user": "ユーザー名",
+      "password": "パスワード",
+      "from": "差出人",
+      "tls": "TLS モード",
+      "test": "テストメール送信",
+      "testToPlaceholder": "宛先（未入力なら管理者メール）",
+      "testSent": "{{to}} にテストメールを送信しました"
+    },
+    "turnstile": {
+      "siteKey": "Turnstile サイトキー",
+      "secret": "Turnstile シークレット"
+    },
+    "login": {
+      "title": "ログイン制限",
+      "hint": "0 = 環境変数 / 組み込みデフォルト（プレースホルダーが現在値）。",
+      "maxFails": "アカウントあたり失敗上限",
+      "lockSeconds": "ロック時間（秒）",
+      "captchaAfter": "CAPTCHA を要求する失敗回数",
+      "ipMaxFails": "IP あたり失敗上限",
+      "ipRpm": "IP あたり毎分試行回数"
+    },
+    "oauth": {
+      "desc": "GitHub / Google / Discord の OAuth アプリ。Client ID と Secret の両方が必要です。",
+      "clientId": "Client ID",
+      "clientSecret": "Client Secret"
+    }
   }
 }

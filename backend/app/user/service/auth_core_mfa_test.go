@@ -257,9 +257,11 @@ func init() {
 		if _, e := h.do("POST", "/api/v1/users/me/2fa/totp/disable", map[string]string{"password": "bad", "code": h.code(raw, 0)}, reqOpt{token: tok, ip: ip}); e.Code != 401 {
 			t.Fatalf("disable wrong password: %d", e.Code)
 		}
-		if _, e := h.do("POST", "/api/v1/users/me/2fa/totp/disable", map[string]string{"password": pw, "code": h.code(raw, 0)}, reqOpt{token: tok, ip: ip}); e.Code != 200 {
+		_, e = h.do("POST", "/api/v1/users/me/2fa/totp/disable", map[string]string{"password": pw, "code": h.code(raw, 0)}, reqOpt{token: tok, ip: ip})
+		if e.Code != 200 {
 			t.Fatalf("disable: %d %s", e.Code, e.Message)
 		}
+		tok = h.token(e) // disable bumps token_version and returns a fresh session
 		if s := sec(); s["totpEnabled"] != false || s["recoveryCodesRemaining"] != float64(0) {
 			t.Fatalf("after disable: %v", s)
 		}

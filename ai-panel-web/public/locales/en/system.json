@@ -74,5 +74,110 @@
   },
   "sidebar": {
     "tooltip": "AI Panel {{version}} · {{commit}}"
+  },
+  "settings": {
+    "title": "System settings",
+    "subtitle": "Operator config formerly set via Coolify env: SMTP, public URL, Turnstile, OAuth, login throttle. Database values override env; leave empty to keep using env.",
+    "reload": "Reload",
+    "save": "Save",
+    "saved": "System settings saved",
+    "secretsNote": "Secret fields show ******** when set. Leave the mask unchanged to keep the stored value, or clear/replace to update.",
+    "demoReadonly": "System settings are hidden in demo mode.",
+    "publicUrlMissing": "Public base URL is not set. Password reset, Passkeys, OAuth callbacks and delivery webhooks need a stable https:// origin.",
+    "tabs": {
+      "mail": "Mail (SMTP)",
+      "public": "Public URL & security",
+      "auth": "Signup & QR",
+      "oauth": "Login providers",
+      "runtime": "Limits & runtime"
+    },
+    "auth": {
+      "desc": "Control who can create accounts and whether QR login is offered on the sign-in page.",
+      "registration": "Registration mode",
+      "registrationHint": "Open = anyone can sign up. Invite = require an invite code. Closed = admin creates users only.",
+      "regOpen": "Open",
+      "regInvite": "Invite only",
+      "regClosed": "Closed",
+      "qrEnabled": "QR login",
+      "qrHint": "When off, the login page hides QR and /auth/qr/create refuses new sessions.",
+      "invitesTitle": "Invite codes",
+      "invitesHint": "Used when registration mode is Invite (optional codes also work in Open mode if provided).",
+      "inviteCreate": "New invite",
+      "inviteCreated": "Invite created",
+      "inviteDeleted": "Invite deleted",
+      "inviteDeleteConfirm": "Delete this invite code?",
+      "inviteCode": "Code",
+      "inviteCodeHint": "Leave blank to auto-generate",
+      "inviteNote": "Note",
+      "inviteUses": "Uses",
+      "inviteMaxUses": "Max uses",
+      "inviteMaxUsesHint": "0 = unlimited",
+      "inviteExpires": "Expires",
+      "inviteExpiresHours": "Expires in (hours)",
+      "inviteNoExpiry": "never"
+    },
+    "limits": {
+      "title": "Gateway rate limits",
+      "hint": "0 = use env / built-in default (placeholder). Per-key overrides in API Keys still win.",
+      "defaultRpm": "Default RPM per key",
+      "defaultTpm": "Default TPM per key",
+      "defaultConcurrency": "Default concurrency per key",
+      "userRpm": "RPM per user (all keys)",
+      "userTpm": "TPM per user",
+      "userConcurrency": "Concurrency per user",
+      "defaultMaxTokens": "Assumed max_tokens when omitted"
+    },
+    "runtime": {
+      "title": "Runtime",
+      "hint": "0 = use env / built-in default. Health probes only run for providers with healthProbe enabled.",
+      "trustedProxyHops": "Trusted proxy hops (X-Forwarded-For)",
+      "holdMaxAgeSec": "Prepaid hold max age (seconds)",
+      "holdJanitorIntervalSec": "Hold janitor interval (seconds)",
+      "healthIntervalSec": "Upstream health probe interval (seconds)",
+      "healthDisabled": "Disable active upstream health probes"
+    },
+    "status": {
+      "publicUrl": "Public URL",
+      "smtp": "SMTP",
+      "turnstile": "Turnstile",
+      "ready": "ready",
+      "missing": "not set"
+    },
+    "source": {
+      "db": "console",
+      "env": "env",
+      "none": "none"
+    },
+    "publicBaseUrl": "Public base URL",
+    "publicBaseUrlHint": "Canonical origin for password-reset links, Passkeys, OAuth callbacks and delivery webhooks. Prefer https://.",
+    "smtp": {
+      "host": "SMTP host",
+      "port": "Port",
+      "user": "Username",
+      "password": "Password",
+      "from": "From address",
+      "tls": "TLS mode",
+      "test": "Send test email",
+      "testToPlaceholder": "Recipient (defaults to your account email)",
+      "testSent": "Test email sent to {{to}}"
+    },
+    "turnstile": {
+      "siteKey": "Turnstile site key",
+      "secret": "Turnstile secret"
+    },
+    "login": {
+      "title": "Login throttle",
+      "hint": "0 = use env / built-in default (shown as placeholder).",
+      "maxFails": "Max fails per account",
+      "lockSeconds": "Lock window (seconds)",
+      "captchaAfter": "Captcha after N fails",
+      "ipMaxFails": "Max fails per IP",
+      "ipRpm": "Attempts per IP per minute"
+    },
+    "oauth": {
+      "desc": "Configure OAuth apps for GitHub, Google and Discord. Both client id and secret are required to enable a provider.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret"
+    }
   }
 }

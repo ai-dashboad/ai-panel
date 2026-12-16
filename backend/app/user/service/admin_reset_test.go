@@ -26,7 +26,7 @@ func init() {
 
 		am := http.NewServeMux()
 		(&adminsvc.AdminService{DB: db}).RegisterRoutes(am)
-		ah := mw.JWTOptional(h.jwt)(am)
+		ah := mw.JWTOptional(h.jwt, h.db)(am)
 		adminTok, _, _ := h.jwt.Issue(admin.ID, admin.Username, "admin")
 		userTok, _, _ := h.jwt.Issue(other.ID, other.Username, "employee")
 		reset := func(tok string, id int64, body string) (int, env) {

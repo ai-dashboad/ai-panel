@@ -176,6 +176,7 @@ func TestAnonymousRequestsAreRejected(t *testing.T) {
 	(&payment.PaymentService{DB: db}).RegisterRoutes(mux)
 	(&subscription.SubscriptionService{DB: db}).RegisterRoutes(mux)
 	(&support.SupportService{DB: db, DisableSubscribe: true}).RegisterRoutes(mux)
+	(&system.SettingsService{DB: db}).RegisterRoutes(mux)
 	system.NewDemoInfoService().RegisterRoutes(mux)
 	system.NewVersionService(db, system.BuildInfo{Version: "test"}).RegisterRoutes(mux)
 

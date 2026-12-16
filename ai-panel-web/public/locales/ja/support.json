@@ -9,7 +9,8 @@
     "enabled": "顧客コミュニケーションを有効化",
     "enabledHint": "チャットウィジェット、顧客通知、Telegram ボットのマスタースイッチです。",
     "publicBase": "公開ベース URL",
-    "publicBaseHint": "メール内のリンクと Telegram Webhook に使用します。Telegram には公開 https:// アドレスが必要です。",
+    "publicBaseHint": "メール内のリンクと Telegram Webhook に使用します。保存時はシステム設定へ書き込みます（単一の設定源）。",
+    "openSystemSettings": "システム設定を開く",
     "chatwoot": {
       "title": "Chatwoot(ライブチャット受信箱)",
       "desc": "顧客はコンソールからチャットし、担当者は Chatwoot で返信します。Chatwoot で Website 受信箱を作成し、値をここに貼り付けてください。",
@@ -58,7 +59,8 @@
       "title": "メール",
       "desc": "すべての顧客に使えるフォールバックです。パネルに設定済みの SMTP サーバーを使用します。",
       "enabled": "メールで通知を送る",
-      "smtpMissing": "サーバーに SMTP が設定されていません(AI_PANEL_SMTP_HOST / AI_PANEL_SMTP_FROM)。"
+      "smtpMissing": "SMTP が未設定です。システム設定で構成してください（または AI_PANEL_SMTP_* 環境変数でフォールバック）。",
+      "smtpReady": "SMTP は利用可能です。"
     },
     "webhook": {
       "title": "Webhook(Slack、Feishu、DingTalk、自社システム)",
@@ -166,7 +168,11 @@
       "call_context": "呼び出し拒否: コンテキスト超過",
       "call_context_desc": "プロンプトが上流コンテキスト上限を超えたとき。",
       "call_upstream": "上流エラーの連続",
-      "call_upstream_desc": "短時間に複数回上流失敗したとき（統合・制限あり）。"
+      "call_upstream_desc": "短時間に複数回上流失敗したとき（統合・制限あり）。",
+      "delivery_fulfilled": "発送完了",
+      "delivery_fulfilled_desc": "マーケット / Delivery 注文が交付されたとき。",
+      "delivery_failed": "発送失敗",
+      "delivery_failed_desc": "注文の自動交付が失敗したとき。"
     },
     "saved": "設定を保存しました"
   },

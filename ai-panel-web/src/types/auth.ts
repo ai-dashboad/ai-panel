@@ -9,6 +9,9 @@ export interface AuthOAuthProvider {
 
 export interface AuthConfig {
   registration?: boolean
+  /** open | invite | closed */
+  registrationMode?: string
+  inviteRequired?: boolean
   passwordReset?: boolean
   passkey?: boolean
   qr?: boolean

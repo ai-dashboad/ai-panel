@@ -12,6 +12,8 @@ function sanitize(raw: unknown): AuthConfig {
   const c = raw as AuthConfig
   return {
     registration: typeof c.registration === 'boolean' ? c.registration : undefined,
+    registrationMode: typeof c.registrationMode === 'string' ? c.registrationMode : undefined,
+    inviteRequired: c.inviteRequired === true,
     passwordReset: c.passwordReset === true,
     passkey: c.passkey === true,
     qr: c.qr === true,

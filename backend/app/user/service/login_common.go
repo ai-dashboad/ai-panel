@@ -22,7 +22,7 @@ func (s *UserService) loginResult(u data.User) (map[string]interface{}, error) {
 	if u.Role == "" {
 		u.Role = "employee"
 	}
-	token, exp, err := s.JWT.Issue(u.ID, u.Username, u.Role)
+	token, exp, err := s.JWT.IssueVersion(u.ID, u.Username, u.Role, u.TokenVersion)
 	if err != nil {
 		return nil, err
 	}

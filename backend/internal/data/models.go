@@ -16,8 +16,11 @@ type User struct {
 	// MustChangePassword is set when an administrator reset the password: the console asks the user to
 	// choose their own right after sign-in. It is a prompt, not a hard gate (sessions are stateless).
 	MustChangePassword bool `gorm:"not null;default:false"`
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	// TokenVersion is embedded in session JWTs. Bump on password change/reset, MFA clear, or admin
+	// reset so previously issued tokens fail middleware checks immediately.
+	TokenVersion int `gorm:"not null;default:0"`
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func (User) TableName() string { return "t_user" }

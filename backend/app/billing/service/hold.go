@@ -502,21 +502,59 @@ func envDuration(name string, def time.Duration) time.Duration {
 	return def
 }
 
+// HoldTiming resolves janitor interval and orphan max-age (tests pass fixed values).
+type HoldTiming func() (interval, maxAge time.Duration)
+
 // StartHoldJanitor periodically expires orphaned holds. The returned func stops it.
+// When timing is nil, interval/maxAge arguments are used as fixed values (legacy).
+// Prefer StartHoldJanitorDynamic so console system-settings changes apply without restart.
 func StartHoldJanitor(db *gorm.DB, interval, maxAge time.Duration) (stop func()) {
-	if interval <= 0 {
-		interval = DefaultHoldJanitorInterval
+	return StartHoldJanitorDynamic(db, func() (time.Duration, time.Duration) {
+		iv, age := interval, maxAge
+		if iv <= 0 {
+			iv = DefaultHoldJanitorInterval
+		}
+		if age <= 0 {
+			age = DefaultHoldMaxAge
+		}
+		return iv, age
+	})
+}
+
+// StartHoldJanitorDynamic re-reads interval/maxAge every tick so operator settings can change live.
+func StartHoldJanitorDynamic(db *gorm.DB, timing HoldTiming) (stop func()) {
+	if timing == nil {
+		timing = func() (time.Duration, time.Duration) {
+			return DefaultHoldJanitorInterval, DefaultHoldMaxAge
+		}
 	}
 	done := make(chan struct{})
 	var once sync.Once
 	go func() {
+		interval, _ := timing()
+		if interval <= 0 {
+			interval = DefaultHoldJanitorInterval
+		}
 		t := time.NewTicker(interval)
 		defer t.Stop()
+		cur := interval
 		for {
 			select {
 			case <-done:
 				return
 			case <-t.C:
+				iv, maxAge := timing()
+				if iv <= 0 {
+					iv = DefaultHoldJanitorInterval
+				}
+				if maxAge <= 0 {
+					maxAge = DefaultHoldMaxAge
+				}
+				if iv != cur {
+					t.Stop()
+					t = time.NewTicker(iv)
+					cur = iv
+				}
 				if _, err := ExpireStaleHolds(db, maxAge); err != nil {
 					slog.Error("billing_hold_janitor", "event", "billing_hold_janitor", "err", err)
 				}

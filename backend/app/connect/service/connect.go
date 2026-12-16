@@ -14,9 +14,11 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/ai-dashboad/ai-panel/backend/app/system"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/modelmap"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
 	"gorm.io/gorm"
 )
@@ -115,12 +117,74 @@ func (s *ConnectService) meta(w http.ResponseWriter, r *http.Request) {
 
 	var rows []data.Model
 	s.DB.Where("deleted = ? AND enabled = ? AND deprecated = ?", false, true, false).Find(&rows)
+	rows = applyModelMappings(s.DB, rows)
+	// Same visibility as /v1/models: hide public names restricted to other user groups.
+	mapRules := modelmap.Load(s.DB)
+	userGroups := modelmap.UserGroups(s.DB, uid)
+	filtered := rows[:0]
+	for _, m := range rows {
+		if modelmap.Hidden(mapRules, m.ModelID, userGroups) {
+			continue
+		}
+		filtered = append(filtered, m)
+	}
+	rows = filtered
 	groups := primaryGroupCodes(s.DB)
 
-	base, source := PublicBaseURL(r)
+	base, source := ResolvePublicBaseURL(s.DB, r)
 	out := BuildMeta(base, source, rows, groups, allowed)
 	out.KeyID = keyID
 	response.WriteOK(w, out)
+}
+
+// applyModelMappings ensures Connect lists public model names from enabled mappings.
+// When a mapping's public id is missing from the catalog, a synthetic row is derived from the upstream model.
+func applyModelMappings(db *gorm.DB, rows []data.Model) []data.Model {
+	if db == nil {
+		return rows
+	}
+	var maps []data.ModelMapping
+	if err := db.Where("enabled = ?", true).Find(&maps).Error; err != nil || len(maps) == 0 {
+		return rows
+	}
+	byID := map[string]data.Model{}
+	for _, m := range rows {
+		byID[m.ModelID] = m
+	}
+	out := append([]data.Model(nil), rows...)
+	seenPublic := map[string]bool{}
+	for _, m := range rows {
+		seenPublic[m.ModelID] = true
+	}
+	for _, mp := range maps {
+		pub := strings.TrimSpace(mp.PublicModel)
+		up := strings.TrimSpace(mp.UpstreamModel)
+		if pub == "" || seenPublic[pub] {
+			continue
+		}
+		src, ok := byID[up]
+		if !ok {
+			src, ok = byID[pub]
+		}
+		if !ok {
+			// still advertise the public name so clients can request it through the gateway
+			src = data.Model{
+				ModelID: pub, DisplayName: pub, ProviderCode: mp.ProviderCode,
+				ModelType: "CHAT", EndpointType: "chat", Enabled: true,
+			}
+		} else {
+			src.ModelID = pub
+			if src.DisplayName == "" || src.DisplayName == up {
+				src.DisplayName = pub
+			}
+			if mp.ProviderCode != "" {
+				src.ProviderCode = mp.ProviderCode
+			}
+		}
+		out = append(out, src)
+		seenPublic[pub] = true
+	}
+	return out
 }
 
 // BuildMeta is pure (no DB / request) so it is unit-testable.
@@ -312,7 +376,21 @@ func primaryGroupCodes(db *gorm.DB) map[string]string {
 
 // PublicBaseURL returns the externally visible origin (no trailing slash) and
 // where it came from: env (AI_PANEL_PUBLIC_URL) > forwarded headers > request.
+// Prefer ResolvePublicBaseURL when a DB handle is available (system settings first).
 func PublicBaseURL(r *http.Request) (string, string) {
+	return ResolvePublicBaseURL(nil, r)
+}
+
+// ResolvePublicBaseURL prefers t_system_setting.publicBaseUrl, then AI_PANEL_PUBLIC_URL,
+// then forwarded headers / the request host.
+func ResolvePublicBaseURL(db *gorm.DB, r *http.Request) (string, string) {
+	if db != nil {
+		if v := strings.TrimRight(strings.TrimSpace(system.Effective(db).PublicBaseURL), "/"); v != "" {
+			if u, err := url.Parse(v); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && validHost(u.Host) {
+				return strings.TrimRight(u.Scheme+"://"+u.Host+u.Path, "/"), "db"
+			}
+		}
+	}
 	if v := strings.TrimSpace(os.Getenv(EnvPublicURL)); v != "" {
 		if u, err := url.Parse(v); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && validHost(u.Host) {
 			// Keep an optional path prefix (reverse proxy under /panel), drop query/fragment.

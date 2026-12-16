@@ -117,10 +117,13 @@ export default function SettingsPage() {
                   form={pwdForm}
                   layout="vertical"
                   onFinish={async (values) => {
-                    await userApi.changePassword({
+                    const res = await userApi.changePassword({
                       oldPassword: values.oldPassword,
                       newPassword: values.newPassword,
                     })
+                    if (res.data?.token) {
+                      useUserStore.setState({ token: res.data.token })
+                    }
                     message.success(t('settings.passwordChanged'))
                     pwdForm.resetFields()
                     // clears the "choose a new password" banner after an administrator reset

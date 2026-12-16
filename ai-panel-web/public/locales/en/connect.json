@@ -50,6 +50,11 @@
     "envLabel": "Local environment example",
     "note": "Set this in your coding client so it does not send oversized max_tokens. The gateway also fits requests to upstream ceilings."
   },
+  "mcp": {
+    "title": "MCP servers",
+    "hint": "Enabled servers from Admin → MCP, ready for Claude Desktop / Cursor mcp.json.",
+    "file": "MCP config"
+  },
   "notifyTip": "Bind Discord or Telegram in Settings → Notifications to get call-issue alerts (quota, unsupported features, context overflow).",
   "notifyTipAction": "Notifications",
 

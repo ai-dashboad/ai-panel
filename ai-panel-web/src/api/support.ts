@@ -41,6 +41,7 @@ export interface SupportSettingsView {
   chatwootWebhookUrl?: string
   smtp: boolean
   dashboardAppUrl?: string
+  systemSettingsPath?: string
 }
 
 export interface NotificationLogRow {

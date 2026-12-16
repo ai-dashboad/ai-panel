@@ -20,7 +20,22 @@ func builtinMigrations() []Migration {
 		{Version: 6, Name: "subscription: plan catalog for approve-time quota credit", Up: migrateV6SubscriptionPlan},
 		{Version: 7, Name: "sys dict + upstream model caps + provider key base_url", Up: migrateV7SysDictAndCaps},
 		{Version: 8, Name: "support: Discord↔Chatwoot channel thread map", Up: migrateV8SupportThread},
+		{Version: 9, Name: "system: operator settings (SMTP, public URL, OAuth, Turnstile, login throttle)", Up: migrateV9SystemSettings},
+		{Version: 10, Name: "user: token_version for session revoke + invite codes", Up: migrateV10AuthSessionInvite},
 	}
+}
+
+// migrateV10AuthSessionInvite adds t_user.token_version and t_invite_code for registration invites.
+func migrateV10AuthSessionInvite(tx *gorm.DB) error {
+	if err := tx.AutoMigrate(&User{}); err != nil {
+		return err
+	}
+	return tx.AutoMigrate(&InviteCode{})
+}
+
+// migrateV9SystemSettings adds t_system_setting for console-editable operator config.
+func migrateV9SystemSettings(tx *gorm.DB) error {
+	return tx.AutoMigrate(&SystemSetting{})
 }
 
 // migrateV5UserMustChange adds t_user.must_change_password (NOT NULL DEFAULT false; additive).
