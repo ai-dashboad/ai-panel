@@ -1,0 +1,29 @@
+.alerts-page {
+  .alerts-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .alerts-card {
+    margin-bottom: 14px;
+    background: var(--dc-bg-secondary);
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+
+    &__body {
+      margin-top: 14px;
+    }
+  }
+
+  .alerts-hint {
+    display: block;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .alerts-events {
+    margin-bottom: 0;
+  }
+}

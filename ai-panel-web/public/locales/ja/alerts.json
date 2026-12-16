@@ -4,6 +4,8 @@
   "runCheck": "チェック実行",
   "save": "保存",
   "enable": "アラートを有効化",
+  "sectionDelivery": "配信",
+  "sectionThresholds": "しきい値",
   "webhook": "Webhook URL（Feishu / Slack / カスタム）",
   "providerThreshold": "プロバイダー剩余配额阈值 (%)",
   "poolThreshold": "モデル池剩余金額阈值 ($)",

@@ -14,12 +14,20 @@ import {
   message,
 } from 'antd'
 import {
+  CloudOutlined,
+  ControlOutlined,
   CopyOutlined,
+  DashboardOutlined,
   DiscordOutlined,
   GithubOutlined,
+  GlobalOutlined,
   GoogleOutlined,
+  LockOutlined,
+  MailOutlined,
+  QrcodeOutlined,
   ReloadOutlined,
   SendOutlined,
+  UserAddOutlined,
 } from '@ant-design/icons'
 import {
   MASKED_SECRET,
@@ -28,6 +36,7 @@ import {
   type SystemSettings,
   type SystemSettingsEffective,
 } from '@/api/systemSettings'
+import ChannelCardHead from '@/components/ChannelCardHead'
 import InviteCodesPanel from './InviteCodesPanel'
 import { useI18n } from '@/i18n/useI18n'
 import '../../styles/resource-page.scss'
@@ -42,6 +51,31 @@ const OAUTH_META: Record<OauthId, { icon: ReactNode; accent: string; ink?: 'dark
   github: { icon: <GithubOutlined aria-hidden />, accent: '#f0f6fc', ink: 'dark' },
   google: { icon: <GoogleOutlined aria-hidden />, accent: '#4285f4' },
   discord: { icon: <DiscordOutlined aria-hidden />, accent: '#5865f2' },
+}
+
+function SectionCard({
+  loading,
+  title,
+  subtitle,
+  icon,
+  accent,
+  ink,
+  children,
+}: {
+  loading?: boolean
+  title: string
+  subtitle?: string
+  icon: ReactNode
+  accent: string
+  ink?: 'light' | 'dark'
+  children: ReactNode
+}) {
+  return (
+    <Card loading={loading} className="syscfg-card syscfg-section">
+      <ChannelCardHead title={title} subtitle={subtitle} icon={icon} accent={accent} ink={ink} />
+      <div className="syscfg-section__body">{children}</div>
+    </Card>
+  )
 }
 
 export default function SystemSettingsPage() {
@@ -230,7 +264,14 @@ export default function SystemSettingsPage() {
             key: 'mail',
             label: t('system.settings.tabs.mail'),
             children: (
-              <Card loading={loading} className="syscfg-card">
+              <SectionCard
+                loading={loading}
+                title={t('system.settings.tabs.mail')}
+                subtitle="smtp"
+                icon={<MailOutlined aria-hidden />}
+                accent="#f0b232"
+                ink="dark"
+              >
                 <div className="syscfg-grid">
                   {field(
                     t('system.settings.smtp.host'),
@@ -301,141 +342,185 @@ export default function SystemSettingsPage() {
                     {t('system.settings.smtp.test')}
                   </Button>
                 </div>
-              </Card>
+              </SectionCard>
             ),
           },
           {
             key: 'public',
             label: t('system.settings.tabs.public'),
             children: (
-              <Card loading={loading} className="syscfg-card">
-                <div className="syscfg-grid">
-                  {field(
-                    t('system.settings.publicBaseUrl'),
-                    <Input
-                      value={draft.publicBaseUrl}
-                      onChange={(e) => setDraft((d) => ({ ...d, publicBaseUrl: e.target.value }))}
-                      placeholder="https://panel.example.com"
-                      data-testid="sys-public-base"
-                    />,
-                    t('system.settings.publicBaseUrlHint'),
-                  )}
-                  {field(
-                    t('system.settings.turnstile.siteKey'),
-                    <Input
-                      value={draft.turnstile.siteKey}
-                      onChange={(e) => setDraft((d) => ({ ...d, turnstile: { ...d.turnstile, siteKey: e.target.value } }))}
-                      data-testid="sys-turnstile-site"
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.turnstile.secret'),
-                    secretInput(
-                      draft.turnstile.secret,
-                      (v) => setDraft((d) => ({ ...d, turnstile: { ...d.turnstile, secret: v } })),
-                      'sys-turnstile-secret',
-                    ),
-                  )}
-                </div>
-                <Typography.Title level={5} style={{ marginTop: 24 }}>
-                  {t('system.settings.login.title')}
-                </Typography.Title>
-                <p className="syscfg-desc">{t('system.settings.login.hint')}</p>
-                <div className="syscfg-grid">
-                  {field(
-                    t('system.settings.login.maxFails'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.login.maxFails || undefined}
-                      placeholder={String(effective?.loginDefaults.maxFails ?? 5)}
-                      onChange={(v) => setDraft((d) => ({ ...d, login: { ...d.login, maxFails: Number(v) || 0 } }))}
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.login.lockSeconds'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.login.lockSeconds || undefined}
-                      placeholder={String(effective?.loginDefaults.lockSeconds ?? 900)}
-                      onChange={(v) => setDraft((d) => ({ ...d, login: { ...d.login, lockSeconds: Number(v) || 0 } }))}
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.login.captchaAfter'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.login.captchaAfter || undefined}
-                      placeholder={String(effective?.loginDefaults.captchaAfter ?? 3)}
-                      onChange={(v) => setDraft((d) => ({ ...d, login: { ...d.login, captchaAfter: Number(v) || 0 } }))}
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.login.ipMaxFails'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.login.ipMaxFails || undefined}
-                      placeholder={String(effective?.loginDefaults.ipMaxFails ?? 20)}
-                      onChange={(v) => setDraft((d) => ({ ...d, login: { ...d.login, ipMaxFails: Number(v) || 0 } }))}
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.login.ipRpm'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.login.ipRpm || undefined}
-                      placeholder={String(effective?.loginDefaults.ipRpm ?? 120)}
-                      onChange={(v) => setDraft((d) => ({ ...d, login: { ...d.login, ipRpm: Number(v) || 0 } }))}
-                    />,
-                  )}
-                </div>
-              </Card>
+              <div className="syscfg-stack">
+                <SectionCard
+                  loading={loading}
+                  title={t('system.settings.publicBaseUrl')}
+                  subtitle="public + turnstile"
+                  icon={<GlobalOutlined aria-hidden />}
+                  accent="#5865f2"
+                >
+                  <div className="syscfg-grid">
+                    {field(
+                      t('system.settings.publicBaseUrl'),
+                      <Input
+                        value={draft.publicBaseUrl}
+                        onChange={(e) => setDraft((d) => ({ ...d, publicBaseUrl: e.target.value }))}
+                        placeholder="https://panel.example.com"
+                        data-testid="sys-public-base"
+                      />,
+                      t('system.settings.publicBaseUrlHint'),
+                    )}
+                  </div>
+                  <div className="syscfg-subsection">
+                    <ChannelCardHead
+                      title="Cloudflare Turnstile"
+                      subtitle="bot protection"
+                      icon={<CloudOutlined aria-hidden />}
+                      accent="#f38020"
+                    />
+                    <div className="syscfg-grid" style={{ marginTop: 12 }}>
+                      {field(
+                        t('system.settings.turnstile.siteKey'),
+                        <Input
+                          value={draft.turnstile.siteKey}
+                          onChange={(e) =>
+                            setDraft((d) => ({ ...d, turnstile: { ...d.turnstile, siteKey: e.target.value } }))
+                          }
+                          data-testid="sys-turnstile-site"
+                        />,
+                      )}
+                      {field(
+                        t('system.settings.turnstile.secret'),
+                        secretInput(
+                          draft.turnstile.secret,
+                          (v) => setDraft((d) => ({ ...d, turnstile: { ...d.turnstile, secret: v } })),
+                          'sys-turnstile-secret',
+                        ),
+                      )}
+                    </div>
+                  </div>
+                </SectionCard>
+                <SectionCard
+                  loading={loading}
+                  title={t('system.settings.login.title')}
+                  subtitle="throttle"
+                  icon={<LockOutlined aria-hidden />}
+                  accent="#f23f43"
+                >
+                  <p className="syscfg-desc">{t('system.settings.login.hint')}</p>
+                  <div className="syscfg-grid">
+                    {field(
+                      t('system.settings.login.maxFails'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        value={draft.login.maxFails || undefined}
+                        placeholder={String(effective?.loginDefaults.maxFails ?? 5)}
+                        onChange={(v) => setDraft((d) => ({ ...d, login: { ...d.login, maxFails: Number(v) || 0 } }))}
+                      />,
+                    )}
+                    {field(
+                      t('system.settings.login.lockSeconds'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        value={draft.login.lockSeconds || undefined}
+                        placeholder={String(effective?.loginDefaults.lockSeconds ?? 900)}
+                        onChange={(v) =>
+                          setDraft((d) => ({ ...d, login: { ...d.login, lockSeconds: Number(v) || 0 } }))
+                        }
+                      />,
+                    )}
+                    {field(
+                      t('system.settings.login.captchaAfter'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        value={draft.login.captchaAfter || undefined}
+                        placeholder={String(effective?.loginDefaults.captchaAfter ?? 3)}
+                        onChange={(v) =>
+                          setDraft((d) => ({ ...d, login: { ...d.login, captchaAfter: Number(v) || 0 } }))
+                        }
+                      />,
+                    )}
+                    {field(
+                      t('system.settings.login.ipMaxFails'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        value={draft.login.ipMaxFails || undefined}
+                        placeholder={String(effective?.loginDefaults.ipMaxFails ?? 20)}
+                        onChange={(v) =>
+                          setDraft((d) => ({ ...d, login: { ...d.login, ipMaxFails: Number(v) || 0 } }))
+                        }
+                      />,
+                    )}
+                    {field(
+                      t('system.settings.login.ipRpm'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        value={draft.login.ipRpm || undefined}
+                        placeholder={String(effective?.loginDefaults.ipRpm ?? 120)}
+                        onChange={(v) => setDraft((d) => ({ ...d, login: { ...d.login, ipRpm: Number(v) || 0 } }))}
+                      />,
+                    )}
+                  </div>
+                </SectionCard>
+              </div>
             ),
           },
           {
             key: 'auth',
             label: t('system.settings.tabs.auth'),
             children: (
-              <Card loading={loading} className="syscfg-card">
-                <p className="syscfg-desc">{t('system.settings.auth.desc')}</p>
-                <div className="syscfg-grid">
-                  {field(
-                    t('system.settings.auth.registration'),
-                    <Select
-                      style={{ width: '100%' }}
-                      value={draft.auth.registration || 'open'}
-                      onChange={(v) => setDraft((d) => ({ ...d, auth: { ...d.auth, registration: v } }))}
-                      options={[
-                        { value: 'open', label: t('system.settings.auth.regOpen') },
-                        { value: 'invite', label: t('system.settings.auth.regInvite') },
-                        { value: 'closed', label: t('system.settings.auth.regClosed') },
-                      ]}
-                      data-testid="sys-auth-registration"
-                    />,
-                    t('system.settings.auth.registrationHint'),
-                  )}
-                  {field(
-                    t('system.settings.auth.qrEnabled'),
-                    <Switch
-                      checked={!draft.auth.qrDisabled}
-                      onChange={(checked) =>
-                        setDraft((d) => ({ ...d, auth: { ...d.auth, qrDisabled: !checked } }))
-                      }
-                      data-testid="sys-auth-qr"
-                    />,
-                    t('system.settings.auth.qrHint'),
-                  )}
-                </div>
-                <Typography.Title level={5} style={{ marginTop: 24 }}>
-                  {t('system.settings.auth.invitesTitle')}
-                </Typography.Title>
-                <p className="syscfg-desc">{t('system.settings.auth.invitesHint')}</p>
-                <InviteCodesPanel />
-              </Card>
+              <div className="syscfg-stack">
+                <SectionCard
+                  loading={loading}
+                  title={t('system.settings.tabs.auth')}
+                  subtitle="registration"
+                  icon={<UserAddOutlined aria-hidden />}
+                  accent="#23a559"
+                >
+                  <p className="syscfg-desc">{t('system.settings.auth.desc')}</p>
+                  <div className="syscfg-grid">
+                    {field(
+                      t('system.settings.auth.registration'),
+                      <Select
+                        style={{ width: '100%' }}
+                        value={draft.auth.registration || 'open'}
+                        onChange={(v) => setDraft((d) => ({ ...d, auth: { ...d.auth, registration: v } }))}
+                        options={[
+                          { value: 'open', label: t('system.settings.auth.regOpen') },
+                          { value: 'invite', label: t('system.settings.auth.regInvite') },
+                          { value: 'closed', label: t('system.settings.auth.regClosed') },
+                        ]}
+                        data-testid="sys-auth-registration"
+                      />,
+                      t('system.settings.auth.registrationHint'),
+                    )}
+                    {field(
+                      t('system.settings.auth.qrEnabled'),
+                      <Switch
+                        checked={!draft.auth.qrDisabled}
+                        onChange={(checked) =>
+                          setDraft((d) => ({ ...d, auth: { ...d.auth, qrDisabled: !checked } }))
+                        }
+                        data-testid="sys-auth-qr"
+                      />,
+                      t('system.settings.auth.qrHint'),
+                    )}
+                  </div>
+                </SectionCard>
+                <SectionCard
+                  loading={loading}
+                  title={t('system.settings.auth.invitesTitle')}
+                  subtitle="invite codes"
+                  icon={<QrcodeOutlined aria-hidden />}
+                  accent="#5865f2"
+                >
+                  <p className="syscfg-desc">{t('system.settings.auth.invitesHint')}</p>
+                  <InviteCodesPanel />
+                </SectionCard>
+              </div>
             ),
           },
           {
@@ -530,112 +615,124 @@ export default function SystemSettingsPage() {
             key: 'runtime',
             label: t('system.settings.tabs.runtime'),
             children: (
-              <Card loading={loading} className="syscfg-card">
-                <Typography.Title level={5}>{t('system.settings.limits.title')}</Typography.Title>
-                <p className="syscfg-desc">{t('system.settings.limits.hint')}</p>
-                <div className="syscfg-grid">
-                  {(
-                    [
-                      ['defaultRpm', 'defaultRpm'],
-                      ['defaultTpm', 'defaultTpm'],
-                      ['defaultConcurrency', 'defaultConcurrency'],
-                      ['userRpm', 'userRpm'],
-                      ['userTpm', 'userTpm'],
-                      ['userConcurrency', 'userConcurrency'],
-                      ['defaultMaxTokens', 'defaultMaxTokens'],
-                    ] as const
-                  ).map(([key, labelKey]) =>
-                    field(
-                      t(`system.settings.limits.${labelKey}`),
+              <div className="syscfg-stack">
+                <SectionCard
+                  loading={loading}
+                  title={t('system.settings.limits.title')}
+                  subtitle="rate limits"
+                  icon={<DashboardOutlined aria-hidden />}
+                  accent="#5865f2"
+                >
+                  <p className="syscfg-desc">{t('system.settings.limits.hint')}</p>
+                  <div className="syscfg-grid">
+                    {(
+                      [
+                        ['defaultRpm', 'defaultRpm'],
+                        ['defaultTpm', 'defaultTpm'],
+                        ['defaultConcurrency', 'defaultConcurrency'],
+                        ['userRpm', 'userRpm'],
+                        ['userTpm', 'userTpm'],
+                        ['userConcurrency', 'userConcurrency'],
+                        ['defaultMaxTokens', 'defaultMaxTokens'],
+                      ] as const
+                    ).map(([key, labelKey]) =>
+                      field(
+                        t(`system.settings.limits.${labelKey}`),
+                        <InputNumber
+                          min={0}
+                          style={{ width: '100%' }}
+                          value={draft.limits[key] || undefined}
+                          placeholder={String(effective?.limitsDefaults?.[key] ?? effective?.limits?.[key] ?? '')}
+                          onChange={(v) =>
+                            setDraft((d) => ({ ...d, limits: { ...d.limits, [key]: Number(v) || 0 } }))
+                          }
+                          data-testid={`sys-limits-${key}`}
+                        />,
+                      ),
+                    )}
+                  </div>
+                </SectionCard>
+                <SectionCard
+                  loading={loading}
+                  title={t('system.settings.runtime.title')}
+                  subtitle="gateway"
+                  icon={<ControlOutlined aria-hidden />}
+                  accent="#23a559"
+                >
+                  <p className="syscfg-desc">{t('system.settings.runtime.hint')}</p>
+                  <div className="syscfg-grid">
+                    {field(
+                      t('system.settings.runtime.trustedProxyHops'),
                       <InputNumber
                         min={0}
                         style={{ width: '100%' }}
-                        value={draft.limits[key] || undefined}
-                        placeholder={String(effective?.limitsDefaults?.[key] ?? effective?.limits?.[key] ?? '')}
+                        value={draft.runtime.trustedProxyHops || undefined}
+                        placeholder={String(effective?.runtimeDefaults?.trustedProxyHops ?? 1)}
                         onChange={(v) =>
-                          setDraft((d) => ({ ...d, limits: { ...d.limits, [key]: Number(v) || 0 } }))
+                          setDraft((d) => ({
+                            ...d,
+                            runtime: { ...d.runtime, trustedProxyHops: Number(v) || 0 },
+                          }))
                         }
-                        data-testid={`sys-limits-${key}`}
                       />,
-                    ),
-                  )}
-                </div>
-                <Typography.Title level={5} style={{ marginTop: 24 }}>
-                  {t('system.settings.runtime.title')}
-                </Typography.Title>
-                <p className="syscfg-desc">{t('system.settings.runtime.hint')}</p>
-                <div className="syscfg-grid">
-                  {field(
-                    t('system.settings.runtime.trustedProxyHops'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.runtime.trustedProxyHops || undefined}
-                      placeholder={String(effective?.runtimeDefaults?.trustedProxyHops ?? 1)}
-                      onChange={(v) =>
-                        setDraft((d) => ({
-                          ...d,
-                          runtime: { ...d.runtime, trustedProxyHops: Number(v) || 0 },
-                        }))
-                      }
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.runtime.holdMaxAgeSec'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.runtime.holdMaxAgeSec || undefined}
-                      placeholder={String(effective?.runtimeDefaults?.holdMaxAgeSec ?? 600)}
-                      onChange={(v) =>
-                        setDraft((d) => ({
-                          ...d,
-                          runtime: { ...d.runtime, holdMaxAgeSec: Number(v) || 0 },
-                        }))
-                      }
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.runtime.holdJanitorIntervalSec'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      value={draft.runtime.holdJanitorIntervalSec || undefined}
-                      placeholder={String(effective?.runtimeDefaults?.holdJanitorIntervalSec ?? 60)}
-                      onChange={(v) =>
-                        setDraft((d) => ({
-                          ...d,
-                          runtime: { ...d.runtime, holdJanitorIntervalSec: Number(v) || 0 },
-                        }))
-                      }
-                    />,
-                  )}
-                  {field(
-                    t('system.settings.runtime.healthIntervalSec'),
-                    <InputNumber
-                      min={0}
-                      style={{ width: '100%' }}
-                      disabled={draft.runtime.healthDisabled}
-                      value={draft.runtime.healthIntervalSec || undefined}
-                      placeholder={String(effective?.runtimeDefaults?.healthIntervalSec ?? 60)}
-                      onChange={(v) =>
-                        setDraft((d) => ({
-                          ...d,
-                          runtime: { ...d.runtime, healthIntervalSec: Number(v) || 0 },
-                        }))
-                      }
-                    />,
-                  )}
-                </div>
-                <div className="syscfg-switch" style={{ marginTop: 16 }}>
-                  <Switch
-                    checked={draft.runtime.healthDisabled}
-                    onChange={(v) => setDraft((d) => ({ ...d, runtime: { ...d.runtime, healthDisabled: v } }))}
-                    data-testid="sys-health-disabled"
-                  />
-                  <span>{t('system.settings.runtime.healthDisabled')}</span>
-                </div>
-              </Card>
+                    )}
+                    {field(
+                      t('system.settings.runtime.holdMaxAgeSec'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        value={draft.runtime.holdMaxAgeSec || undefined}
+                        placeholder={String(effective?.runtimeDefaults?.holdMaxAgeSec ?? 600)}
+                        onChange={(v) =>
+                          setDraft((d) => ({
+                            ...d,
+                            runtime: { ...d.runtime, holdMaxAgeSec: Number(v) || 0 },
+                          }))
+                        }
+                      />,
+                    )}
+                    {field(
+                      t('system.settings.runtime.holdJanitorIntervalSec'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        value={draft.runtime.holdJanitorIntervalSec || undefined}
+                        placeholder={String(effective?.runtimeDefaults?.holdJanitorIntervalSec ?? 60)}
+                        onChange={(v) =>
+                          setDraft((d) => ({
+                            ...d,
+                            runtime: { ...d.runtime, holdJanitorIntervalSec: Number(v) || 0 },
+                          }))
+                        }
+                      />,
+                    )}
+                    {field(
+                      t('system.settings.runtime.healthIntervalSec'),
+                      <InputNumber
+                        min={0}
+                        style={{ width: '100%' }}
+                        disabled={draft.runtime.healthDisabled}
+                        value={draft.runtime.healthIntervalSec || undefined}
+                        placeholder={String(effective?.runtimeDefaults?.healthIntervalSec ?? 60)}
+                        onChange={(v) =>
+                          setDraft((d) => ({
+                            ...d,
+                            runtime: { ...d.runtime, healthIntervalSec: Number(v) || 0 },
+                          }))
+                        }
+                      />,
+                    )}
+                  </div>
+                  <div className="syscfg-switch" style={{ marginTop: 16 }}>
+                    <Switch
+                      checked={draft.runtime.healthDisabled}
+                      onChange={(v) => setDraft((d) => ({ ...d, runtime: { ...d.runtime, healthDisabled: v } }))}
+                      data-testid="sys-health-disabled"
+                    />
+                    <span>{t('system.settings.runtime.healthDisabled')}</span>
+                  </div>
+                </SectionCard>
+              </div>
             ),
           },
         ]}

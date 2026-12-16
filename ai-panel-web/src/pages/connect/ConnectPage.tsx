@@ -5,10 +5,16 @@ import {
   ApiOutlined,
   CheckCircleFilled,
   CloseCircleFilled,
+  CodeOutlined,
   CopyOutlined,
+  DesktopOutlined,
   KeyOutlined,
+  MessageOutlined,
+  RobotOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons'
+import type { ReactNode } from 'react'
+import ChannelCardHead from '@/components/ChannelCardHead'
 import { connectApi, type ConnectFamily, type ConnectMeta, type ConnectModel } from '@/api/connect'
 import { useApiKeyStore } from '@/stores/apiKeys'
 import { useIsDemo } from '@/stores/demo'
@@ -618,6 +624,16 @@ function OpenCodeTab({ ctx, os, mask }: TabProps) {
 }
 
 const GUI_CLIENTS = ['cursor', 'cline', 'roo', 'cherry', 'chatbox', 'openwebui'] as const
+type GuiClient = (typeof GUI_CLIENTS)[number]
+
+const GUI_BRAND: Record<GuiClient, { icon: ReactNode; accent: string; ink?: 'light' | 'dark' }> = {
+  cursor: { icon: <CodeOutlined aria-hidden />, accent: '#f0f6fc', ink: 'dark' },
+  cline: { icon: <RobotOutlined aria-hidden />, accent: '#7c3aed' },
+  roo: { icon: <ThunderboltOutlined aria-hidden />, accent: '#f59e0b', ink: 'dark' },
+  cherry: { icon: <MessageOutlined aria-hidden />, accent: '#ec4899' },
+  chatbox: { icon: <DesktopOutlined aria-hidden />, accent: '#0ea5e9' },
+  openwebui: { icon: <ApiOutlined aria-hidden />, accent: '#10b981' },
+}
 
 function GuiTab({ ctx, mask }: { ctx: ConnectCtx; mask?: string }) {
   const { t } = useI18n(['connect'])
@@ -626,19 +642,36 @@ function GuiTab({ ctx, mask }: { ctx: ConnectCtx; mask?: string }) {
     <div className="cn-tab">
       <p className="cn-desc">{t('connect.gui.desc')}</p>
       <div className="cn-gui-grid">
-        {GUI_CLIENTS.map((c) => (
-          <Card key={c} size="small" className="cn-gui-card" title={t(`connect.gui.${c}.name`)} data-testid={`gui-${c}`}>
-            <p className="cn-hint">{t(`connect.gui.${c}.steps`)}</p>
-            {rows.map((r) => (
-              <CopyFieldRaw
-                key={r.labelKey}
-                label={t(`connect.fields.${r.labelKey}`)}
-                value={r.value}
-                display={r.secret && mask ? maskKey(r.value) : r.value}
-              />
-            ))}
-          </Card>
-        ))}
+        {GUI_CLIENTS.map((c) => {
+          const brand = GUI_BRAND[c]
+          return (
+            <Card
+              key={c}
+              size="small"
+              className="cn-gui-card"
+              title={
+                <ChannelCardHead
+                  title={t(`connect.gui.${c}.name`)}
+                  subtitle={c}
+                  icon={brand.icon}
+                  accent={brand.accent}
+                  ink={brand.ink}
+                />
+              }
+              data-testid={`gui-${c}`}
+            >
+              <p className="cn-hint">{t(`connect.gui.${c}.steps`)}</p>
+              {rows.map((r) => (
+                <CopyFieldRaw
+                  key={r.labelKey}
+                  label={t(`connect.fields.${r.labelKey}`)}
+                  value={r.value}
+                  display={r.secret && mask ? maskKey(r.value) : r.value}
+                />
+              ))}
+            </Card>
+          )
+        })}
       </div>
       <Alert className="cn-block" type="info" showIcon title={t('connect.gui.note')} />
     </div>

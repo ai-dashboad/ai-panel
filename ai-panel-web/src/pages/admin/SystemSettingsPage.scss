@@ -7,8 +7,30 @@
     margin-top: 4px;
   }
 
+  .syscfg-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
   .syscfg-card {
     margin-bottom: 16px;
+  }
+
+  .syscfg-section {
+    .channel-card-head {
+      margin-bottom: 4px;
+    }
+
+    &__body {
+      margin-top: 14px;
+    }
+  }
+
+  .syscfg-subsection {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--dc-border);
   }
 
   .syscfg-desc {

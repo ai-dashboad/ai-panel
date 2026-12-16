@@ -4,6 +4,8 @@
   "runCheck": "Run Check",
   "save": "Save",
   "enable": "Enable alerts",
+  "sectionDelivery": "Delivery",
+  "sectionThresholds": "Thresholds",
   "webhook": "Webhook URL (Feishu / Slack / Custom)",
   "providerThreshold": "Provider remaining quota threshold (%)",
   "poolThreshold": "Model pool remaining balance threshold ($)",

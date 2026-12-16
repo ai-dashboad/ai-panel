@@ -49,6 +49,9 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
 ### Changed
+- Console polish pass: System settings section cards (SMTP / public+Turnstile / login throttle /
+  signup / limits / runtime), Alerts delivery vs thresholds cards, Settings profile/password/
+  preferences cards, Connect GUI client brand headers.
 - Admin Payment / Support and account Notifications: brand-mark card headers (icons + status) aligned
   with System OAuth polish.
 - System settings → Login providers: Discord-style provider cards with brand icons, status tags, and

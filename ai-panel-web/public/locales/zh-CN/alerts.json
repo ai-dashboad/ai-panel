@@ -4,6 +4,8 @@
   "runCheck": "运行检查",
   "save": "保存",
   "enable": "启用告警",
+  "sectionDelivery": "投递",
+  "sectionThresholds": "阈值",
   "webhook": "Webhook URL（飞书 / Slack / 自定义）",
   "providerThreshold": "提供商剩余配额阈值 (%)",
   "poolThreshold": "模型池剩余金额阈值 ($)",

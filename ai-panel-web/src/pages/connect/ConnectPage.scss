@@ -228,10 +228,23 @@
   .cn-gui-card {
     background: var(--dc-bg-secondary);
     border-color: var(--dc-border-strong);
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+
+    &:hover {
+      border-color: rgba(88, 101, 242, 0.4);
+      box-shadow: var(--dc-shadow-elev);
+      transform: translateY(-1px);
+    }
 
     .ant-card-head {
       border-bottom-color: var(--dc-border);
       color: var(--dc-header);
+      min-width: 0;
+    }
+
+    .ant-card-head-title {
+      min-width: 0;
+      overflow: visible;
     }
 
     .cn-field {
