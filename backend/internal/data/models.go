@@ -222,6 +222,7 @@ type ProviderAPIKey struct {
 	KeyName            string `gorm:"size:128;not null"`
 	KeyPrefix          string `gorm:"size:32"`
 	KeyCipher          string `gorm:"size:512"`
+	BaseURL            string `gorm:"column:base_url;size:512"` // optional per-key endpoint; empty → provider.base_url
 	Enabled            bool   `gorm:"default:true"`
 	Weight             int    `gorm:"default:100"`
 	RateLimitPerMinute int    `gorm:"default:60"`

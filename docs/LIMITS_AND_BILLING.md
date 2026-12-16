@@ -73,7 +73,9 @@ For `chat/completions`, `messages`, `responses` (stream and non-stream), **befor
 
 1. **Estimate the worst case** — prompt tokens (`bytes/3`, deliberately conservative) × the dearest of input / cache-read / cache-write price + `max_tokens` × output price,
    at the dearer of peak and off-peak, then `× group multiplier × user billing rate` — the same factors `ChargeUsage` applies. `max_tokens` = the request's value, else
-   `AI_PANEL_DEFAULT_MAX_TOKENS`, clamped to the model's `MaxOutputTokens` when set.
+   `AI_PANEL_DEFAULT_MAX_TOKENS`, then fitted the same way the gateway rewrites the upstream body: catalog
+   `MaxOutputTokens`, upstream ceilings (DB `t_upstream_model_cap` then embed) for the mapped model, remaining
+   context vs prompt estimate, and a Groq hard fallback of 16384. See [GATEWAY_CAPS.md](GATEWAY_CAPS.md).
 2. **Hold it** in table `t_balance_hold` (unique `request_id`; statuses `open`, `settled`, `released`, `expired`). In one transaction under the account row lock:
    `available = balance − SUM(open holds)`; if `available < hold` the request is rejected with **HTTP 402**, `insufficient_quota`
    (OpenAI shape) / `billing_error` (Anthropic shape), and the upstream is never called.

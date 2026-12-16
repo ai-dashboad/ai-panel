@@ -36,6 +36,8 @@ export interface ProviderApiKey {
   providerType: string
   keyName: string
   keyPrefix: string
+  /** Optional per-key endpoint; empty uses the provider Base URL */
+  baseUrl?: string
   enabled: boolean
   weight: number
   rateLimitPerMinute: number | null
@@ -89,6 +91,7 @@ export interface CreateProviderApiKeyRequest {
   providerId: number
   keyName: string
   apiKey: string
+  baseUrl?: string
   enabled?: boolean
   weight?: number
   priority?: number

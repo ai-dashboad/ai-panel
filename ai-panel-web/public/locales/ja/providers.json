@@ -95,6 +95,9 @@
   "preset": "プリセット",
   "selectPreset": "プリセットを選択",
   "baseUrl": "ベース URL",
+  "keyBaseUrl": "キー Base URL（任意）",
+  "keyBaseUrlHint": "空ならプロバイダの Base URL を使います。別エンドポイントへ振る場合に設定します。",
+  "keyBaseUrlPlaceholder": "https://…（任意）",
   "protocol": "プロトコル",
   "apiKeyOptionalHint": "現時点では任意。モデル取得時に必要",
   "discoveredModels": "検出されたモデル",
@@ -161,5 +164,16 @@
   "saveMappingFail": "マッピングの保存に失敗しました",
   "deleteMappingFail": "マッピングの削除に失敗しました",
   "deleteMappingTitle": "マッピングを削除",
-  "deleteMappingContent": "「{{name}}」のマッピングを削除しますか？"
+  "deleteMappingContent": "「{{name}}」のマッピングを削除しますか？",
+  "capLookingUp": "上流能力を照会中…",
+  "capCardTitle": "上流能力",
+  "capFeatures": "機能",
+  "capNotFound": "このプロバイダー/モデルの上流能力が見つかりません。",
+  "capSyncMaxOut": "カタログ MaxOut に同期",
+  "capSyncExactOnly": "同期にはワイルドカードでない正確な公開モデル名が必要です。",
+  "capSyncOk": "カタログ MaxOut を更新しました: {{prev}} → {{next}}",
+  "capSyncFail": "カタログ MaxOut の同期に失敗しました",
+  "clientBudgetTitle": "クライアント出力予算",
+  "clientBudgetHint": "推奨ローカル上限: {{n}} トークン。コーディングクライアントで max_tokens を制限し、過大な出力要求を避けてください。",
+  "upstreamSuggestedMaxOut": "上流の推奨 MaxOut: {{n}}"
 }

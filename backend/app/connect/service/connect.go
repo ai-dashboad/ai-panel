@@ -58,6 +58,7 @@ type ModelEntry struct {
 	AnthropicCompatible bool     `json:"anthropicCompatible"`
 	GroupCode           string   `json:"groupCode,omitempty"`
 	ContextWindow       *int     `json:"contextWindow,omitempty"`
+	MaxOutputTokens     *int     `json:"maxOutputTokens,omitempty"`
 }
 
 // FamilyEntry groups models and carries a recommended default.
@@ -146,6 +147,7 @@ func BuildMeta(base, source string, models []data.Model, groups map[string]strin
 			ID: m.ModelID, DisplayName: m.DisplayName, Provider: m.ProviderCode,
 			Protocols: protos, AnthropicCompatible: contains(protos, "anthropic"),
 			GroupCode: groups[m.ModelID], ContextWindow: m.ContextWindow,
+			MaxOutputTokens: m.MaxOutputTokens,
 		})
 	}
 

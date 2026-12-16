@@ -95,6 +95,9 @@
   "preset": "Preset",
   "selectPreset": "Select preset",
   "baseUrl": "Base URL",
+  "keyBaseUrl": "Key Base URL (optional)",
+  "keyBaseUrlHint": "Leave empty to use the provider Base URL. Set to route this key to a different endpoint.",
+  "keyBaseUrlPlaceholder": "https://… (optional)",
   "protocol": "Protocol",
   "apiKeyOptionalHint": "Optional now; required to discover models",
   "discoveredModels": "Discovered models",
@@ -161,5 +164,16 @@
   "saveMappingFail": "Failed to save mapping",
   "deleteMappingFail": "Failed to delete mapping",
   "deleteMappingTitle": "Delete mapping",
-  "deleteMappingContent": "Delete the mapping for \"{{name}}\"?"
+  "deleteMappingContent": "Delete the mapping for \"{{name}}\"?",
+  "capLookingUp": "Looking up upstream capabilities…",
+  "capCardTitle": "Upstream capability",
+  "capFeatures": "Features",
+  "capNotFound": "No upstream capability row for this provider/model yet.",
+  "capSyncMaxOut": "Sync catalog MaxOut",
+  "capSyncExactOnly": "Sync needs an exact (non-wildcard) public model name.",
+  "capSyncOk": "Catalog MaxOut updated: {{prev}} → {{next}}",
+  "capSyncFail": "Could not sync catalog MaxOut",
+  "clientBudgetTitle": "Client output budget",
+  "clientBudgetHint": "Recommended local ceiling: {{n}} tokens. Cap max_tokens in your coding client so it does not request more than the upstream can return.",
+  "upstreamSuggestedMaxOut": "Upstream suggested MaxOut: {{n}}"
 }

@@ -74,7 +74,7 @@ func (s *BillingService) daily(w http.ResponseWriter, r *http.Request) {
 	tokens := make([]int64, 0, days)
 	cost := make([]float64, 0, days)
 	var totReq, totErr, totTok int64
-	var totCost float64
+	var totCost, totBasis float64
 	for i := 0; i < days; i++ {
 		begin := start.Add(time.Duration(i) * 24 * time.Hour)
 		end := begin.Add(24 * time.Hour)
@@ -82,9 +82,9 @@ func (s *BillingService) daily(w http.ResponseWriter, r *http.Request) {
 		reqBase().Where("created_at > ? AND created_at <= ?", begin, end).
 			Select("COUNT(*) AS requests, COALESCE(SUM(CASE WHEN success THEN 0 ELSE 1 END), 0) AS errors, " +
 				"COALESCE(SUM(input_tokens + output_tokens), 0) AS tokens").Scan(&agg)
-		var c float64
+		var c, basis float64
 		costBase().Where("created_at > ? AND created_at <= ?", begin, end).
-			Select("COALESCE(SUM(cost), 0)").Scan(&c)
+			Select("COALESCE(SUM(cost), 0), COALESCE(SUM(cost_basis), 0)").Row().Scan(&c, &basis)
 		labels = append(labels, end.Format("2006-01-02"))
 		requests = append(requests, agg.Requests)
 		errorsPerDay = append(errorsPerDay, agg.Errors)
@@ -94,6 +94,7 @@ func (s *BillingService) daily(w http.ResponseWriter, r *http.Request) {
 		totErr += agg.Errors
 		totTok += agg.Tokens
 		totCost += c
+		totBasis += basis
 	}
 
 	mixQ := reqBase().Where("created_at > ?", start)
@@ -121,12 +122,24 @@ func (s *BillingService) daily(w http.ResponseWriter, r *http.Request) {
 	if totReq > 0 {
 		successRate = float64(totReq-totErr) * 100 / float64(totReq)
 	}
+	totals := map[string]interface{}{
+		"requests": totReq, "errors": totErr, "tokens": totTok,
+		"cost": totCost, "costBasis": totBasis, "margin": totCost - totBasis,
+		"successRate": successRate,
+	}
+	// Organisation scope: gateway operators care about who pays, not only request volume.
+	if scopeAll {
+		var customers, activeUsers int64
+		_ = s.DB.Model(&data.User{}).Where("role <> ?", "admin").Count(&customers).Error
+		_ = costBase().Where("created_at > ?", start).
+			Select("COUNT(DISTINCT user_id)").Scan(&activeUsers).Error
+		totals["customers"] = customers
+		totals["activeUsers"] = activeUsers
+	}
 	response.WriteOK(w, map[string]interface{}{
 		"days": days, "scope": map[bool]string{true: "all", false: "me"}[scopeAll],
 		"labels": labels, "requests": requests, "errors": errorsPerDay, "tokens": tokens, "cost": cost,
 		"modelDistribution": dist,
-		"totals": map[string]interface{}{
-			"requests": totReq, "errors": totErr, "tokens": totTok, "cost": totCost, "successRate": successRate,
-		},
+		"totals":            totals,
 	})
 }

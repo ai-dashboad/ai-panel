@@ -15,6 +15,16 @@ export const modelApi = {
 
   remove: (modelId: string) => del(`/models/${encodeURIComponent(modelId)}`),
 
+  applyUpstreamCap: (modelId: string, data: { providerCode?: string; upstreamModel: string }) =>
+    post<{
+      modelId: string
+      previousMaxOutputTokens: number
+      maxOutputTokens: number
+      upstreamMaxOut: number
+      providerCode: string
+      upstreamModel: string
+    }>(`/models/${encodeURIComponent(modelId)}/apply-upstream-cap`, data),
+
   listGroups: (enabledOnly = true) =>
     get<ModelGroup[]>('/model-groups', { params: { enabledOnly } }),
 

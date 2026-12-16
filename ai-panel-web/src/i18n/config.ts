@@ -43,6 +43,7 @@ export const I18N_NAMESPACES = [
   'system',
   'connect',
   'support',
+  'dict',
 ] as const
 
 export type I18nNamespace = (typeof I18N_NAMESPACES)[number]

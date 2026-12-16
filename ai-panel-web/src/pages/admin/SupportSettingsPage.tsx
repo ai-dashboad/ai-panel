@@ -19,11 +19,31 @@ const { Text } = Typography
 
 const EMPTY: SupportSettings = {
   enabled: false,
-  chatwoot: { baseUrl: '', accountId: '', apiToken: '', websiteToken: '', identityKey: '', dashboardKey: '' },
+  chatwoot: {
+    baseUrl: '',
+    accountId: '',
+    apiToken: '',
+    websiteToken: '',
+    identityKey: '',
+    dashboardKey: '',
+    inboxId: '',
+    webhookSecret: '',
+  },
   telegram: { enabled: false, botToken: '', botUsername: '', webhookSecret: '' },
+  discord: {
+    enabled: false,
+    botToken: '',
+    publicKey: '',
+    applicationId: '',
+    guildId: '',
+    supportChannelId: '',
+    opsWebhookUrl: '',
+    relayEnabled: false,
+    gatewayEnabled: false,
+  },
   email: { enabled: false },
   webhook: { enabled: false, url: '', secret: '' },
-  channels: ['telegram', 'email'],
+  channels: ['discord', 'telegram', 'email'],
   publicBaseUrl: '',
 }
 
@@ -42,7 +62,16 @@ export default function SupportSettingsPage() {
 
   const apply = useCallback((v: SupportSettingsView) => {
     setView(v)
-    setDraft({ ...EMPTY, ...v.settings, channels: v.settings.channels?.length ? v.settings.channels : EMPTY.channels })
+    setDraft({
+      ...EMPTY,
+      ...v.settings,
+      chatwoot: { ...EMPTY.chatwoot, ...v.settings.chatwoot },
+      telegram: { ...EMPTY.telegram, ...v.settings.telegram },
+      discord: { ...EMPTY.discord, ...v.settings.discord },
+      email: { ...EMPTY.email, ...v.settings.email },
+      webhook: { ...EMPTY.webhook, ...v.settings.webhook },
+      channels: v.settings.channels?.length ? v.settings.channels : EMPTY.channels,
+    })
   }, [])
 
   const load = useCallback(async () => {
@@ -285,6 +314,86 @@ export default function SupportSettingsPage() {
             </Text>
           )}
         </Space>
+      </Card>
+
+      <Card loading={loading} title={t('support.admin.discord.title')} className="supcfg-card" data-testid="support-discord-card">
+        <p className="supcfg-desc">{t('support.admin.discord.desc')}</p>
+        <div className="supcfg-switch">
+          <Switch checked={draft.discord?.enabled} onChange={(v) => set('discord', { enabled: v })} data-testid="support-dc-enabled" />
+          <span>{t('support.admin.discord.enabled')}</span>
+        </div>
+        <div className="supcfg-grid" style={{ marginTop: 14 }}>
+          {field(
+            t('support.admin.discord.botToken'),
+            secretInput(draft.discord?.botToken || '', (v) => set('discord', { botToken: v }), 'support-dc-token'),
+          )}
+          {field(
+            t('support.admin.discord.publicKey'),
+            <Input
+              value={draft.discord?.publicKey || ''}
+              onChange={(e) => set('discord', { publicKey: e.target.value })}
+              data-testid="support-dc-pubkey"
+              placeholder="hex public key"
+            />,
+          )}
+          {field(
+            t('support.admin.discord.applicationId'),
+            <Input
+              value={draft.discord?.applicationId || ''}
+              onChange={(e) => set('discord', { applicationId: e.target.value })}
+              data-testid="support-dc-appid"
+            />,
+          )}
+          {field(
+            t('support.admin.discord.guildId'),
+            <Input value={draft.discord?.guildId || ''} onChange={(e) => set('discord', { guildId: e.target.value })} />,
+          )}
+          {field(
+            t('support.admin.discord.supportChannelId'),
+            <Input
+              value={draft.discord?.supportChannelId || ''}
+              onChange={(e) => set('discord', { supportChannelId: e.target.value })}
+            />,
+          )}
+          {field(
+            t('support.admin.discord.opsWebhookUrl'),
+            secretInput(draft.discord?.opsWebhookUrl || '', (v) => set('discord', { opsWebhookUrl: v }), 'support-dc-ops'),
+          )}
+          {field(
+            t('support.admin.discord.inboxId'),
+            <Input
+              value={draft.chatwoot.inboxId || ''}
+              onChange={(e) => set('chatwoot', { inboxId: e.target.value })}
+              data-testid="support-dc-inbox"
+            />,
+          )}
+        </div>
+        <div className="supcfg-switch" style={{ marginTop: 12 }}>
+          <Switch
+            checked={!!draft.discord?.relayEnabled}
+            onChange={(v) => set('discord', { relayEnabled: v })}
+            data-testid="support-dc-relay"
+          />
+          <span>{t('support.admin.discord.relayEnabled')}</span>
+        </div>
+        <div className="supcfg-switch" style={{ marginTop: 8 }}>
+          <Switch
+            checked={!!draft.discord?.gatewayEnabled}
+            onChange={(v) => set('discord', { gatewayEnabled: v })}
+            data-testid="support-dc-gateway"
+          />
+          <span>{t('support.admin.discord.gatewayEnabled')}</span>
+        </div>
+        {view?.discordInteractionsUrl && (
+          <Text type="secondary" copyable={{ text: view.discordInteractionsUrl }} style={{ display: 'block', marginTop: 12 }}>
+            {t('support.admin.discord.interactionsUrl')}: {view.discordInteractionsUrl}
+          </Text>
+        )}
+        {view?.chatwootWebhookUrl && (
+          <Text type="secondary" copyable={{ text: view.chatwootWebhookUrl }} style={{ display: 'block', marginTop: 8 }}>
+            {t('support.admin.discord.chatwootWebhookUrl')}: {view.chatwootWebhookUrl}
+          </Text>
+        )}
       </Card>
 
       <Card loading={loading} title={t('support.admin.email.title')} className="supcfg-card">

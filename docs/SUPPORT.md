@@ -68,9 +68,12 @@
 - 知识范围仅限公开文档、价格页、接入文档、常见报错;**不接账户数据**。需要余额 / 订单时引导去控制台或转人工。
 - 防护:提示词注入隔离、单会话回复轮数上限、命中“退款 / 封号 / 投诉”等关键词立即转人工并通知坐席。
 
-### 4.6 Discord
-- 通知:机器人私信(需与用户有共同服务器)或发到官方服务器指定频道。
-- 双向客服:约 200 行轻量中继,将 Discord 私信 / 工单频道转为 Chatwoot API 渠道会话。第二期交付。
+### 4.6 Discord（二期已实现）
+- 通知:机器人私信；出口优先级 Discord DM → Telegram → 邮件。
+- 绑定:优先复用已登录的 Discord OAuth（一键写入 `t_contact_identity`）；否则绑定码 + `/start <code>`（Interactions 或 Bot Gateway DM）。
+- 双向客服:Panel 进程内轻量中继，Discord DM ↔ Chatwoot API Inbox；映射表 `t_support_channel_thread`（migration v8）。
+- Interactions URL:`POST /api/v1/support/discord/interactions`（Ed25519 验签）；Chatwoot 出站:`POST /api/v1/support/chatwoot/webhook`（可选 HMAC）。
+- Developer Portal:开启 Message Content Intent；按需 Server Members；demo 模式不发信、不启 Gateway。
 
 ## 5. 数据与配置
 
@@ -97,7 +100,7 @@
 | 期 | 内容 |
 |---|---|
 | **一期** | “客服与通知”设置页;Chatwoot 对接(网页挂件 + 身份签名);客户属性同步;客户 360 侧边栏;充值到账 / 余额不足通知(Telegram + 邮件 + 通用 webhook);绑定流程 |
-| **二期** | AI 机器人;Discord 通知与中继;发货消息绑定码;Slack / 飞书 / 钉钉 webhook 出口 |
+| **二期** | ~~Discord 通知与中继~~（已交付）;AI 机器人;发货消息绑定码;Slack / 飞书 / 钉钉 webhook 出口 |
 | **三期** | 通知偏好页与通知日志页;数据保留期与导出;出站事件 webhook;Crisp 等其他适配器 |
 
 每期都带后端单测和 Playwright;按 `docs/RELEASING.md` 发版,新迁移上线前先备份数据库,CHANGELOG 注明回滚只恢复程序、不恢复数据。
@@ -127,3 +130,17 @@
 **通用 webhook**:每个事件都会 POST JSON(含 `msg_type`/`content.text`,可直接用于飞书、钉钉、Slack 兼容入口),请求头 `X-AIPanel-Timestamp` 与 `X-AIPanel-Signature: sha256=hex(HMAC(secret, ts + "." + body))`。
 
 **事件**:`topup_success`(充值到账)、`balance_low`(余额不足,每天最多一次);用户可按事件关闭;去重保存在 `t_notification_log`。
+
+## 10. 二期实现说明（Discord + 调用问题通知）
+
+**迁移 v8**:`t_support_channel_thread`（channel + external_thread_id 唯一）。回滚只恢复程序,不恢复线程映射数据。
+
+**接入 Discord**
+1. Discord Developer Portal 创建 Application / Bot,复制 Bot Token、Application Public Key(hex)、Application ID。
+2. 管理 → 客服与通知 → Discord:启用、填 Token / Public Key,保存。
+3. 将页面上的 Interactions URL 填回 Portal → Interactions Endpoint URL;按需开启 Message Content Intent 与 Bot Gateway(同进程收 DM)。
+4. 中继:配置 Chatwoot API Inbox ID 与可选 Webhook Secret;把 Chatwoot webhook 指到页面上的 Chatwoot Webhook URL;打开「中继」开关。
+
+**用户绑定**:设置 → 通知 → Discord。若账号已用 Discord OAuth 登录,可一键「用作通知联系人」;否则生成绑定码,在 Discord 执行 `/start <code>`。
+
+**调用问题事件**(网关限频发布):`call_quota`、`call_unsupported`、`call_context`、`call_upstream`。模板 en/zh-CN/ja,不含 Key,带控制台深链。

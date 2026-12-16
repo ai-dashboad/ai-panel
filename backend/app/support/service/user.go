@@ -100,6 +100,16 @@ func (s *SupportService) preferencesView(uid int64) map[string]interface{} {
 	if s.DB.Where("user_id = ? AND channel = ?", uid, data.ContactTelegram).Limit(1).Find(&id).Error == nil && id.ID != 0 {
 		tg.Bound, tg.OptIn, tg.Handle = true, id.OptIn, id.Handle
 	}
+	dc := channelState{Available: st.Discord.Enabled && st.Discord.BotToken != ""}
+	var did data.ContactIdentity
+	if s.DB.Where("user_id = ? AND channel = ?", uid, data.ContactDiscord).Limit(1).Find(&did).Error == nil && did.ID != 0 {
+		dc.Bound, dc.OptIn, dc.Handle = true, did.OptIn, did.Handle
+	}
+	var oauth data.OAuthIdentity
+	oauthReady := false
+	if s.DB.Where("user_id = ? AND provider = ?", uid, "discord").Limit(1).Find(&oauth).Error == nil && oauth.ID != 0 {
+		oauthReady = true
+	}
 	email := channelState{Available: st.Email.Enabled && s.notifier().mailSender() != nil, OptIn: true}
 
 	prefs := map[string]bool{}
@@ -117,9 +127,14 @@ func (s *SupportService) preferencesView(uid int64) map[string]interface{} {
 		events = append(events, eventState{Event: e, Enabled: en})
 	}
 	return map[string]interface{}{
-		"enabled":  st.Enabled,
-		"channels": map[string]channelState{ChannelTelegram: tg, ChannelEmail: email},
-		"events":   events,
+		"enabled": st.Enabled,
+		"channels": map[string]channelState{
+			ChannelDiscord:  dc,
+			ChannelTelegram: tg,
+			ChannelEmail:    email,
+		},
+		"discordOAuthReady": oauthReady,
+		"events":            events,
 	}
 }
 
@@ -182,14 +197,21 @@ func (s *SupportService) bindStart(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	if in.Channel != data.ContactTelegram {
+	if in.Channel != data.ContactTelegram && in.Channel != data.ContactDiscord {
 		fail(w, bizerr.ParamError, "unsupported channel")
 		return
 	}
 	st := loadSettings(s.DB)
-	if !st.Enabled || !st.Telegram.Enabled || st.Telegram.BotToken == "" || st.Telegram.BotUsername == "" {
-		fail(w, bizerr.ServiceUnavailable, "Telegram notifications are not available")
-		return
+	if in.Channel == data.ContactTelegram {
+		if !st.Enabled || !st.Telegram.Enabled || st.Telegram.BotToken == "" || st.Telegram.BotUsername == "" {
+			fail(w, bizerr.ServiceUnavailable, "Telegram notifications are not available")
+			return
+		}
+	} else {
+		if !st.Enabled || !st.Discord.Enabled || st.Discord.BotToken == "" {
+			fail(w, bizerr.ServiceUnavailable, "Discord notifications are not available")
+			return
+		}
 	}
 	now := time.Now()
 	// one live code per user/channel; expired rows are swept here to keep the table small
@@ -201,12 +223,66 @@ func (s *SupportService) bindStart(w http.ResponseWriter, r *http.Request) {
 		fail(w, bizerr.InternalError, "could not create code")
 		return
 	}
-	response.WriteOK(w, map[string]interface{}{
+	out := map[string]interface{}{
 		"code":      code,
 		"expiresAt": row.ExpiresAt,
-		"bot":       st.Telegram.BotUsername,
-		"deepLink":  "https://t.me/" + st.Telegram.BotUsername + "?start=" + code,
-	})
+		"bot":       "",
+		"deepLink":  "",
+	}
+	if in.Channel == data.ContactTelegram {
+		out["bot"] = st.Telegram.BotUsername
+		out["deepLink"] = "https://t.me/" + st.Telegram.BotUsername + "?start=" + code
+	} else if st.Discord.ApplicationID != "" {
+		out["bot"] = st.Discord.ApplicationID
+		out["deepLink"] = "https://discord.com/users/" + st.Discord.ApplicationID
+	}
+	response.WriteOK(w, out)
+}
+
+// bindDiscordOAuth copies an existing Discord OAuth identity into contact_identity for notifications.
+func (s *SupportService) bindDiscordOAuth(w http.ResponseWriter, r *http.Request) {
+	uid, ok := mw.RequireUser(w, r)
+	if !ok {
+		return
+	}
+	st := loadSettings(s.DB)
+	if !st.Enabled || !st.Discord.Enabled || st.Discord.BotToken == "" {
+		fail(w, bizerr.ServiceUnavailable, "Discord notifications are not available")
+		return
+	}
+	var oauth data.OAuthIdentity
+	if err := s.DB.Where("user_id = ? AND provider = ?", uid, "discord").Limit(1).Find(&oauth).Error; err != nil || oauth.ID == 0 {
+		fail(w, bizerr.ParamError, "no Discord OAuth identity linked; use a bind code instead")
+		return
+	}
+	ext := strings.TrimSpace(oauth.Subject)
+	if ext == "" {
+		fail(w, bizerr.ParamError, "Discord OAuth subject missing")
+		return
+	}
+	now := time.Now()
+	var existing data.ContactIdentity
+	if s.DB.Where("channel = ? AND external_id = ?", data.ContactDiscord, ext).Limit(1).Find(&existing).Error == nil && existing.ID != 0 && existing.UserID != uid {
+		fail(w, bizerr.Conflict, "this Discord account is already linked to another user")
+		return
+	}
+	_ = s.DB.Where("user_id = ? AND channel = ?", uid, data.ContactDiscord).Delete(&data.ContactIdentity{})
+	handle := oauth.DisplayName
+	if handle == "" {
+		handle = oauth.Login
+	}
+	if handle == "" {
+		handle = ext
+	}
+	id := data.ContactIdentity{
+		UserID: uid, Channel: data.ContactDiscord, ExternalID: ext, Handle: handle,
+		Locale: "", OptIn: true, VerifiedAt: now, CreatedAt: now,
+	}
+	if err := s.DB.Create(&id).Error; err != nil {
+		fail(w, bizerr.InternalError, "could not bind Discord")
+		return
+	}
+	response.WriteOK(w, s.preferencesView(uid))
 }
 
 func (s *SupportService) unbind(w http.ResponseWriter, r *http.Request) {

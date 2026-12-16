@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
@@ -209,7 +210,7 @@ func (s *ProviderService) keyDTO(k data.ProviderAPIKey, p data.Provider) map[str
 	}
 	return map[string]interface{}{
 		"id": k.ID, "providerId": k.ProviderID, "providerName": p.ProviderName, "providerType": p.ProviderCode,
-		"keyName": k.KeyName, "keyPrefix": k.KeyPrefix, "enabled": k.Enabled, "weight": k.Weight, "priority": k.Priority,
+		"keyName": k.KeyName, "keyPrefix": k.KeyPrefix, "baseUrl": k.BaseURL, "enabled": k.Enabled, "weight": k.Weight, "priority": k.Priority,
 		"rateLimitPerMinute": k.RateLimitPerMinute, "dailyQuota": k.DailyQuota, "usedQuotaToday": ks.UsedToday,
 		"totalRequests": k.TotalRequests, "totalTokens": k.TotalTokens, "status": k.Status,
 		"state": ks.State, "cooldownUntil": ks.CooldownUntil, "lastErrorClass": ks.LastErrorClass, "lastErrorAt": ks.LastErrorAt,
@@ -270,6 +271,7 @@ func (s *ProviderService) createKey(w http.ResponseWriter, r *http.Request) {
 	}
 	k := data.ProviderAPIKey{
 		ProviderID: p.ID, KeyName: name, KeyPrefix: data.MaskUpstreamKey(plain), KeyCipher: sealed,
+		BaseURL: strings.TrimSpace(str(body["baseUrl"])),
 		Enabled: true, Weight: intVal(body["weight"], 100), Priority: intVal(body["priority"], 0),
 		RateLimitPerMinute: intVal(body["rateLimitPerMinute"], 0), DailyQuota: int64(intVal(body["dailyQuota"], 0)),
 		Status: "active", CreatedAt: now, UpdatedAt: now,
@@ -345,6 +347,9 @@ func (s *ProviderService) updateKey(w http.ResponseWriter, r *http.Request) {
 	}
 	if v, ok := body["dailyQuota"].(float64); ok {
 		k.DailyQuota = int64(v)
+	}
+	if v, ok := body["baseUrl"].(string); ok {
+		k.BaseURL = strings.TrimSpace(v)
 	}
 	if msg := validateKeyLimits(k); msg != "" {
 		response.WriteFail(w, 200, bizerr.ParamError, msg)

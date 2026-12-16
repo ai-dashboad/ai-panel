@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
@@ -16,7 +17,10 @@ import (
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	routing "github.com/ai-dashboad/ai-panel/backend/app/routing/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/internal/modelcaps"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/eventbus"
+	"github.com/ai-dashboad/ai-panel/backend/pkg/modelmap"
 	"github.com/google/uuid"
 )
 
@@ -88,6 +92,62 @@ func (c *llmCall) fail(e *cErr) {
 	c.status = e.Status
 	c.errMsg = e.Message
 	writeNativeError(c.w, c.client, e)
+	c.publishCallIssue(e)
+}
+
+// publishCallIssue emits rate-limited support notifications for known call failures.
+func (c *llmCall) publishCallIssue(e *cErr) {
+	if c.userID <= 0 || e == nil {
+		return
+	}
+	base := map[string]string{
+		"model": c.modelID,
+	}
+	switch e.Code {
+	case "insufficient_quota":
+		eventbus.Publish(eventbus.Event{
+			Name: eventbus.CallQuota, UserID: c.userID, Vars: base,
+			DedupKey: fmt.Sprintf("call_quota:%d", c.userID), DedupWindow: time.Hour,
+		})
+	case "unsupported_feature":
+		vars := map[string]string{"model": c.modelID, "feature": e.Message}
+		eventbus.Publish(eventbus.Event{
+			Name: eventbus.CallUnsupported, UserID: c.userID, Vars: vars,
+			DedupKey: fmt.Sprintf("call_unsupported:%d:%s", c.userID, c.modelID), DedupWindow: 6 * time.Hour,
+		})
+	case "context_overflow":
+		eventbus.Publish(eventbus.Event{
+			Name: eventbus.CallContext, UserID: c.userID, Vars: base,
+			DedupKey: fmt.Sprintf("call_context:%d", c.userID), DedupWindow: 6 * time.Hour,
+		})
+	}
+}
+
+// publishUpstreamBurst notifies when the same user sees multiple upstream failures shortly.
+func (c *llmCall) publishUpstreamBurst(e *cErr) {
+	if c.userID <= 0 || e == nil {
+		return
+	}
+	if e.Status < 400 || e.Status == 401 || e.Status == 402 || e.Status == 403 {
+		return
+	}
+	var prior int64
+	c.s.DB.Model(&data.RequestLog{}).
+		Where("user_id = ? AND success = ? AND status_code >= ? AND created_at > ?",
+			c.userID, false, 400, time.Now().Add(-10*time.Minute)).
+		Count(&prior)
+	if prior < 1 { // this request's log may not be written yet; require at least one earlier failure
+		return
+	}
+	eventbus.Publish(eventbus.Event{
+		Name: eventbus.CallUpstream, UserID: c.userID,
+		Vars: map[string]string{
+			"model":  c.modelID,
+			"detail": fmt.Sprintf("HTTP %d", e.Status),
+		},
+		DedupKey:    fmt.Sprintf("call_upstream:%d", c.userID),
+		DedupWindow: 30 * time.Minute,
+	})
 }
 
 func (c *llmCall) note(s string) { c.notes = append(c.notes, s) }
@@ -128,6 +188,14 @@ func (s *ChatService) serveLLM(w http.ResponseWriter, r *http.Request, client pp
 	if modelID == "" {
 		writeNativeError(w, client, newErr(http.StatusBadRequest, "model required"))
 		return
+	}
+	if pub, hit := data.ResolveModelAlias(s.DB, modelID); hit {
+		slog.Info("alias_hit", "event", "alias_hit", "from", modelID, "to", pub)
+		modelID = pub
+		raw["model"] = pub
+		if b, err := json.Marshal(raw); err == nil {
+			body = b
+		}
 	}
 	userID, keyID, ok := s.authenticate(r)
 	if !ok {
@@ -191,10 +259,49 @@ func (s *ChatService) serveLLM(w http.ResponseWriter, r *http.Request, client pp
 		c.fail(newErr(http.StatusServiceUnavailable, "No upstream key available — configure Providers API keys"))
 		return
 	}
+	if !c.preflightCaps(raw) {
+		return
+	}
 	if !c.placeHold(raw) { // prepaid hold of the worst-case cost (limits.go)
 		return
 	}
 	c.run(candidates)
+}
+
+// preflightCaps runs capability gate + context policy against the primary provider's upstream.
+func (c *llmCall) preflightCaps(raw map[string]any) bool {
+	provider := c.provider.ProviderCode
+	if provider == "" {
+		provider = c.model.ProviderCode
+	}
+	up := c.upstreamModelFor(provider)
+	cap, _ := modelcaps.Lookup(provider, up)
+	var catalogFeats []string
+	_ = json.Unmarshal([]byte(c.model.FeaturesJSON), &catalogFeats)
+	needs := modelcaps.DetectNeeds(raw)
+	if g := modelcaps.Gate(needs, cap, catalogFeats); !g.OK {
+		slog.Warn("capability_rejected", "event", "capability_rejected",
+			"feature", g.Feature, "provider", provider, "upstream_model", up, "request_id", c.requestID)
+		e := newErr(http.StatusBadRequest, g.Message)
+		e.Code = "unsupported_feature"
+		c.fail(e)
+		return false
+	}
+	policy := data.DictValue(c.s.DB, data.DictContextPolicy, data.DictItemContextMode)
+	if policy == "" {
+		policy = modelcaps.ContextPolicySoft
+	}
+	promptEst := int(holdPromptTokens(len(c.body)))
+	if ok, remain := modelcaps.ContextCheck(policy, cap, promptEst); !ok {
+		slog.Warn("context_rejected", "event", "context_rejected",
+			"provider", provider, "upstream_model", up, "prompt_est", promptEst,
+			"max_in", cap.MaxIn, "remain", remain, "request_id", c.requestID)
+		e := newErr(http.StatusBadRequest, "prompt exceeds upstream context window")
+		e.Code = "context_overflow"
+		c.fail(e)
+		return false
+	}
+	return true
 }
 
 // run walks the candidates. Failover is only possible while nothing has been
@@ -240,6 +347,9 @@ func (c *llmCall) run(candidates []data.Provider) {
 		c.errMsg = e.Message
 	}
 	writeNativeError(c.w, c.client, e)
+	if last != nil {
+		c.publishUpstreamBurst(last)
+	}
 }
 
 func (c *llmCall) noteFailure(p data.Provider, e *cErr) {
@@ -294,37 +404,53 @@ func (c *llmCall) ensureCReq() (*cReq, *cErr) {
 	return cr, nil
 }
 
-// providerMaxTokensCap is a hard upstream ceiling that overrides a higher catalog
-// MaxOutputTokens. Mapped "Claude" models kept for programming clients often still
-// advertise Anthropic-sized budgets while the free upstream (Groq) rejects >16384.
-func providerMaxTokensCap(providerCode string) int {
-	switch strings.ToLower(strings.TrimSpace(providerCode)) {
-	case "groq":
-		return 16384
-	default:
-		return 0
+// publicMaxOut is the sellable catalog ceiling (0 = unset).
+func (c *llmCall) publicMaxOut() int {
+	if c.model.MaxOutputTokens != nil && *c.model.MaxOutputTokens > 0 {
+		return *c.model.MaxOutputTokens
 	}
+	return 0
 }
 
-// clampMaxTokens caps the client's output budget to min(model MaxOutputTokens, provider cap).
-// Claude Code and similar clients often send a large max_tokens based on their
-// assumed context window; free OpenAI-compatible upstreams (e.g. Groq) reject
-// values above their hard limit. Clamping keeps programming clients usable.
+// upstreamModelFor returns the mapped upstream id for provider, or the public model id.
+func (c *llmCall) upstreamModelFor(providerCode string) string {
+	if c.kp.upModel != "" {
+		return c.kp.upModel
+	}
+	if c.s != nil && c.s.DB != nil {
+		c.loadMappings()
+		if up, ok := modelmap.Resolve(c.kp.rules, c.modelID, providerCode, c.kp.groups); ok {
+			return up
+		}
+	}
+	if c.modelID != "" {
+		return c.modelID
+	}
+	return c.model.ModelID
+}
+
+// clampMaxTokens fits the client's output budget to catalog + upstream ceilings
+// and remaining context. Claude Code-style clients often send Anthropic-sized
+// max_tokens while a mapped free upstream rejects values above its hard limit.
 func (c *llmCall) clampMaxTokens(cr *cReq, providerCode string) bool {
 	if cr == nil || cr.MaxTokens <= 0 {
 		return false
 	}
-	capN := 0
-	if c.model.MaxOutputTokens != nil && *c.model.MaxOutputTokens > 0 {
-		capN = *c.model.MaxOutputTokens
-	}
-	if pcap := providerMaxTokensCap(providerCode); pcap > 0 && (capN == 0 || pcap < capN) {
-		capN = pcap
-	}
-	if capN <= 0 || cr.MaxTokens <= capN {
+	up := c.upstreamModelFor(providerCode)
+	got, clamped := modelcaps.Fit(modelcaps.Budget{
+		Requested:     cr.MaxTokens,
+		CatalogMax:    c.publicMaxOut(),
+		ProviderCode:  providerCode,
+		UpstreamModel: up,
+		PromptTokens:  int(holdPromptTokens(len(c.body))),
+	})
+	if !clamped {
 		return false
 	}
-	cr.MaxTokens = capN
+	slog.Info("max_tokens_fitted", "event", "max_tokens_fitted",
+		"provider", providerCode, "upstream_model", up,
+		"from", cr.MaxTokens, "to", got, "request_id", c.requestID)
+	cr.MaxTokens = got
 	return true
 }
 
@@ -360,8 +486,13 @@ func (c *llmCall) payloadFor(up pproto, providerCode string) ([]byte, *cErr) {
 	clamped := c.clampMaxTokens(cr, providerCode)
 	if up == c.client {
 		body := c.body
+		if stripped, err := c.stripPassthrough(body, providerCode); err != nil {
+			return nil, newErr(http.StatusBadRequest, "invalid request: "+err.Error())
+		} else if stripped != nil {
+			body = stripped
+		}
 		if clamped {
-			b, err := rewriteMaxTokens(c.body, cr.MaxTokens, c.client)
+			b, err := rewriteMaxTokens(body, cr.MaxTokens, c.client)
 			if err != nil {
 				return nil, newErr(http.StatusBadRequest, "invalid request: "+err.Error())
 			}
@@ -380,6 +511,46 @@ func (c *llmCall) payloadFor(up pproto, providerCode string) ([]byte, *cErr) {
 		return nil, newErr(http.StatusBadRequest, "n>1 is only supported for OpenAI chat upstreams; refuse silent single-candidate conversion")
 	}
 	return encodeUpstreamReq(up, cr, c.stream), nil
+}
+
+// stripPassthrough drops unsupported top-level fields on same-protocol bodies.
+func (c *llmCall) stripPassthrough(body []byte, providerCode string) ([]byte, error) {
+	raw, err := jsonMap(body)
+	if err != nil {
+		return nil, err
+	}
+	up := c.upstreamModelFor(providerCode)
+	cap, _ := modelcaps.Lookup(providerCode, up)
+	profile := ""
+	switch c.client {
+	case protoAnthropic:
+		profile = "anthropic_messages"
+	case protoResponses:
+		profile = "openai_responses"
+	default:
+		profile = "openai_chat"
+	}
+	var allow []string
+	if c.s != nil && c.s.DB != nil {
+		allow = parseStringListJSON(data.DictValue(c.s.DB, data.DictParamProfile, profile))
+	}
+	out, dropped := modelcaps.Strip(raw, cap, allow)
+	if len(dropped) == 0 {
+		return nil, nil
+	}
+	slog.Info("params_stripped", "event", "params_stripped",
+		"provider", providerCode, "upstream_model", up, "dropped", dropped, "request_id", c.requestID)
+	return json.Marshal(out)
+}
+
+func parseStringListJSON(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	var out []string
+	_ = json.Unmarshal([]byte(raw), &out)
+	return out
 }
 
 func (c *llmCall) upstreamHeaders(req *http.Request, up pproto, key string) {
@@ -419,7 +590,15 @@ func (c *llmCall) send(p data.Provider, key string, up pproto, payload []byte) (
 	} else {
 		ctx, cancel = context.WithTimeout(c.r.Context(), t.NonStream)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, upstreamURL(p, up), bytes.NewReader(payload))
+	baseOverride := ""
+	if c.kp.sel != nil {
+		baseOverride = c.kp.sel.BaseURL
+	}
+	if baseOverride != "" {
+		slog.Info("endpoint_override", "event", "endpoint_override",
+			"provider", p.ProviderCode, "base_url", baseOverride, "request_id", c.requestID)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, upstreamURL(p, up, baseOverride), bytes.NewReader(payload))
 	if err != nil {
 		cancel()
 		return nil, nil, newErr(http.StatusBadGateway, "invalid upstream url")

@@ -293,6 +293,25 @@ export default function ConnectPage() {
             </div>
           </Card>
 
+          <OutputBudgetCard
+            models={allModels}
+            selectedId={modelFor('claude') || modelFor('openai') || modelFor('other') || ''}
+            t={t}
+          />
+
+          <Alert
+            className="cn-block"
+            type="info"
+            showIcon
+            message={t('connect.notifyTip')}
+            action={
+              <Button size="small" onClick={() => navigate('/settings/notifications')}>
+                {t('connect.notifyTipAction')}
+              </Button>
+            }
+            data-testid="connect-notify-tip"
+          />
+
           <div className="cn-toolbar">
             <Segmented
               value={os}
@@ -750,6 +769,32 @@ function TestCard({
       <p className="cn-hint">{t('connect.test.target', { url })}</p>
       {!enabled && !isDemo && <p className="cn-hint">{t('connect.test.needKey')}</p>}
       {result && <TestResultView result={result} url={url} />}
+    </Card>
+  )
+}
+
+function OutputBudgetCard({
+  models,
+  selectedId,
+  t,
+}: {
+  models: ConnectModel[]
+  selectedId: string
+  t: (key: string, opts?: Record<string, unknown>) => string
+}) {
+  const m = models.find((x) => x.id === selectedId) ?? models.find((x) => !!x.maxOutputTokens) ?? models[0]
+  const n = m?.maxOutputTokens
+  if (!n || n <= 0) return null
+  const envLine = `export MAX_OUTPUT_TOKENS=${n}`
+  return (
+    <Card className="cn-card" title={t('connect.budget.title')} size="small" data-testid="connect-output-budget">
+      <p className="cn-hint">
+        {t('connect.budget.hint', { model: m.id, n })}
+      </p>
+      <div className="cn-fields">
+        <CopyField label={t('connect.budget.envLabel')} value={envLine} testId="connect-budget-env" />
+      </div>
+      <p className="cn-hint">{t('connect.budget.note')}</p>
     </Card>
   )
 }

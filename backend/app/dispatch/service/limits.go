@@ -14,6 +14,7 @@ import (
 
 	billing "github.com/ai-dashboad/ai-panel/backend/app/billing/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/internal/modelcaps"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/cluster"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/ratelimit"
@@ -181,14 +182,21 @@ func (c *llmCall) placeHold(raw map[string]any) bool {
 	if !ok {
 		maxOut = c.s.defaultMaxTokens()
 	}
-	if m := c.model.MaxOutputTokens; m != nil && *m > 0 && maxOut > int64(*m) {
-		maxOut = int64(*m)
+	// Match payloadFor: fit catalog + upstream ceilings + remaining context for the
+	// primary provider so oversized client budgets do not over-hold.
+	provider := c.model.ProviderCode
+	if c.provider.ProviderCode != "" {
+		provider = c.provider.ProviderCode
 	}
-	// Match payloadFor: mapped models may still advertise Anthropic-sized MaxOutputTokens
-	// while the live upstream (e.g. Groq) will only accept a lower ceiling — do not hold
-	// balance against an output budget the gateway will clamp away.
-	if pcap := providerMaxTokensCap(c.model.ProviderCode); pcap > 0 && maxOut > int64(pcap) {
-		maxOut = int64(pcap)
+	promptEst := int(holdPromptTokens(len(c.body)))
+	if got, clamped := modelcaps.Fit(modelcaps.Budget{
+		Requested:     int(maxOut),
+		CatalogMax:    c.publicMaxOut(),
+		ProviderCode:  provider,
+		UpstreamModel: c.upstreamModelFor(provider),
+		PromptTokens:  promptEst,
+	}); clamped {
+		maxOut = int64(got)
 	}
 	amount := billing.HoldAmount(c.s.DB, c.model, c.userID, holdPromptTokens(len(c.body)), maxOut)
 	_, err := billing.HoldBalance(c.s.DB, billing.HoldRequest{

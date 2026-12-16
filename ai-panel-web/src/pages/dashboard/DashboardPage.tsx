@@ -51,15 +51,16 @@ export default function DashboardPage() {
     recent
       .then((res) => setRecentCalls(((res.data as { list?: BillingRecord[] })?.list as BillingRecord[]) || []))
       .catch(() => undefined)
+    const days = chartPeriod === '7d' ? 7 : 30
     billingApi
-      .daily({ days: 30, scope: isAdmin ? 'all' : 'me' })
+      .daily({ days, scope: isAdmin ? 'all' : 'me' })
       .then((res) => {
         setChartData({
           dailyLabels: res.data.labels || [],
           dailyRequests: res.data.requests || [],
           modelDistribution: res.data.modelDistribution || [],
         })
-        setOrgTotals(isAdmin ? res.data.totals : null)
+        setOrgTotals(res.data.totals || null)
       })
       .catch(() => undefined)
 
@@ -73,7 +74,7 @@ export default function DashboardPage() {
         })
         .catch(() => setUpstreamKeys(null))
     }
-  }, [isAdmin])
+  }, [isAdmin, chartPeriod])
 
   const handlePeriodChange = (e: RadioChangeEvent) => {
     setChartPeriod(e.target.value)
@@ -86,8 +87,9 @@ export default function DashboardPage() {
   }
 
   const needsUpstream = isAdmin && upstreamKeys === 0
-  const needsBalance = (me?.balance ?? 0) <= 0
-  const slice = chartPeriod === '7d' ? -7 : -30
+  const needsBalance = !isAdmin && (me?.balance ?? 0) <= 0
+  const money = (n: number | undefined) => `$${Number(n ?? 0).toFixed(2)}`
+  const periodLabel = chartPeriod === '7d' ? t('dashboard.period7') : t('dashboard.period30')
 
   return (
     <div className="dc-stats">
@@ -95,7 +97,9 @@ export default function DashboardPage() {
         <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700 }}>
           {t('dashboard.welcome', { name: user?.username || 'user' })}
         </h2>
-        <div className="dc-stats__sub">{t('dashboard.subtitle')}</div>
+        <div className="dc-stats__sub">
+          {isAdmin ? t('dashboard.subtitleAdmin') : t('dashboard.subtitle')}
+        </div>
       </div>
 
       {(needsUpstream || needsBalance) && (
@@ -104,7 +108,7 @@ export default function DashboardPage() {
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message={t('dashboard.goLiveWarn')}
+          message={needsUpstream ? t('dashboard.goLiveWarn') : t('dashboard.lowBalanceWarn')}
           description={
             <Space direction="vertical" size={4}>
               {needsUpstream ? (
@@ -117,8 +121,6 @@ export default function DashboardPage() {
                 <span>
                   {t('dashboard.noBalance')}{' '}
                   <Link to="/recharge">{t('dashboard.rechargeLink')}</Link>
-                  {' · '}
-                  <Link to="/admin/pool">{t('dashboard.poolLink')}</Link>
                 </span>
               ) : null}
             </Space>
@@ -127,27 +129,65 @@ export default function DashboardPage() {
       )}
 
       <div className="dc-stat-grid">
-        <div className="dc-stat-card">
-          <div className="dc-stat-card__label">{t('dashboard.apiKeys')}</div>
-          <div className="dc-stat-card__value">{apiKeyCount}</div>
-        </div>
-        <div className="dc-stat-card">
-          <div className="dc-stat-card__label">{t('dashboard.requests')}</div>
-          <div className="dc-stat-card__value">{formatNumber(orgTotals?.requests ?? me?.summary?.totalRequests ?? 0)}</div>
-        </div>
-        <div className="dc-stat-card">
-          <div className="dc-stat-card__label">{t('dashboard.tokens')}</div>
-          <div className="dc-stat-card__value">{formatNumber(orgTotals?.tokens ?? me?.summary?.totalTokens ?? 0)}</div>
-        </div>
-        <div className="dc-stat-card">
-          <div className="dc-stat-card__label">{t('dashboard.balance')}</div>
-          <div className="dc-stat-card__value">
-            ${Number(me?.balance ?? user?.balance ?? 0).toFixed(2)}
-          </div>
-          <div className="dc-stat-card__hint">
-            <BalanceAvailable available={me?.availableBalance} held={me?.held} />
-          </div>
-        </div>
+        {isAdmin ? (
+          <>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.revenue')}</div>
+              <div className="dc-stat-card__value">{money(orgTotals?.cost)}</div>
+              <div className="dc-stat-card__hint">{periodLabel}</div>
+            </div>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.margin')}</div>
+              <div className="dc-stat-card__value">{money(orgTotals?.margin)}</div>
+              <div className="dc-stat-card__hint">
+                {t('dashboard.costBasisHint', { amount: money(orgTotals?.costBasis) })}
+              </div>
+            </div>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.customers')}</div>
+              <div className="dc-stat-card__value">{orgTotals?.customers ?? '—'}</div>
+              <div className="dc-stat-card__hint">
+                {t('dashboard.activeUsers', { count: orgTotals?.activeUsers ?? 0, period: periodLabel })}
+              </div>
+            </div>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.requests')}</div>
+              <div className="dc-stat-card__value">{formatNumber(orgTotals?.requests ?? 0)}</div>
+              <div className="dc-stat-card__hint">
+                {t('dashboard.tokens')}: {formatNumber(orgTotals?.tokens ?? 0)}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.apiKeys')}</div>
+              <div className="dc-stat-card__value">{apiKeyCount}</div>
+            </div>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.requests')}</div>
+              <div className="dc-stat-card__value">
+                {formatNumber(orgTotals?.requests ?? me?.summary?.totalRequests ?? 0)}
+              </div>
+            </div>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.spent')}</div>
+              <div className="dc-stat-card__value">
+                {money(orgTotals?.cost ?? me?.summary?.totalCost ?? me?.totalSpent)}
+              </div>
+              <div className="dc-stat-card__hint">{periodLabel}</div>
+            </div>
+            <div className="dc-stat-card">
+              <div className="dc-stat-card__label">{t('dashboard.balance')}</div>
+              <div className="dc-stat-card__value">
+                {money(me?.balance ?? user?.balance)}
+              </div>
+              <div className="dc-stat-card__hint">
+                <BalanceAvailable available={me?.availableBalance} held={me?.held} />
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       <div
@@ -171,8 +211,8 @@ export default function DashboardPage() {
           </div>
           <div className="dc-panel__body">
             <UsageChart
-              labels={chartData.dailyLabels.slice(slice)}
-              data={chartData.dailyRequests.slice(slice)}
+              labels={chartData.dailyLabels}
+              data={chartData.dailyRequests}
               emptyText={t('dashboard.noData')}
             />
           </div>

@@ -15,11 +15,13 @@ import (
 func (s *SupportService) settingsResponse(r *http.Request, st Settings) map[string]interface{} {
 	base := requestBase(s.DB, st, r)
 	out := map[string]interface{}{
-		"settings":    adminView(st),
-		"maskedValue": MaskedSecret,
-		"baseUrl":     base,
-		"webhookUrl":  base + "/api/v1/support/telegram/webhook",
-		"smtp":        s.notifier().mailSender() != nil,
+		"settings":               adminView(st),
+		"maskedValue":            MaskedSecret,
+		"baseUrl":                base,
+		"webhookUrl":             base + "/api/v1/support/telegram/webhook",
+		"discordInteractionsUrl": base + "/api/v1/support/discord/interactions",
+		"chatwootWebhookUrl":     base + "/api/v1/support/chatwoot/webhook",
+		"smtp":                   s.notifier().mailSender() != nil,
 	}
 	if st.Chatwoot.DashboardKey != "" {
 		// the Dashboard App URL embeds the key: only an admin ever sees it
@@ -62,6 +64,7 @@ func (s *SupportService) adminPutSettings(w http.ResponseWriter, r *http.Request
 		fail(w, bizerr.InternalError, "could not save settings")
 		return
 	}
+	s.ensureDiscordGateway()
 	response.WriteOK(w, s.settingsResponse(r, loadSettings(s.DB)))
 }
 

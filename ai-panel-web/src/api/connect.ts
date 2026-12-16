@@ -10,6 +10,7 @@ export interface ConnectModel {
   anthropicCompatible: boolean
   groupCode?: string
   contextWindow?: number
+  maxOutputTokens?: number
 }
 
 export interface ConnectFamily {

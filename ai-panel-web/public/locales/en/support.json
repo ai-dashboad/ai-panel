@@ -38,6 +38,22 @@
       "needSave": "Save the bot token first.",
       "webhookUrl": "Webhook URL"
     },
+    "discord": {
+      "title": "Discord bot",
+      "desc": "Bind Discord for call-issue DMs and optional Chatwoot relay. Set the Interactions URL in the Discord Developer Portal.",
+      "enabled": "Enable Discord",
+      "botToken": "Bot token",
+      "publicKey": "Application public key (Ed25519 hex)",
+      "applicationId": "Application ID",
+      "guildId": "Guild ID (optional)",
+      "supportChannelId": "Support channel ID (optional)",
+      "opsWebhookUrl": "Ops webhook URL (optional)",
+      "inboxId": "Chatwoot API inbox ID (relay)",
+      "relayEnabled": "Enable Discord ↔ Chatwoot relay",
+      "gatewayEnabled": "Enable Bot Gateway for DMs (in-process)",
+      "interactionsUrl": "Interactions URL",
+      "chatwootWebhookUrl": "Chatwoot webhook URL"
+    },
     "email": {
       "title": "E-mail",
       "desc": "Fallback channel for every customer. Uses the SMTP server configured for the panel.",
@@ -57,6 +73,7 @@
       "desc": "The first channel that delivers wins; the others are used as fallback.",
       "up": "Move up",
       "down": "Move down",
+      "discord": "Discord",
       "telegram": "Telegram",
       "email": "E-mail"
     },
@@ -78,6 +95,7 @@
     }
   },
   "channel": {
+    "discord": "Discord",
     "telegram": "Telegram",
     "email": "E-mail",
     "webhook": "Webhook"
@@ -90,13 +108,33 @@
   "event": {
     "topup_success": "Top-up received",
     "balance_low": "Low balance",
+    "call_quota": "Call quota",
+    "call_unsupported": "Unsupported feature",
+    "call_context": "Context overflow",
+    "call_upstream": "Upstream errors",
     "test": "Test"
   },
   "me": {
     "tab": "Notifications",
     "title": "Notifications",
-    "desc": "Choose where we reach you about top-ups and your balance.",
+    "desc": "Choose where we reach you about top-ups, balance and call issues.",
     "off": "Notifications are not enabled on this server.",
+    "discord": {
+      "title": "Discord",
+      "unavailable": "Discord is not available on this server.",
+      "boundAs": "Linked as {{handle}}",
+      "bound": "Linked",
+      "paused": "Paused with /stop",
+      "notBound": "Not linked",
+      "link": "Link Discord",
+      "relink": "Link another account",
+      "unlink": "Unlink",
+      "unlinked": "Unlinked",
+      "useOAuth": "Use linked Discord login",
+      "steps": "In Discord, DM the bot or run /start with this code:",
+      "expires": "Code valid for 10 minutes.",
+      "linkedOk": "Discord linked"
+    },
     "telegram": {
       "title": "Telegram",
       "unavailable": "Telegram is not available on this server.",
@@ -116,7 +154,7 @@
     },
     "email": {
       "title": "E-mail",
-      "on": "Notifications also go to your account e-mail when Telegram is unavailable.",
+      "on": "Notifications also go to your account e-mail when Discord/Telegram are unavailable.",
       "unavailable": "E-mail notifications are not available on this server."
     },
     "events": {
@@ -124,7 +162,15 @@
       "topup_success": "Top-up received",
       "topup_success_desc": "When a payment is credited to your balance.",
       "balance_low": "Low balance",
-      "balance_low_desc": "At most once a day when your balance runs low."
+      "balance_low_desc": "At most once a day when your balance runs low.",
+      "call_quota": "Call blocked: insufficient quota",
+      "call_quota_desc": "When a gateway request is rejected for low balance.",
+      "call_unsupported": "Call blocked: unsupported feature",
+      "call_unsupported_desc": "When a request uses a feature the upstream does not support.",
+      "call_context": "Call blocked: context too large",
+      "call_context_desc": "When a prompt exceeds the upstream context window.",
+      "call_upstream": "Repeated upstream errors",
+      "call_upstream_desc": "When several recent calls fail upstream (merged, rate-limited)."
     },
     "saved": "Preference saved"
   },

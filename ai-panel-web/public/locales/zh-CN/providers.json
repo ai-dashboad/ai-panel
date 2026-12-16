@@ -95,6 +95,9 @@
   "preset": "预设",
   "selectPreset": "选择预设",
   "baseUrl": "基础 URL",
+  "keyBaseUrl": "密钥 Base URL（可选）",
+  "keyBaseUrlHint": "留空则使用提供商 Base URL；填写后该密钥可打到不同端点。",
+  "keyBaseUrlPlaceholder": "https://…（可选）",
   "protocol": "协议",
   "apiKeyOptionalHint": "现在可不填；获取模型时需要",
   "discoveredModels": "已发现的模型",
@@ -161,5 +164,16 @@
   "saveMappingFail": "保存映射失败",
   "deleteMappingFail": "删除映射失败",
   "deleteMappingTitle": "删除映射",
-  "deleteMappingContent": "确定删除「{{name}}」的映射吗？"
+  "deleteMappingContent": "确定删除「{{name}}」的映射吗？",
+  "capLookingUp": "正在查询上游能力…",
+  "capCardTitle": "上游能力",
+  "capFeatures": "特性",
+  "capNotFound": "尚未找到该供应商/模型的上游能力记录。",
+  "capSyncMaxOut": "同步到公共模型 MaxOut",
+  "capSyncExactOnly": "同步需要精确的公开模型名（不能是通配）。",
+  "capSyncOk": "公共模型 MaxOut 已更新：{{prev}} → {{next}}",
+  "capSyncFail": "同步公共模型 MaxOut 失败",
+  "clientBudgetTitle": "客户端输出预算",
+  "clientBudgetHint": "推荐本机上限：{{n}} tokens。请在编程客户端限制 max_tokens，避免一上来就请求超大输出。",
+  "upstreamSuggestedMaxOut": "上游建议 MaxOut：{{n}}"
 }

@@ -38,6 +38,22 @@
       "needSave": "请先保存机器人令牌。",
       "webhookUrl": "Webhook 地址"
     },
+    "discord": {
+      "title": "Discord 机器人",
+      "desc": "绑定 Discord 以接收调用问题私信，并可与 Chatwoot 双向中继。请在 Discord Developer Portal 配置 Interactions URL。",
+      "enabled": "启用 Discord",
+      "botToken": "Bot Token",
+      "publicKey": "Application Public Key（Ed25519 hex）",
+      "applicationId": "Application ID",
+      "guildId": "Guild ID（可选）",
+      "supportChannelId": "工单频道 ID（可选）",
+      "opsWebhookUrl": "运维 Webhook URL（可选）",
+      "inboxId": "Chatwoot API Inbox ID（中继）",
+      "relayEnabled": "启用 Discord ↔ Chatwoot 中继",
+      "gatewayEnabled": "启用 Bot Gateway 收私信（同进程）",
+      "interactionsUrl": "Interactions URL",
+      "chatwootWebhookUrl": "Chatwoot Webhook URL"
+    },
     "email": {
       "title": "邮件",
       "desc": "所有客户都可用的兜底渠道,使用面板已配置的 SMTP 服务器。",
@@ -57,6 +73,7 @@
       "desc": "按顺序尝试,第一个投递成功的渠道生效,其余作为兜底。",
       "up": "上移",
       "down": "下移",
+      "discord": "Discord",
       "telegram": "Telegram",
       "email": "邮件"
     },
@@ -78,6 +95,7 @@
     }
   },
   "channel": {
+    "discord": "Discord",
     "telegram": "Telegram",
     "email": "邮件",
     "webhook": "Webhook"
@@ -90,13 +108,33 @@
   "event": {
     "topup_success": "充值到账",
     "balance_low": "余额不足",
+    "call_quota": "调用额度",
+    "call_unsupported": "不支持特性",
+    "call_context": "上下文溢出",
+    "call_upstream": "上游错误",
     "test": "测试"
   },
   "me": {
     "tab": "通知",
     "title": "通知",
-    "desc": "选择我们通过哪里把充值和余额情况告诉你。",
+    "desc": "选择我们通过哪里把充值、余额与调用问题告诉你。",
     "off": "本站未启用通知功能。",
+    "discord": {
+      "title": "Discord",
+      "unavailable": "本站未提供 Discord 通知。",
+      "boundAs": "已绑定：{{handle}}",
+      "bound": "已绑定",
+      "paused": "已用 /stop 暂停",
+      "notBound": "未绑定",
+      "link": "绑定 Discord",
+      "relink": "绑定其他账号",
+      "unlink": "解除绑定",
+      "unlinked": "已解除绑定",
+      "useOAuth": "使用已登录的 Discord",
+      "steps": "在 Discord 向机器人私信或执行 /start，并附上绑定码：",
+      "expires": "绑定码 10 分钟内有效。",
+      "linkedOk": "Discord 已绑定"
+    },
     "telegram": {
       "title": "Telegram",
       "unavailable": "本站未提供 Telegram 通知。",
@@ -116,7 +154,7 @@
     },
     "email": {
       "title": "邮件",
-      "on": "Telegram 不可用时,通知会发送到账号邮箱。",
+      "on": "Discord/Telegram 不可用时,通知会发送到账号邮箱。",
       "unavailable": "本站未提供邮件通知。"
     },
     "events": {
@@ -124,7 +162,15 @@
       "topup_success": "充值到账",
       "topup_success_desc": "付款成功并计入余额时通知。",
       "balance_low": "余额不足",
-      "balance_low_desc": "余额偏低时提醒,每天最多一次。"
+      "balance_low_desc": "余额偏低时提醒,每天最多一次。",
+      "call_quota": "调用被拒：余额不足",
+      "call_quota_desc": "网关因余额不足拒绝请求时通知。",
+      "call_unsupported": "调用被拒：不支持的特性",
+      "call_unsupported_desc": "请求使用了上游不支持的特性时通知。",
+      "call_context": "调用被拒：上下文过长",
+      "call_context_desc": "提示词超过上游上下文窗口时通知。",
+      "call_upstream": "上游连续报错",
+      "call_upstream_desc": "短时多次上游失败时合并提醒（限频）。"
     },
     "saved": "偏好已保存"
   },

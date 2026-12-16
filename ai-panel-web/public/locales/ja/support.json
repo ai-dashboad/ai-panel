@@ -38,6 +38,22 @@
       "needSave": "先にボットトークンを保存してください。",
       "webhookUrl": "Webhook URL"
     },
+    "discord": {
+      "title": "Discord ボット",
+      "desc": "呼び出し問題の DM と任意の Chatwoot 中継用。Discord Developer Portal で Interactions URL を設定してください。",
+      "enabled": "Discord を有効化",
+      "botToken": "Bot トークン",
+      "publicKey": "Application Public Key (Ed25519 hex)",
+      "applicationId": "Application ID",
+      "guildId": "Guild ID（任意）",
+      "supportChannelId": "サポートチャンネル ID（任意）",
+      "opsWebhookUrl": "運用 Webhook URL（任意）",
+      "inboxId": "Chatwoot API Inbox ID（中継）",
+      "relayEnabled": "Discord ↔ Chatwoot 中継を有効化",
+      "gatewayEnabled": "DM 受信用 Bot Gateway（同一プロセス）",
+      "interactionsUrl": "Interactions URL",
+      "chatwootWebhookUrl": "Chatwoot Webhook URL"
+    },
     "email": {
       "title": "メール",
       "desc": "すべての顧客に使えるフォールバックです。パネルに設定済みの SMTP サーバーを使用します。",
@@ -57,13 +73,14 @@
       "desc": "先に配信できたチャンネルが使われ、残りはフォールバックです。",
       "up": "上へ",
       "down": "下へ",
+      "discord": "Discord",
       "telegram": "Telegram",
       "email": "メール"
     },
     "test": {
       "button": "自分にテスト送信",
       "title": "テスト結果",
-      "none": "何も送信されませんでした。先に Telegram を連携するかメールを有効にしてください。",
+      "none": "何も送信されませんでした。先に Discord/Telegram を連携するかメールを有効にしてください。",
       "failed": "テストに失敗しました"
     },
     "log": {
@@ -78,6 +95,7 @@
     }
   },
   "channel": {
+    "discord": "Discord",
     "telegram": "Telegram",
     "email": "メール",
     "webhook": "Webhook"
@@ -95,8 +113,24 @@
   "me": {
     "tab": "通知",
     "title": "通知",
-    "desc": "チャージや残高についての連絡方法を選びます。",
+    "desc": "チャージ・残高・呼び出し問題の連絡方法を選びます。",
     "off": "このサーバーでは通知が有効になっていません。",
+    "discord": {
+      "title": "Discord",
+      "unavailable": "このサーバーでは Discord を利用できません。",
+      "boundAs": "連携済み: {{handle}}",
+      "bound": "連携済み",
+      "paused": "/stop で停止中",
+      "notBound": "未連携",
+      "link": "Discord を連携",
+      "relink": "別のアカウントを連携",
+      "unlink": "連携解除",
+      "unlinked": "連携を解除しました",
+      "useOAuth": "ログイン済み Discord を使う",
+      "steps": "Discord でボットに DM、または /start にこのコードを付けて実行:",
+      "expires": "コードの有効期限は 10 分です。",
+      "linkedOk": "Discord を連携しました"
+    },
     "telegram": {
       "title": "Telegram",
       "unavailable": "このサーバーでは Telegram を利用できません。",
@@ -116,7 +150,7 @@
     },
     "email": {
       "title": "メール",
-      "on": "Telegram が使えない場合、アカウントのメールにも通知します。",
+      "on": "Discord/Telegram が使えない場合、アカウントのメールにも通知します。",
       "unavailable": "このサーバーではメール通知を利用できません。"
     },
     "events": {
@@ -124,7 +158,15 @@
       "topup_success": "チャージ完了",
       "topup_success_desc": "支払いが残高に反映されたとき。",
       "balance_low": "残高不足",
-      "balance_low_desc": "残高が少ないとき、1 日 1 回まで。"
+      "balance_low_desc": "残高が少ないとき、1 日 1 回まで。",
+      "call_quota": "呼び出し拒否: 残高不足",
+      "call_quota_desc": "残高不足でゲートウェイが拒否したとき。",
+      "call_unsupported": "呼び出し拒否: 非対応機能",
+      "call_unsupported_desc": "上流非対応の機能を使ったとき。",
+      "call_context": "呼び出し拒否: コンテキスト超過",
+      "call_context_desc": "プロンプトが上流コンテキスト上限を超えたとき。",
+      "call_upstream": "上流エラーの連続",
+      "call_upstream_desc": "短時間に複数回上流失敗したとき（統合・制限あり）。"
     },
     "saved": "設定を保存しました"
   },

@@ -96,6 +96,12 @@ func seedIfEmpty(db *gorm.DB) error {
 	if err := EnsureRechargeCatalog(db); err != nil {
 		return err
 	}
+	if err := ensureSysDict(db); err != nil {
+		return err
+	}
+	if err := ensureUpstreamCaps(db, false); err != nil {
+		return err
+	}
 	return nil
 }
 

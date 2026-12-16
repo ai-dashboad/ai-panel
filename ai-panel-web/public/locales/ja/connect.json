@@ -44,6 +44,15 @@
     "none": "利用可能なモデルがありません",
     "recommended": "おすすめ"
   },
+  "budget": {
+    "title": "出力予算",
+    "hint": "選択中の {{model}} のカタログ推奨出力上限は {{n}} トークンです。",
+    "envLabel": "ローカル環境変数の例",
+    "note": "コーディングクライアント側で出力予算を制限し、過大な max_tokens を送らないでください。ゲートウェイも上流上限に合わせて調整します。"
+  },
+  "notifyTip": "「設定 → 通知」で Discord または Telegram を連携すると、呼び出し問題（残高不足・非対応機能・コンテキスト超過など）を受け取れます。",
+  "notifyTipAction": "通知設定",
+
   "os": {
     "unix": "macOS / Linux",
     "windows": "Windows PowerShell"

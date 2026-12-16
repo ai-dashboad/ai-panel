@@ -25,6 +25,26 @@ var templates = map[string]map[string]tpl{
 		langZH: {"余额不足提醒", "您的余额仅剩 ${balance},请及时充值以免 API Key 无法使用:{url}"},
 		langJA: {"残高が少なくなっています", "現在の残高は ${balance} です。API キーを引き続き使うにはチャージしてください: {url}"},
 	},
+	"call_quota": {
+		langEN: {"API call blocked: insufficient quota", "A request for {model} was rejected because your balance is too low.\nTop up: {url}\nConnect guide: {connectUrl}"},
+		langZH: {"调用被拒：余额不足", "模型 {model} 的请求因余额不足被拒绝。\n充值:{url}\n接入指南:{connectUrl}"},
+		langJA: {"API 呼び出し拒否: 残高不足", "{model} へのリクエストが残高不足で拒否されました。\nチャージ: {url}\n接続ガイド: {connectUrl}"},
+	},
+	"call_unsupported": {
+		langEN: {"API call blocked: unsupported feature", "A request for {model} used a feature the upstream does not support ({feature}).\nSee Connect: {connectUrl}"},
+		langZH: {"调用被拒：不支持的特性", "模型 {model} 的请求使用了上游不支持的特性（{feature}）。\n见接入页:{connectUrl}"},
+		langJA: {"API 呼び出し拒否: 非対応機能", "{model} へのリクエストが上流非対応の機能（{feature}）を使いました。\n接続: {connectUrl}"},
+	},
+	"call_context": {
+		langEN: {"API call blocked: context too large", "A request for {model} exceeded the upstream context window.\nTips: {connectUrl}"},
+		langZH: {"调用被拒：上下文过长", "模型 {model} 的请求超过上游上下文窗口。\n提示:{connectUrl}"},
+		langJA: {"API 呼び出し拒否: コンテキスト超過", "{model} へのリクエストが上流のコンテキスト上限を超えました。\nヒント: {connectUrl}"},
+	},
+	"call_upstream": {
+		langEN: {"Repeated upstream errors", "Several recent calls for {model} failed upstream ({detail}).\nUsage: {usageUrl}"},
+		langZH: {"上游连续报错", "模型 {model} 近期多次上游失败（{detail}）。\n用量:{usageUrl}"},
+		langJA: {"上流エラーが続いています", "{model} への最近の呼び出しが上流で複数回失敗しました（{detail}）。\n利用状況: {usageUrl}"},
+	},
 	"test": {
 		langEN: {"Test notification", "This is a test message from AI Panel. Delivery works."},
 		langZH: {"测试通知", "这是来自 AI Panel 的测试消息,投递正常。"},
@@ -33,7 +53,10 @@ var templates = map[string]map[string]tpl{
 }
 
 // NotificationEvents lists the events a user can switch on/off, in display order.
-var NotificationEvents = []string{"topup_success", "balance_low"}
+var NotificationEvents = []string{
+	"topup_success", "balance_low",
+	"call_quota", "call_unsupported", "call_context", "call_upstream",
+}
 
 func isUserEvent(e string) bool {
 	for _, v := range NotificationEvents {
@@ -78,14 +101,24 @@ func render(event, lang string, vars map[string]string) (subject, body string, o
 // Telegram bot reply texts.
 var botTexts = map[string]map[string]string{
 	"bound": {
-		langEN: "Linked. You will receive top-up and balance notifications here.\nSend /stop to pause them, /resume to turn them back on.",
-		langZH: "绑定成功。充值到账和余额提醒会发到这里。\n发送 /stop 暂停通知,/resume 恢复通知。",
-		langJA: "連携しました。チャージ完了や残高通知がここに届きます。\n/stop で停止、/resume で再開できます。",
+		langEN: "Linked. You will receive top-up, balance and call-issue notifications here.\nSend /stop to pause them, /resume to turn them back on.",
+		langZH: "绑定成功。充值、余额与调用问题通知会发到这里。\n发送 /stop 暂停通知,/resume 恢复通知。",
+		langJA: "連携しました。チャージ・残高・呼び出し問題の通知がここに届きます。\n/stop で停止、/resume で再開できます。",
+	},
+	"bound_discord": {
+		langEN: "Linked. You will receive notifications here as Discord DMs.\nUse /stop or /resume to pause or resume.",
+		langZH: "绑定成功。通知将以 Discord 私信发送。\n使用 /stop 或 /resume 暂停或恢复。",
+		langJA: "連携しました。通知はこの Discord DM に届きます。\n/stop または /resume で停止・再開できます。",
 	},
 	"help": {
 		langEN: "To link this chat, open the website → Settings → Notifications and press \"Link Telegram\".\nCommands: /stop, /resume, /help",
 		langZH: "绑定本会话:请在网站「设置 → 通知」中点击「绑定 Telegram」。\n命令:/stop、/resume、/help",
 		langJA: "このチャットを連携するには、サイトの「設定 → 通知」で「Telegram を連携」を押してください。\nコマンド: /stop /resume /help",
+	},
+	"help_discord": {
+		langEN: "To link Discord, open the website → Settings → Notifications and press \"Link Discord\", then run /start with the code (or use OAuth).\nCommands: /stop, /resume, /help",
+		langZH: "绑定 Discord：请在网站「设置 → 通知」点击「绑定 Discord」，再用绑定码执行 /start（或使用已登录的 OAuth）。\n命令:/stop、/resume、/help",
+		langJA: "Discord 連携はサイトの「設定 → 通知」で「Discord を連携」し、コード付き /start を実行（または OAuth）してください。\nコマンド: /stop /resume /help",
 	},
 	"badcode": {
 		langEN: "This link code is invalid or expired. Please start again from the website.",
@@ -96,6 +129,11 @@ var botTexts = map[string]map[string]string{
 		langEN: "This Telegram account is already linked to another user. Unlink it there first.",
 		langZH: "该 Telegram 账号已绑定到另一个用户,请先在对方账户中解绑。",
 		langJA: "この Telegram は別のユーザーに連携済みです。先にそちらで解除してください。",
+	},
+	"taken_discord": {
+		langEN: "This Discord account is already linked to another user. Unlink it there first.",
+		langZH: "该 Discord 账号已绑定到另一个用户,请先在对方账户中解绑。",
+		langJA: "この Discord は別のユーザーに連携済みです。先にそちらで解除してください。",
 	},
 	"stopped": {
 		langEN: "Notifications paused. Send /resume to turn them back on.",

@@ -23,6 +23,7 @@ func supportModels() []interface{} {
 		&ContactBindCode{},
 		&NotificationPref{},
 		&NotificationLog{},
+		&SupportChannelThread{},
 	}
 }
 
@@ -101,3 +102,17 @@ type NotificationLog struct {
 }
 
 func (NotificationLog) TableName() string { return "t_notification_log" }
+
+// SupportChannelThread maps an external chat thread (e.g. Discord DM / channel thread)
+// to a Chatwoot conversation for the Discord ↔ Chatwoot relay.
+type SupportChannelThread struct {
+	ID                     int64     `gorm:"primaryKey"`
+	Channel                string    `gorm:"size:16;not null;uniqueIndex:ux_support_thread"`
+	ExternalThreadID       string    `gorm:"size:64;not null;uniqueIndex:ux_support_thread"`
+	ChatwootConversationID int64     `gorm:"not null;index"`
+	UserID                 int64     `gorm:"index;not null;default:0"`
+	UpdatedAt              time.Time `gorm:"not null"`
+	CreatedAt              time.Time
+}
+
+func (SupportChannelThread) TableName() string { return "t_support_channel_thread" }

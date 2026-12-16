@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  Alert,
   Button,
   Col,
   Drawer,
@@ -20,6 +21,7 @@ import {
 } from 'antd'
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { modelApi } from '@/api/model'
+import { sysdictApi } from '@/api/sysdict'
 import type { CatalogModel, ModelGroup, PriceUnit } from '@/types/model'
 import { FALLBACK_GROUPS, FALLBACK_MODELS, PROVIDER_META } from '@/data/catalogFallback'
 import ModelCard from '@/components/ModelCard'
@@ -27,7 +29,7 @@ import { useI18n } from '@/i18n/useI18n'
 import './ModelsPage.scss'
 
 export default function ModelsPage() {
-  const { t } = useI18n(['models', 'common'])
+  const { t } = useI18n(['models', 'providers', 'common'])
   const [loading, setLoading] = useState(true)
   const [models, setModels] = useState<CatalogModel[]>([])
   const [groups, setGroups] = useState<ModelGroup[]>([])
@@ -48,6 +50,7 @@ export default function ModelsPage() {
 
   const [modelDialog, setModelDialog] = useState(false)
   const [savingModel, setSavingModel] = useState(false)
+  const [upstreamTip, setUpstreamTip] = useState<number | null>(null)
   const [editingModelId, setEditingModelId] = useState('')
   const [modelForm] = Form.useForm()
 
@@ -249,6 +252,7 @@ export default function ModelsPage() {
 
   const handleOpenModelDialog = (m?: CatalogModel) => {
     setEditingModelId(m?.id || '')
+    setUpstreamTip(null)
     modelForm.setFieldsValue({
       id: m?.id || '',
       displayName: m?.displayName || '',
@@ -259,6 +263,14 @@ export default function ModelsPage() {
       enabled: m?.enabled !== false,
     })
     setModelDialog(true)
+    if (m?.id && m?.provider) {
+      void sysdictApi
+        .lookupCap(m.provider, m.id)
+        .then((res) => {
+          if (res.data?.found && res.data.maxOutputTokens > 0) setUpstreamTip(res.data.maxOutputTokens)
+        })
+        .catch(() => undefined)
+    }
   }
 
   const handleSaveModel = async () => {
@@ -556,6 +568,15 @@ export default function ModelsPage() {
           <Form.Item name="enabled" label={t('models.fieldEnabled')} valuePropName="checked" initialValue={true}>
             <Switch />
           </Form.Item>
+          {upstreamTip != null && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 8 }}
+              message={t('providers.upstreamSuggestedMaxOut', { n: upstreamTip, defaultValue: `Upstream suggested MaxOut: ${upstreamTip}` })}
+              data-testid="model-upstream-maxout"
+            />
+          )}
         </Form>
       </Modal>
     </div>

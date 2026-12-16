@@ -31,13 +31,35 @@ const SETTINGS_VIEW = {
   webhookUrl: 'https://panel.example.com/api/v1/support/telegram/webhook',
   smtp: true,
   dashboardAppUrl: 'https://panel.example.com/support/context?key=dash-key-1',
+  discordInteractionsUrl: 'https://panel.example.com/api/v1/support/discord/interactions',
+  chatwootWebhookUrl: 'https://panel.example.com/api/v1/support/chatwoot/webhook',
   settings: {
     enabled: true,
-    chatwoot: { baseUrl: 'https://chat.example.com', accountId: '1', apiToken: '********', websiteToken: 'web-tok', identityKey: '********', dashboardKey: '********' },
+    chatwoot: {
+      baseUrl: 'https://chat.example.com',
+      accountId: '1',
+      apiToken: '********',
+      websiteToken: 'web-tok',
+      identityKey: '********',
+      dashboardKey: '********',
+      inboxId: '12',
+      webhookSecret: '********',
+    },
     telegram: { enabled: true, botToken: '********', botUsername: 'panel_bot', webhookSecret: '********' },
+    discord: {
+      enabled: true,
+      botToken: '********',
+      publicKey: 'abc',
+      applicationId: 'app1',
+      guildId: '',
+      supportChannelId: '',
+      opsWebhookUrl: '',
+      relayEnabled: true,
+      gatewayEnabled: false,
+    },
     email: { enabled: true },
     webhook: { enabled: false, url: '', secret: '' },
-    channels: ['telegram', 'email'],
+    channels: ['discord', 'telegram', 'email'],
     publicBaseUrl: '',
   },
 }
@@ -62,6 +84,8 @@ test.describe('support: admin settings', () => {
     await expect(page.getByTestId('support-tg-token')).toHaveValue('********')
     await expect(page.getByTestId('support-dash-url')).toHaveValue(/support\/context\?key=/)
     await expect(page.getByTestId('support-tg-bot')).toContainText('@panel_bot')
+    await expect(page.getByTestId('support-discord-card')).toBeVisible()
+    await expect(page.getByTestId('support-dc-enabled')).toBeVisible()
 
     // recent deliveries
     await expect(page.getByText('alice')).toBeVisible()
@@ -126,17 +150,36 @@ test.describe('support: admin settings', () => {
 
 const PREFS = {
   enabled: true,
+  discordOAuthReady: false,
   channels: {
+    discord: { available: true, bound: false, optIn: false },
     telegram: { available: true, bound: false, optIn: false, bot: 'panel_bot' },
     email: { available: true, bound: false, optIn: true },
   },
   events: [
     { event: 'topup_success', enabled: true },
     { event: 'balance_low', enabled: true },
+    { event: 'call_quota', enabled: true },
   ],
 }
 
 test.describe('support: my notifications', () => {
+  test('shows Discord bind entry and link code', async ({ page }) => {
+    await seedUser(page)
+    await mockApi(page, {
+      handlers: {
+        'GET /support/preferences': () => ok(PREFS),
+        'POST /support/bind/start': () =>
+          ok({ code: 'dcodexyz', expiresAt: '2030-01-01T00:00:00Z', bot: 'app1', deepLink: '' }),
+      },
+    })
+    await page.goto('/settings/notifications')
+    await expect(page.getByTestId('notify-discord')).toBeVisible()
+    await expect(page.getByTestId('dc-status')).toContainText('Not linked')
+    await page.getByTestId('dc-link').click()
+    await expect(page.getByTestId('dc-code')).toContainText('/start dcodexyz')
+  })
+
   test('link Telegram with a one-time code, then unlink', async ({ page }) => {
     await seedUser(page)
     let bound = false

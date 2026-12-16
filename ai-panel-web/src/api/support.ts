@@ -1,6 +1,6 @@
 import { del, get, post, put } from './request'
 
-export type SupportChannel = 'telegram' | 'email'
+export type SupportChannel = 'discord' | 'telegram' | 'email'
 
 export interface SupportSettings {
   enabled: boolean
@@ -11,8 +11,21 @@ export interface SupportSettings {
     websiteToken: string
     identityKey: string
     dashboardKey: string
+    inboxId?: string
+    webhookSecret?: string
   }
   telegram: { enabled: boolean; botToken: string; botUsername: string; webhookSecret: string }
+  discord: {
+    enabled: boolean
+    botToken: string
+    publicKey: string
+    applicationId: string
+    guildId: string
+    supportChannelId: string
+    opsWebhookUrl: string
+    relayEnabled: boolean
+    gatewayEnabled: boolean
+  }
   email: { enabled: boolean }
   webhook: { enabled: boolean; url: string; secret: string }
   channels: SupportChannel[]
@@ -24,6 +37,8 @@ export interface SupportSettingsView {
   maskedValue: string
   baseUrl: string
   webhookUrl: string
+  discordInteractionsUrl?: string
+  chatwootWebhookUrl?: string
   smtp: boolean
   dashboardAppUrl?: string
 }
@@ -67,7 +82,8 @@ export interface ChannelState {
 
 export interface Preferences {
   enabled: boolean
-  channels: { telegram: ChannelState; email: ChannelState }
+  channels: { discord: ChannelState; telegram: ChannelState; email: ChannelState }
+  discordOAuthReady?: boolean
   events: { event: string; enabled: boolean }[]
 }
 
@@ -90,6 +106,7 @@ export interface CustomerContext {
   requests7d?: number
   spend7d?: number
   telegram?: boolean
+  discord?: boolean
   orders?: {
     orderNo: string
     purpose: string
@@ -113,8 +130,9 @@ export const supportApi = {
   widget: () => get<WidgetConfig>('/support/widget', { skipErrorToast: true }),
   preferences: () => get<Preferences>('/support/preferences'),
   savePreferences: (events: Record<string, boolean>) => put<Preferences>('/support/preferences', { events }),
-  bindStart: (channel: 'telegram') => post<BindStart>('/support/bind/start', { channel }),
-  unbind: (channel: 'telegram') => del<Preferences>(`/support/bindings/${channel}`),
+  bindStart: (channel: 'telegram' | 'discord') => post<BindStart>('/support/bind/start', { channel }),
+  bindDiscordOAuth: () => post<Preferences>('/support/bind/discord-oauth'),
+  unbind: (channel: 'telegram' | 'discord') => del<Preferences>(`/support/bindings/${channel}`),
 
   /** Public, key-gated (Chatwoot Dashboard App). Never toasts. */
   context: (params: { key: string; identifier?: string; email?: string }) =>

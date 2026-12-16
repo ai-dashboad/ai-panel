@@ -13,9 +13,13 @@ import (
 
 // Event names.
 const (
-	TopupSuccess = "topup_success" // balance top-up credited
-	BalanceLow   = "balance_low"   // user balance fell under the alert threshold
-	Test         = "test"          // admin "send a test notification"
+	TopupSuccess    = "topup_success"    // balance top-up credited
+	BalanceLow      = "balance_low"      // user balance fell under the alert threshold
+	CallQuota       = "call_quota"       // gateway rejected for insufficient_quota
+	CallUnsupported = "call_unsupported" // capability gate rejected the request
+	CallContext     = "call_context"     // prompt exceeded context window
+	CallUpstream    = "call_upstream"    // repeated short-window upstream 4xx/5xx
+	Test            = "test"             // admin "send a test notification"
 )
 
 // Event is one thing that happened. Vars carry display values only (never secrets).

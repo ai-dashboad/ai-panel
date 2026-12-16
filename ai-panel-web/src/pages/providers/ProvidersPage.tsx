@@ -279,6 +279,7 @@ export default function ProvidersPage() {
       providerId: key.providerId,
       keyName: key.keyName,
       apiKey: '', // Don't show existing key
+      baseUrl: key.baseUrl || '',
       enabled: key.enabled,
       weight: key.weight,
       priority: key.priority ?? 0,
@@ -294,6 +295,7 @@ export default function ProvidersPage() {
       const data: any = {
         providerId: values.providerId,
         keyName: values.keyName,
+        baseUrl: values.baseUrl || '',
         enabled: values.enabled,
         weight: values.weight ?? 100,
         priority: values.priority ?? 0,
@@ -851,6 +853,9 @@ export default function ProvidersPage() {
             <Input.Password
               placeholder={editingKey ? t('providers.keepExisting') : t('providers.enterApiKey')}
             />
+          </Form.Item>
+          <Form.Item name="baseUrl" label={t('providers.keyBaseUrl')} extra={t('providers.keyBaseUrlHint')}>
+            <Input placeholder={t('providers.keyBaseUrlPlaceholder')} />
           </Form.Item>
           <Row gutter={20}>
             <Col span={12}>

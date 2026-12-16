@@ -81,6 +81,8 @@ func (s *SupportService) context(w http.ResponseWriter, r *http.Request) {
 	}
 	var tg data.ContactIdentity
 	s.DB.Where("user_id = ? AND channel = ?", u.ID, data.ContactTelegram).Limit(1).Find(&tg)
+	var dc data.ContactIdentity
+	s.DB.Where("user_id = ? AND channel = ?", u.ID, data.ContactDiscord).Limit(1).Find(&dc)
 
 	response.WriteOK(w, map[string]interface{}{
 		"found":    true,
@@ -98,5 +100,6 @@ func (s *SupportService) context(w http.ResponseWriter, r *http.Request) {
 		"spend7d":      spend7,
 		"orders":       outOrders,
 		"telegram":     tg.ID != 0 && tg.OptIn,
+		"discord":      dc.ID != 0 && dc.OptIn,
 	})
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
+	"github.com/ai-dashboad/ai-panel/backend/internal/modelcaps"
 	bizerr "github.com/ai-dashboad/ai-panel/backend/pkg/errors"
 	mw "github.com/ai-dashboad/ai-panel/backend/pkg/middleware"
 	"github.com/ai-dashboad/ai-panel/backend/pkg/response"
@@ -21,6 +22,7 @@ func (s *ModelService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/models", s.createModel)
 	mux.HandleFunc("GET /api/v1/models/providers", mw.AdminOnly(s.DB, s.listProviders))
 	mux.HandleFunc("PUT /api/v1/models/{modelId}", s.updateModel)
+	mux.HandleFunc("POST /api/v1/models/{modelId}/apply-upstream-cap", mw.AdminOnly(s.DB, s.applyUpstreamCap))
 	mux.HandleFunc("DELETE /api/v1/models/{modelId}", s.deleteModel)
 	mux.HandleFunc("GET /api/v1/models/{modelId}", s.getModel)
 	mux.HandleFunc("GET /api/v1/model-groups", s.listGroups)
@@ -260,6 +262,55 @@ func (s *ModelService) deleteModel(w http.ResponseWriter, r *http.Request) {
 	s.DB.Model(&data.Model{}).Where("model_id = ?", r.PathValue("modelId")).
 		Updates(map[string]interface{}{"deleted": true, "enabled": false, "updated_at": time.Now()})
 	response.WriteOK(w, nil)
+}
+
+// applyUpstreamCap lowers catalog max_output_tokens to the upstream capability ceiling.
+func (s *ModelService) applyUpstreamCap(w http.ResponseWriter, r *http.Request) {
+	var m data.Model
+	if err := s.DB.Where("model_id = ? AND deleted = ?", r.PathValue("modelId"), false).First(&m).Error; err != nil {
+		response.WriteFail(w, 200, bizerr.ModelNotFound, "Model not found")
+		return
+	}
+	var body struct {
+		ProviderCode  string `json:"providerCode"`
+		UpstreamModel string `json:"upstreamModel"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	up := strings.TrimSpace(body.UpstreamModel)
+	if up == "" {
+		response.WriteFail(w, 200, bizerr.ParamError, "upstreamModel required")
+		return
+	}
+	provider := strings.TrimSpace(body.ProviderCode)
+	if provider == "" {
+		provider = m.ProviderCode
+	}
+	cap, ok := modelcaps.Lookup(provider, up)
+	if !ok || cap.MaxOut <= 0 {
+		if fb := modelcaps.ProviderFallback(provider); fb > 0 {
+			cap.MaxOut = fb
+			ok = true
+		}
+	}
+	if !ok || cap.MaxOut <= 0 {
+		response.WriteFail(w, 200, bizerr.ParamError, "no upstream output ceiling found")
+		return
+	}
+	old := 0
+	if m.MaxOutputTokens != nil {
+		old = *m.MaxOutputTokens
+	}
+	newVal := cap.MaxOut
+	if old > 0 && old < newVal {
+		newVal = old // never raise; only tighten
+	}
+	m.MaxOutputTokens = &newVal
+	m.UpdatedAt = time.Now()
+	_ = s.DB.Save(&m).Error
+	response.WriteOK(w, map[string]any{
+		"modelId": m.ModelID, "previousMaxOutputTokens": old, "maxOutputTokens": newVal,
+		"upstreamMaxOut": cap.MaxOut, "providerCode": provider, "upstreamModel": up,
+	})
 }
 
 func (s *ModelService) replaceLabels(modelID string, labels []string, provider string) {

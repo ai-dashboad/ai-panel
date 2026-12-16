@@ -31,6 +31,7 @@ import (
 	skill "github.com/ai-dashboad/ai-panel/backend/app/skill/service"
 	subscription "github.com/ai-dashboad/ai-panel/backend/app/subscription/service"
 	support "github.com/ai-dashboad/ai-panel/backend/app/support/service"
+	sysdict "github.com/ai-dashboad/ai-panel/backend/app/sysdict/service"
 	system "github.com/ai-dashboad/ai-panel/backend/app/system"
 	user "github.com/ai-dashboad/ai-panel/backend/app/user/service"
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
@@ -67,6 +68,7 @@ func main() {
 	if err := data.SeedIfEmpty(db); err != nil {
 		helper.Fatal(err)
 	}
+	data.InstallModelcapsStore(db)
 	if !demo.Enabled() {
 		data.InitUpstreamSecrets(db) // encrypt plaintext provider keys at rest (idempotent)
 	}
@@ -115,6 +117,7 @@ func main() {
 	(&session.SessionService{DB: db}).RegisterRoutes(mux)
 	(&routing.RoutingService{DB: db}).RegisterRoutes(mux)
 	(&admin.AdminService{DB: db}).RegisterRoutes(mux)
+	(&sysdict.SysDictService{DB: db}).RegisterRoutes(mux)
 	(&delivery.DeliveryService{DB: db}).RegisterRoutes(mux)
 	(&recharge.RechargeService{DB: db}).RegisterRoutes(mux)
 	(&payment.PaymentService{DB: db}).RegisterRoutes(mux)

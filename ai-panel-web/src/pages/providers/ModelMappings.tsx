@@ -1,13 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Form, Input, Modal, Select, Space, Switch, Table, Tag, message } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, SyncOutlined } from '@ant-design/icons'
 import { modelMappingApi } from '@/api/modelMapping'
+import { modelApi } from '@/api/model'
+import { sysdictApi } from '@/api/sysdict'
 import type { ModelMapping, ModelMappingInput } from '@/types/modelMapping'
 import type { Provider } from '@/types/provider'
 import { useI18n } from '@/i18n/useI18n'
 
 interface Props {
   providers: Provider[]
+}
+
+type CapLookup = {
+  found: boolean
+  providerCode: string
+  modelId: string
+  maxInputTokens: number
+  maxOutputTokens: number
+  features: string[]
+  allowedParams: string[]
+  recommendedClientMaxOut: number
 }
 
 /** Admin CRUD for public → upstream model name mappings (GET/POST/PUT/DELETE /admin/model-mappings). */
@@ -19,6 +32,14 @@ export default function ModelMappings({ providers }: Props) {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<ModelMapping | null>(null)
   const [form] = Form.useForm()
+  const [cap, setCap] = useState<CapLookup | null>(null)
+  const [capLoading, setCapLoading] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const lookupTimer = useRef<number | null>(null)
+
+  const providerCode = Form.useWatch('providerCode', form)
+  const upstreamModel = Form.useWatch('upstreamModel', form)
+  const publicModel = Form.useWatch('publicModel', form)
 
   const load = async () => {
     setLoading(true)
@@ -37,8 +58,33 @@ export default function ModelMappings({ providers }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    if (!open) return
+    const up = String(upstreamModel || '').trim()
+    if (!up || up.includes('*')) {
+      setCap(null)
+      return
+    }
+    if (lookupTimer.current) window.clearTimeout(lookupTimer.current)
+    lookupTimer.current = window.setTimeout(async () => {
+      setCapLoading(true)
+      try {
+        const res = await sysdictApi.lookupCap(String(providerCode || '').trim(), up)
+        setCap(res.data)
+      } catch {
+        setCap(null)
+      } finally {
+        setCapLoading(false)
+      }
+    }, 350)
+    return () => {
+      if (lookupTimer.current) window.clearTimeout(lookupTimer.current)
+    }
+  }, [open, providerCode, upstreamModel])
+
   const openCreate = () => {
     setEditing(null)
+    setCap(null)
     form.resetFields()
     form.setFieldsValue({ enabled: true, providerCode: '', groupCodes: [] })
     setOpen(true)
@@ -46,6 +92,7 @@ export default function ModelMappings({ providers }: Props) {
 
   const openEdit = (row: ModelMapping) => {
     setEditing(row)
+    setCap(null)
     form.setFieldsValue({
       publicModel: row.publicModel,
       upstreamModel: row.upstreamModel,
@@ -109,6 +156,34 @@ export default function ModelMappings({ providers }: Props) {
       },
     })
   }
+
+  const syncMaxOut = async () => {
+    const pub = String(publicModel || '').trim()
+    const up = String(upstreamModel || '').trim()
+    if (!pub || pub.includes('*') || !up || up.includes('*')) {
+      message.warning(t('providers.capSyncExactOnly'))
+      return
+    }
+    setSyncing(true)
+    try {
+      const res = await modelApi.applyUpstreamCap(pub, {
+        providerCode: String(providerCode || '').trim() || undefined,
+        upstreamModel: up,
+      })
+      message.success(
+        t('providers.capSyncOk', {
+          prev: res.data.previousMaxOutputTokens || '—',
+          next: res.data.maxOutputTokens,
+        }),
+      )
+    } catch (err: any) {
+      message.error(err?.message || t('providers.capSyncFail'))
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  const exactPublic = !!String(publicModel || '').trim() && !String(publicModel || '').includes('*')
 
   return (
     <div className="mappings-section" data-testid="model-mappings">
@@ -190,6 +265,7 @@ export default function ModelMappings({ providers }: Props) {
         okText={t('providers.save')}
         cancelText={t('common.cancel')}
         destroyOnHidden
+        width={640}
       >
         <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t('providers.wildcardHint')} />
         <Form form={form} layout="vertical">
@@ -226,6 +302,65 @@ export default function ModelMappings({ providers }: Props) {
             <Switch />
           </Form.Item>
         </Form>
+
+        {(capLoading || cap) && (
+          <div className="mapping-cap" data-testid="mapping-cap-card" style={{ marginTop: 8 }}>
+            {capLoading && !cap ? (
+              <Alert type="info" showIcon message={t('providers.capLookingUp')} />
+            ) : cap?.found ? (
+              <>
+                <Alert
+                  type="success"
+                  showIcon
+                  message={t('providers.capCardTitle')}
+                  description={
+                    <Space wrap size={[12, 4]}>
+                      <span>
+                        MaxIn: <code>{cap.maxInputTokens || '—'}</code>
+                      </span>
+                      <span>
+                        MaxOut: <code>{cap.maxOutputTokens || '—'}</code>
+                      </span>
+                      {cap.features?.length > 0 && (
+                        <span>
+                          {t('providers.capFeatures')}: {cap.features.join(', ')}
+                        </span>
+                      )}
+                    </Space>
+                  }
+                />
+                <div style={{ marginTop: 12 }}>
+                  <Button
+                    icon={<SyncOutlined />}
+                    loading={syncing}
+                    disabled={!exactPublic}
+                    onClick={() => void syncMaxOut()}
+                    data-testid="mapping-sync-maxout"
+                  >
+                    {t('providers.capSyncMaxOut')}
+                  </Button>
+                  {!exactPublic && (
+                    <p className="section-hint" style={{ marginTop: 8 }}>
+                      {t('providers.capSyncExactOnly')}
+                    </p>
+                  )}
+                </div>
+                {cap.recommendedClientMaxOut > 0 && (
+                  <Alert
+                    style={{ marginTop: 12 }}
+                    type="info"
+                    showIcon
+                    message={t('providers.clientBudgetTitle')}
+                    description={t('providers.clientBudgetHint', { n: cap.recommendedClientMaxOut })}
+                    data-testid="mapping-client-budget"
+                  />
+                )}
+              </>
+            ) : (
+              <Alert type="warning" showIcon message={t('providers.capNotFound')} />
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   )

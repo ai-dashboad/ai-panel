@@ -8,10 +8,27 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 
 ## [Unreleased]
 
+### Added
+- Admin dashboard shows relay business metrics for the selected window: revenue (customer charges),
+  gross margin vs upstream cost basis, customer count and active payers — alongside request volume.
+  Admin no longer sees a personal “balance is zero” go-live banner (pool/upstream tips only when needed).
+- Mapping editor ↔ upstream caps: lookup card, sync catalog MaxOut, client output-budget tip; Connect page
+  “Output budget” section. See `docs/GATEWAY_CAPS.md`.
+- Discord customer notifications (bind via OAuth or code, DM priority over Telegram/email) and in-process
+  Discord ↔ Chatwoot relay; call-issue events (`call_quota` / `call_unsupported` / `call_context` /
+  `call_upstream`) with rate limits. See `docs/SUPPORT.md` §4.6 / §10.
+  **Migration v8** (`t_support_channel_thread`) — rollback restores the previous program, not thread-map data.
+- System dictionary (`t_sys_dict_*`) and upstream capability table (`t_upstream_model_cap`), seeded on install;
+  admin UI at `/admin/dict` (aliases, context policy, param profiles, caps resync). See `docs/GATEWAY_CAPS.md`.
+  **Migration v7** — rollback restores the previous program, not admin-edited dict/caps data.
+- Gateway capability gate (vision / tools / JSON), same-protocol param stripping, optional `fail_closed` context
+  policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
+
 ### Fixed
-- Gateway clamps `max_tokens` to the upstream provider ceiling (Groq 16384) so Claude Code / Cursor-style clients
-  that send Anthropic-sized budgets still work when a catalog model is mapped onto a free OpenAI-compatible upstream.
-  Prepaid balance holds use the same ceiling so oversized client budgets do not 402 before the clamp.
+- Gateway fits `max_tokens` to catalog `maxOutputTokens`, upstream caps (DB then embed, keyed by the **mapped**
+  model), provider fallbacks (e.g. Groq 16384), and remaining context when input size is known — so Claude Code /
+  Cursor-style clients with oversized budgets still work on Groq/Qwen and similar. Prepaid holds use the same fit.
+  Refresh embed with `bash scripts/sync-model-caps.sh`; resync seed rows from System dict.
 - API keys now persist `expiresAt` and enforce `allowedModels` on buffered proxy routes and `/v1/models` (LLM paths already enforced).
 - Admin → Payments no longer crashes on the public demo (it answered a masked placeholder the page did not expect);
   it now explains that payment settings are hidden there.

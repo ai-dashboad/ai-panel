@@ -33,9 +33,10 @@ func TestNGreaterThanOneRejectedForAnthropicUpstream(t *testing.T) {
 func TestClampMaxTokensForGroqProvider(t *testing.T) {
 	high := 64000
 	c := &llmCall{
-		client: protoAnthropic,
-		body:   []byte(`{"model":"claude-sonnet-4-5","max_tokens":64000,"messages":[{"role":"user","content":"x"}]}`),
-		model:  data.Model{MaxOutputTokens: &high},
+		client:  protoAnthropic,
+		body:    []byte(`{"model":"claude-sonnet-4-5","max_tokens":64000,"messages":[{"role":"user","content":"x"}]}`),
+		model:   data.Model{ModelID: "claude-sonnet-4-5", MaxOutputTokens: &high},
+		modelID: "claude-sonnet-4-5",
 	}
 	out, e := c.payloadFor(protoChat, "groq")
 	if e != nil {
@@ -43,6 +44,25 @@ func TestClampMaxTokensForGroqProvider(t *testing.T) {
 	}
 	raw := mustMap(t, out)
 	if got := int(num(raw["max_tokens"])); got != 16384 {
-		t.Fatalf("want max_tokens=16384 for groq, got %d", got)
+		t.Fatalf("want max_tokens=16384 for groq fallback, got %d", got)
+	}
+}
+
+func TestClampMaxTokensUsesUpstreamCapsTable(t *testing.T) {
+	high := 64000
+	c := &llmCall{
+		client:  protoAnthropic,
+		body:    []byte(`{"model":"claude-sonnet-4-5","max_tokens":64000,"messages":[{"role":"user","content":"x"}]}`),
+		model:   data.Model{ModelID: "claude-sonnet-4-5", MaxOutputTokens: &high},
+		modelID: "claude-sonnet-4-5",
+	}
+	c.kp.upModel = "qwen/qwen3.8-27b"
+	out, e := c.payloadFor(protoChat, "groq")
+	if e != nil {
+		t.Fatalf("payloadFor: %+v", e)
+	}
+	raw := mustMap(t, out)
+	if got := int(num(raw["max_tokens"])); got != 16384 {
+		t.Fatalf("want max_tokens=16384 from upstream caps, got %d", got)
 	}
 }

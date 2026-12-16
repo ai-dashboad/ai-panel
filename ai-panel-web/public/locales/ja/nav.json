@@ -32,5 +32,6 @@
   "publicConsole": "コンソール",
   "publicFooter": "AI Gateway · セルフホストの OpenAI / Anthropic 互換ゲートウェイ · BYOK",
   "publicFooterSignIn": "ログイン",
-  "support": "サポート"
+  "support": "サポート",
+  "dict": "システム辞書"
 }

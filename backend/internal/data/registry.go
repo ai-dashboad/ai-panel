@@ -42,6 +42,9 @@ func AllModels() []interface{} {
 		&SubscriptionPlan{},
 		&PaymentOrder{},
 		&PaymentSetting{},
+		&SysDictType{},
+		&SysDictItem{},
+		&UpstreamModelCap{},
 	}
 	// auth feature groups own their model lists (and migrations v2 / v3) in separate files
 	ms = append(ms, authCoreModels()...)

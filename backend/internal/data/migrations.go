@@ -18,6 +18,8 @@ func builtinMigrations() []Migration {
 		{Version: 4, Name: "support: contact identities, bind codes, notification prefs and log", Up: migrateV4Support},
 		{Version: 5, Name: "user: force-change flag for admin resets", Up: migrateV5UserMustChange},
 		{Version: 6, Name: "subscription: plan catalog for approve-time quota credit", Up: migrateV6SubscriptionPlan},
+		{Version: 7, Name: "sys dict + upstream model caps + provider key base_url", Up: migrateV7SysDictAndCaps},
+		{Version: 8, Name: "support: Discord↔Chatwoot channel thread map", Up: migrateV8SupportThread},
 	}
 }
 
@@ -30,6 +32,20 @@ func migrateV6SubscriptionPlan(tx *gorm.DB) error {
 		return err
 	}
 	return nil
+}
+
+// migrateV7SysDictAndCaps adds maintainable system dictionaries, upstream capability
+// rows, and optional per-key BaseURL for multi-endpoint key pools.
+func migrateV7SysDictAndCaps(tx *gorm.DB) error {
+	if err := tx.AutoMigrate(&SysDictType{}, &SysDictItem{}, &UpstreamModelCap{}, &ProviderAPIKey{}); err != nil {
+		return err
+	}
+	return nil
+}
+
+// migrateV8SupportThread adds Discord↔Chatwoot thread mapping for the in-process relay.
+func migrateV8SupportThread(tx *gorm.DB) error {
+	return tx.AutoMigrate(&SupportChannelThread{})
 }
 
 // LatestMigrationVersion is the highest version this binary knows.

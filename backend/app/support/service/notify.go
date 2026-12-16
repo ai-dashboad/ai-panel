@@ -35,6 +35,8 @@ type Notifier struct {
 	HTTP *http.Client
 	// TelegramAPI overrides https://api.telegram.org (tests).
 	TelegramAPI string
+	// DiscordAPI overrides https://discord.com/api/v10 (tests).
+	DiscordAPI string
 	// Mail overrides the SMTP sender (tests). Nil = mailer.FromEnv() per call; no SMTP = email unavailable.
 	Mail mailer.Sender
 	// Now overrides the clock (tests).
@@ -108,8 +110,15 @@ func (n *Notifier) Handle(ev eventbus.Event) []Attempt {
 			}
 		}
 	}
+	base := n.publicBase(st)
 	if _, ok := vars["url"]; !ok {
-		vars["url"] = n.publicBase(st) + "/recharge"
+		vars["url"] = base + "/recharge"
+	}
+	if _, ok := vars["connectUrl"]; !ok {
+		vars["connectUrl"] = base + "/connect"
+	}
+	if _, ok := vars["usageUrl"]; !ok {
+		vars["usageUrl"] = base + "/usage"
 	}
 
 	var attempts []Attempt
@@ -135,6 +144,8 @@ func (n *Notifier) Handle(ev eventbus.Event) []Attempt {
 	for _, ch := range st.Channels {
 		a := Attempt{Channel: ch}
 		switch ch {
+		case ChannelDiscord:
+			a = n.sendDiscordTo(st, user, subject, body)
 		case ChannelTelegram:
 			a = n.sendTelegramTo(st, user, subject, body)
 		case ChannelEmail:

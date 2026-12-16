@@ -5,6 +5,7 @@ import (
 	"log"
 	"math/rand"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -87,6 +88,7 @@ type Selection struct {
 	ProviderID int64
 	Name       string
 	Secret     string
+	BaseURL    string // optional per-key endpoint; empty → use provider.BaseURL
 }
 
 func (s Selection) String() string {
@@ -284,7 +286,10 @@ func (p *Pool) Pick(prov data.Provider, exclude map[int64]bool) (*Selection, Ski
 			avail = append(avail[:pick], avail[pick+1:]...)
 			continue
 		}
-		return &Selection{KeyID: c.row.ID, ProviderID: prov.ID, Name: c.row.KeyName, Secret: c.secret}, Skip{}
+		return &Selection{
+			KeyID: c.row.ID, ProviderID: prov.ID, Name: c.row.KeyName, Secret: c.secret,
+			BaseURL: strings.TrimSpace(c.row.BaseURL),
+		}, Skip{}
 	}
 	return nil, skip
 }

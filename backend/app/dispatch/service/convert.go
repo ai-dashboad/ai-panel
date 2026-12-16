@@ -34,8 +34,13 @@ func upstreamFor(p data.Provider, client pproto) pproto {
 }
 
 // upstreamURL builds the request URL for the given upstream protocol.
-func upstreamURL(p data.Provider, up pproto) string {
-	base := strings.TrimRight(p.BaseURL, "/")
+// baseOverride, when non-empty, replaces p.BaseURL (per-key multi-endpoint).
+func upstreamURL(p data.Provider, up pproto, baseOverride string) string {
+	base := p.BaseURL
+	if strings.TrimSpace(baseOverride) != "" {
+		base = baseOverride
+	}
+	base = strings.TrimRight(base, "/")
 	switch up {
 	case protoAnthropic:
 		if strings.HasSuffix(base, "/v1") {

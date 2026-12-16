@@ -44,6 +44,15 @@
     "none": "No models available",
     "recommended": "recommended"
   },
+  "budget": {
+    "title": "Output budget",
+    "hint": "For {{model}}, the catalog recommends capping output at {{n}} tokens.",
+    "envLabel": "Local environment example",
+    "note": "Set this in your coding client so it does not send oversized max_tokens. The gateway also fits requests to upstream ceilings."
+  },
+  "notifyTip": "Bind Discord or Telegram in Settings → Notifications to get call-issue alerts (quota, unsupported features, context overflow).",
+  "notifyTipAction": "Notifications",
+
   "os": {
     "unix": "macOS / Linux",
     "windows": "Windows PowerShell"

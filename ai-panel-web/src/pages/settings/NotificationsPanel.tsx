@@ -6,12 +6,12 @@ import './NotificationsPanel.scss'
 
 const { Text } = Typography
 
-/** Settings → Notifications: link Telegram, pick the events we notify about. */
+/** Settings → Notifications: link Telegram / Discord, pick the events we notify about. */
 export default function NotificationsPanel() {
   const { t } = useI18n(['support'])
   const [prefs, setPrefs] = useState<Preferences | null>(null)
   const [failed, setFailed] = useState(false)
-  const [bind, setBind] = useState<BindStart | null>(null)
+  const [bind, setBind] = useState<(BindStart & { channel: 'telegram' | 'discord' }) | null>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -37,9 +37,13 @@ export default function NotificationsPanel() {
     const timer = window.setInterval(async () => {
       tries += 1
       const p = await load()
-      if (p?.channels.telegram.bound) {
+      const bound =
+        bind.channel === 'telegram' ? p?.channels.telegram.bound : p?.channels.discord?.bound
+      if (bound) {
         setBind(null)
-        message.success(t('support.me.telegram.linkedOk'))
+        message.success(
+          bind.channel === 'telegram' ? t('support.me.telegram.linkedOk') : t('support.me.discord.linkedOk'),
+        )
       } else if (tries >= 40) {
         window.clearInterval(timer)
       }
@@ -47,21 +51,34 @@ export default function NotificationsPanel() {
     return () => window.clearInterval(timer)
   }, [bind, load, t])
 
-  const startLink = async () => {
+  const startLink = async (channel: 'telegram' | 'discord') => {
     setBusy(true)
     try {
-      setBind((await supportApi.bindStart('telegram')).data)
+      const data = (await supportApi.bindStart(channel)).data
+      setBind({ ...data, channel })
     } finally {
       setBusy(false)
     }
   }
 
-  const unlink = async () => {
+  const linkDiscordOAuth = async () => {
     setBusy(true)
     try {
-      setPrefs((await supportApi.unbind('telegram')).data)
+      setPrefs((await supportApi.bindDiscordOAuth()).data)
+      message.success(t('support.me.discord.linkedOk'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const unlink = async (channel: 'telegram' | 'discord') => {
+    setBusy(true)
+    try {
+      setPrefs((await supportApi.unbind(channel)).data)
       setBind(null)
-      message.success(t('support.me.telegram.unlinked'))
+      message.success(
+        channel === 'telegram' ? t('support.me.telegram.unlinked') : t('support.me.discord.unlinked'),
+      )
     } finally {
       setBusy(false)
     }
@@ -87,12 +104,57 @@ export default function NotificationsPanel() {
   }
 
   const tg = prefs.channels.telegram
+  const dc = prefs.channels.discord ?? { available: false, bound: false, optIn: false }
   const mail = prefs.channels.email
 
   return (
     <div className="notify-panel" data-testid="notify-panel">
       <h3>{t('support.me.title')}</h3>
       <p className="notify-panel__desc">{t('support.me.desc')}</p>
+
+      <Card size="small" className="notify-card" title={t('support.me.discord.title')} data-testid="notify-discord">
+        {!dc.available ? (
+          <Text type="secondary">{t('support.me.discord.unavailable')}</Text>
+        ) : (
+          <>
+            <Space wrap>
+              {dc.bound ? (
+                <Tag color={dc.optIn ? 'success' : 'warning'} data-testid="dc-status">
+                  {dc.optIn
+                    ? dc.handle
+                      ? t('support.me.discord.boundAs', { handle: dc.handle })
+                      : t('support.me.discord.bound')
+                    : t('support.me.discord.paused')}
+                </Tag>
+              ) : (
+                <Tag data-testid="dc-status">{t('support.me.discord.notBound')}</Tag>
+              )}
+              {prefs.discordOAuthReady && !dc.bound && (
+                <Button type="primary" loading={busy} onClick={() => void linkDiscordOAuth()} data-testid="dc-oauth">
+                  {t('support.me.discord.useOAuth')}
+                </Button>
+              )}
+              <Button loading={busy} onClick={() => void startLink('discord')} data-testid="dc-link">
+                {dc.bound ? t('support.me.discord.relink') : t('support.me.discord.link')}
+              </Button>
+              {dc.bound && (
+                <Button danger loading={busy} onClick={() => void unlink('discord')} data-testid="dc-unlink">
+                  {t('support.me.discord.unlink')}
+                </Button>
+              )}
+            </Space>
+            {bind?.channel === 'discord' && (
+              <div className="notify-bind" data-testid="dc-bind">
+                <p>{t('support.me.discord.steps')}</p>
+                <Text code copyable data-testid="dc-code">{`/start ${bind.code}`}</Text>
+                <div className="notify-bind__row">
+                  <Text type="secondary">{t('support.me.discord.expires')}</Text>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
 
       <Card size="small" className="notify-card" title={t('support.me.telegram.title')}>
         {!tg.available ? (
@@ -111,16 +173,16 @@ export default function NotificationsPanel() {
               ) : (
                 <Tag data-testid="tg-status">{t('support.me.telegram.notBound')}</Tag>
               )}
-              <Button type="primary" loading={busy} onClick={() => void startLink()} data-testid="tg-link">
+              <Button type="primary" loading={busy} onClick={() => void startLink('telegram')} data-testid="tg-link">
                 {tg.bound ? t('support.me.telegram.relink') : t('support.me.telegram.link')}
               </Button>
               {tg.bound && (
-                <Button danger loading={busy} onClick={() => void unlink()} data-testid="tg-unlink">
+                <Button danger loading={busy} onClick={() => void unlink('telegram')} data-testid="tg-unlink">
                   {t('support.me.telegram.unlink')}
                 </Button>
               )}
             </Space>
-            {bind && (
+            {bind?.channel === 'telegram' && (
               <div className="notify-bind" data-testid="tg-bind">
                 <p>{t('support.me.telegram.steps', { bot: bind.bot })}</p>
                 <Text code copyable data-testid="tg-code">{`/start ${bind.code}`}</Text>

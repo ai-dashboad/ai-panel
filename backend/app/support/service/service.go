@@ -30,6 +30,9 @@ type SupportService struct {
 	syncMu sync.Mutex
 	syncAt map[int64]time.Time // last Chatwoot sync per user (throttle)
 	ctxLim *failLimiter
+
+	gwMu      sync.Mutex
+	discordGW *discordGateway
 }
 
 func (s *SupportService) notifier() *Notifier {
@@ -49,10 +52,13 @@ func (s *SupportService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/support/preferences", mw.UserOnly(s.getPreferences))
 	mux.HandleFunc("PUT /api/v1/support/preferences", mw.UserOnly(s.putPreferences))
 	mux.HandleFunc("POST /api/v1/support/bind/start", mw.UserOnly(s.bindStart))
+	mux.HandleFunc("POST /api/v1/support/bind/discord-oauth", mw.UserOnly(s.bindDiscordOAuth))
 	mux.HandleFunc("DELETE /api/v1/support/bindings/{channel}", mw.UserOnly(s.unbind))
 
 	// authenticated by a shared secret, not a JWT (see each handler)
 	mux.HandleFunc("POST /api/v1/support/telegram/webhook", s.telegramWebhook)
+	mux.HandleFunc("POST /api/v1/support/discord/interactions", s.discordInteractions)
+	mux.HandleFunc("POST /api/v1/support/chatwoot/webhook", s.chatwootWebhook)
 	mux.HandleFunc("GET /api/v1/support/context", s.context)
 
 	// admin
@@ -66,6 +72,7 @@ func (s *SupportService) RegisterRoutes(mux *http.ServeMux) {
 	if !s.DisableSubscribe {
 		s.once.Do(func() { s.notifier().Subscribe() })
 	}
+	s.ensureDiscordGateway()
 }
 
 func fail(w http.ResponseWriter, code int, msg string) { response.WriteFail(w, 200, code, msg) }

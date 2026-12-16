@@ -6,10 +6,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
-	"gorm.io/gorm"
 )
 
 type tgUpdate struct {
@@ -78,7 +76,7 @@ func (s *SupportService) handleTelegramMessage(st Settings, chatID int64, userna
 			reply("help", lang)
 			return
 		}
-		switch s.consumeBindCode(arg, ext, username, lang) {
+		switch s.consumeBindCodeFor(arg, data.ContactTelegram, ext, username, lang) {
 		case bindOK:
 			reply("bound", lang)
 		case bindTaken:
@@ -112,54 +110,7 @@ const (
 	bindTaken
 )
 
-// consumeBindCode atomically spends a code and (re)binds the chat to the code's user.
+// consumeBindCode is kept for older call sites / tests; Discord uses consumeBindCodeFor.
 func (s *SupportService) consumeBindCode(code, ext, username, lang string) bindResult {
-	if len(code) > 64 {
-		return bindBad
-	}
-	result := bindBad
-	now := time.Now()
-	err := data.RetryTx(s.DB, func(tx *gorm.DB) error {
-		result = bindBad
-		// the chat may belong to someone else already: refuse before burning the code
-		var existing data.ContactIdentity
-		var bc data.ContactBindCode
-		if err := tx.Where("code_hash = ? AND used_at IS NULL AND expires_at > ?", hashCode(code), now).Limit(1).Find(&bc).Error; err != nil {
-			return err
-		}
-		if bc.ID == 0 || bc.Channel != data.ContactTelegram {
-			return nil
-		}
-		if err := tx.Where("channel = ? AND external_id = ?", data.ContactTelegram, ext).Limit(1).Find(&existing).Error; err != nil {
-			return err
-		}
-		if existing.ID != 0 && existing.UserID != bc.UserID {
-			result = bindTaken
-			return nil
-		}
-		r := tx.Model(&data.ContactBindCode{}).Where("id = ? AND used_at IS NULL", bc.ID).Update("used_at", now)
-		if r.Error != nil {
-			return r.Error
-		}
-		if r.RowsAffected == 0 {
-			return nil // lost the race: someone else spent it
-		}
-		// one telegram identity per user: replace whatever was bound before
-		if err := tx.Where("user_id = ? AND channel = ?", bc.UserID, data.ContactTelegram).Delete(&data.ContactIdentity{}).Error; err != nil {
-			return err
-		}
-		id := data.ContactIdentity{
-			UserID: bc.UserID, Channel: data.ContactTelegram, ExternalID: ext, Handle: username,
-			Locale: normalizeLang(lang), OptIn: true, VerifiedAt: now, CreatedAt: now,
-		}
-		if err := tx.Create(&id).Error; err != nil {
-			return err
-		}
-		result = bindOK
-		return nil
-	})
-	if err != nil {
-		return bindBad
-	}
-	return result
+	return s.consumeBindCodeFor(code, data.ContactTelegram, ext, username, lang)
 }

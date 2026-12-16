@@ -32,5 +32,6 @@
   "publicConsole": "控制台",
   "publicFooter": "AI Gateway · 自托管的 OpenAI / Anthropic 兼容网关 · 自带上游密钥(BYOK)",
   "publicFooterSignIn": "登录",
-  "support": "客服与通知"
+  "support": "客服与通知",
+  "dict": "系统字典"
 }

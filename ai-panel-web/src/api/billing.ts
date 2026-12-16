@@ -50,7 +50,22 @@ export interface UsageDaily {
   tokens: number[]
   cost: number[]
   modelDistribution: Array<{ name: string; value: number }>
-  totals: { requests: number; errors: number; tokens: number; cost: number; successRate: number }
+  totals: {
+    requests: number
+    errors: number
+    tokens: number
+    /** What customers were charged (after group multiplier × billing rate). */
+    cost: number
+    /** Raw upstream / model-catalog cost before markup. */
+    costBasis?: number
+    /** cost − costBasis (organisation scope). */
+    margin?: number
+    successRate: number
+    /** Non-admin users (organisation scope). */
+    customers?: number
+    /** Distinct payers with billing rows in the window (organisation scope). */
+    activeUsers?: number
+  }
 }
 
 export const billingApi = {

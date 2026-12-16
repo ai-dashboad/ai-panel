@@ -24,6 +24,7 @@ import AdminPoolPage from '@/pages/admin/PoolPage'
 import AdminAlertsPage from '@/pages/admin/AlertsPage'
 import AdminPaymentSettingsPage from '@/pages/admin/PaymentSettingsPage'
 import AdminSupportSettingsPage from '@/pages/admin/SupportSettingsPage'
+import AdminDictPage from '@/pages/admin/DictPage'
 import SupportContextPage from '@/pages/support/SupportContextPage'
 import RechargePage from '@/pages/recharge/RechargePage'
 import SubscriptionPage from '@/pages/subscription/SubscriptionPage'
@@ -131,6 +132,7 @@ export const router = createBrowserRouter([
               { path: '/admin/alerts', element: <AdminAlertsPage /> },
               { path: '/admin/payments', element: <AdminPaymentSettingsPage /> },
               { path: '/admin/support', element: <AdminSupportSettingsPage /> },
+              { path: '/admin/dict', element: <AdminDictPage /> },
               { path: '/subscription-requests', element: <SubscriptionPage /> },
               { path: '/delivery/platforms', element: <PlatformsPage /> },
               { path: '/delivery/skus', element: <SkusPage /> },
