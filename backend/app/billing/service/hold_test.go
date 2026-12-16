@@ -298,7 +298,7 @@ func TestConcurrentHoldsCannotOverdraw(t *testing.T) {
 		if won != 10 {
 			t.Fatalf("%d holds won, want exactly 10 (balance 1.0 / 0.1)", won)
 		}
-		if _, h, a := HoldTotals(db, 1); !approx(h, 1.0) || a != 0 {
+		if _, h, a := HoldTotals(db, 1); !approx(h, 1.0) || !approx(a, 0) {
 			t.Fatalf("held %v avail %v", h, a)
 		}
 	})

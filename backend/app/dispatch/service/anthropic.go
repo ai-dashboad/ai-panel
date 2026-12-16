@@ -128,8 +128,12 @@ func anthropicBlockToPart(b map[string]any) []cPart {
 	case "tool_result":
 		isErr, _ := b["is_error"].(bool)
 		return []cPart{{Kind: "tool_result", ForID: str(b["tool_use_id"]), Text: textOfParts(b["content"]), IsError: isErr}}
+	case "thinking":
+		return []cPart{{Kind: "thinking", Text: str(b["thinking"]), Signature: str(b["signature"])}}
+	case "redacted_thinking":
+		return []cPart{{Kind: "redacted_thinking", Text: str(b["data"]), Signature: str(b["signature"])}}
 	}
-	return nil // thinking / redacted_thinking / documents are dropped
+	return nil // documents / unknown blocks are dropped
 }
 
 // ---------- request: canonical -> anthropic ----------
@@ -229,6 +233,18 @@ func anthropicBlocks(m cMsg) []map[string]any {
 			if strings.TrimSpace(p.Text) != "" {
 				blocks = append(blocks, map[string]any{"type": "text", "text": p.Text})
 			}
+		case "thinking":
+			b := map[string]any{"type": "thinking", "thinking": p.Text}
+			if p.Signature != "" {
+				b["signature"] = p.Signature
+			}
+			blocks = append(blocks, b)
+		case "redacted_thinking":
+			b := map[string]any{"type": "redacted_thinking", "data": p.Text}
+			if p.Signature != "" {
+				b["signature"] = p.Signature
+			}
+			blocks = append(blocks, b)
 		case "image":
 			src := map[string]any{"type": "url", "url": p.URL}
 			if p.B64 != "" {

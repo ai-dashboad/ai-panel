@@ -11,6 +11,8 @@
 //	AI_PANEL_TEST_PG_DSN  use an existing server instead (a postgres:// or key=value DSN with
 //	                      permission to CREATE DATABASE); nothing is started
 //	AI_PANEL_TEST_PG=0    skip every PostgreSQL test
+//	AI_PANEL_TEST_MYSQL_DSN  optional MySQL DSN (user:pass@tcp(host:3306)/db?parseTime=true&loc=Local);
+//	                         EachDB runs a "mysql" subtest when set; otherwise that subtest is skipped
 //
 // Packages that run PostgreSQL tests should call testpg.Main from TestMain so the shared server
 // is stopped once at the end. Without TestMain the server is stopped as soon as the last test
@@ -30,6 +32,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -275,8 +278,9 @@ func OpenSQLite(t testing.TB) (*gorm.DB, string) {
 }
 
 // EachDB runs fn as a subtest against a fresh, EMPTY database of every supported test dialect:
-// "sqlite" always, "postgres" when a server is available (skipped otherwise). dsn lets the test
-// open additional connections ("instances") to the same database; driver is the dialect name.
+// "sqlite" always, "postgres" when a server is available (skipped otherwise), and "mysql" when
+// AI_PANEL_TEST_MYSQL_DSN is set (skipped otherwise). dsn lets the test open additional
+// connections ("instances") to the same database; driver is the dialect name.
 func EachDB(t *testing.T, fn func(t *testing.T, db *gorm.DB, driver, dsn string)) {
 	t.Helper()
 	t.Run("sqlite", func(t *testing.T) {
@@ -287,6 +291,73 @@ func EachDB(t *testing.T, fn func(t *testing.T, db *gorm.DB, driver, dsn string)
 		db, dsn := OpenPG(t)
 		fn(t, db, "postgres", dsn)
 	})
+	t.Run("mysql", func(t *testing.T) {
+		db, dsn := OpenMySQL(t)
+		fn(t, db, "mysql", dsn)
+	})
+}
+
+// OpenMySQL opens a connection using AI_PANEL_TEST_MYSQL_DSN, or skips the test when unset/unreachable.
+// Each call creates a unique empty database (like OpenPG) so concurrent/serial EachDB subtests do not share rows.
+func OpenMySQL(t *testing.T) (*gorm.DB, string) {
+	t.Helper()
+	base := strings.TrimSpace(os.Getenv("AI_PANEL_TEST_MYSQL_DSN"))
+	if base == "" {
+		t.Skip("AI_PANEL_TEST_MYSQL_DSN not set")
+	}
+	admin, err := gorm.Open(mysql.Open(base), &gorm.Config{Logger: logger.Discard})
+	if err != nil {
+		t.Skipf("mysql unavailable: %v", err)
+	}
+	adminSQL, _ := admin.DB()
+	if err := adminSQL.Ping(); err != nil {
+		_ = adminSQL.Close()
+		t.Skipf("mysql ping failed: %v", err)
+	}
+	name := fmt.Sprintf("aipanel_t_%d", atomic.AddInt64(&mysqlDBSeq, 1))
+	if err := admin.Exec("CREATE DATABASE `" + name + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci").Error; err != nil {
+		_ = adminSQL.Close()
+		t.Fatalf("mysql create db: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = admin.Exec("DROP DATABASE IF EXISTS `" + name + "`").Error
+		_ = adminSQL.Close()
+	})
+	dsn := mysqlReplaceDB(base, name)
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: logger.Discard})
+	if err != nil {
+		t.Fatalf("mysql open %s: %v", name, err)
+	}
+	sqlDB, _ := db.DB()
+	sqlDB.SetMaxOpenConns(8)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	return db, dsn
+}
+
+var mysqlDBSeq int64
+
+// mysqlReplaceDB swaps the database name in a go-sql-driver DSN (user:pass@tcp(host:port)/db?params).
+func mysqlReplaceDB(dsn, dbName string) string {
+	// strip scheme if present
+	dsn = strings.TrimPrefix(dsn, "mysql://")
+	slash := strings.Index(dsn, ")/")
+	if slash >= 0 {
+		rest := dsn[slash+2:]
+		q := strings.Index(rest, "?")
+		if q >= 0 {
+			return dsn[:slash+2] + dbName + rest[q:]
+		}
+		return dsn[:slash+2] + dbName
+	}
+	// key=value form fallback: append /dbName if no slash
+	if i := strings.LastIndex(dsn, "/"); i >= 0 {
+		q := strings.Index(dsn[i:], "?")
+		if q >= 0 {
+			return dsn[:i+1] + dbName + dsn[i+q:]
+		}
+		return dsn[:i+1] + dbName
+	}
+	return dsn + "/" + dbName
 }
 
 // Open opens another connection pool to an existing test database (a second "instance").
@@ -299,6 +370,8 @@ func Open(t testing.TB, driver, dsn string) *gorm.DB {
 	switch driver {
 	case "postgres":
 		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Discard})
+	case "mysql":
+		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: logger.Discard})
 	default:
 		db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Discard})
 	}
@@ -306,7 +379,7 @@ func Open(t testing.TB, driver, dsn string) *gorm.DB {
 		t.Fatalf("testpg: open %s: %v", driver, err)
 	}
 	sqlDB, _ := db.DB()
-	if driver == "postgres" {
+	if driver == "postgres" || driver == "mysql" {
 		sqlDB.SetMaxOpenConns(20)
 	} else {
 		sqlDB.SetMaxOpenConns(4)

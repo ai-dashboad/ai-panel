@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"net/http"
 	"strings"
 
 	"github.com/ai-dashboad/ai-panel/backend/internal/data"
@@ -43,4 +44,24 @@ func (s *ChatService) keyModelAllowed(keyID, modelID string) bool {
 		return false
 	}
 	return keyAllowsModel(k.AllowedModelsJSON, modelID)
+}
+
+// filterKeyAllowedModels drops catalog rows not on the caller's API-key allow-list.
+// Unauthenticated /v1/models calls are unchanged (no key → no extra filter).
+func (s *ChatService) filterKeyAllowedModels(r *http.Request, rows []data.Model) []data.Model {
+	_, keyID, ok := s.authenticate(r)
+	if !ok || keyID == "" {
+		return rows
+	}
+	var k data.APIKey
+	if err := s.DB.Select("id", "allowed_models").Where("key_id = ?", keyID).First(&k).Error; err != nil {
+		return nil
+	}
+	out := make([]data.Model, 0, len(rows))
+	for _, m := range rows {
+		if keyAllowsModel(k.AllowedModelsJSON, m.ModelID) {
+			out = append(out, m)
+		}
+	}
+	return out
 }

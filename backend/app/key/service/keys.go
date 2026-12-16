@@ -67,7 +67,11 @@ func (s *KeyService) create(w http.ResponseWriter, r *http.Request) {
 	}
 	row, full, err := s.issue(uid, req)
 	if err != nil {
-		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		code := bizerr.InternalError
+		if strings.Contains(err.Error(), "expiresAt") {
+			code = bizerr.ParamError
+		}
+		response.WriteFail(w, 200, code, err.Error())
 		return
 	}
 	response.WriteOK(w, keyDTO(row, full))
@@ -144,6 +148,14 @@ func (s *KeyService) update(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.ParamError, msg)
 		return
 	}
+	if req.ExpiresAt != nil {
+		exp, err := parseExpiresAt(*req.ExpiresAt)
+		if err != nil {
+			response.WriteFail(w, 200, bizerr.ParamError, err.Error())
+			return
+		}
+		row.ExpiresAt = exp // nil clears expiry when "" sent
+	}
 	row.RateLimitOverride = req.RateLimitPerMinute
 	row.TPMLimitOverride = req.TokenLimitPerMinute
 	row.ConcurrencyOverride = req.MaxConcurrency
@@ -177,8 +189,19 @@ func (s *KeyService) regenerate(w http.ResponseWriter, r *http.Request) {
 	old.Deleted = true
 	old.UpdatedAt = time.Now()
 	s.DB.Save(&old)
-	row, full, err := s.issue(uid, createKeyReq{Name: old.Name, Description: old.Description, RateLimitPerMinute: old.RateLimitOverride,
-		TokenLimitPerMinute: old.TPMLimitOverride, MaxConcurrency: old.ConcurrencyOverride})
+	var models []string
+	if old.AllowedModelsJSON != "" {
+		_ = json.Unmarshal([]byte(old.AllowedModelsJSON), &models)
+	}
+	var expStr *string
+	if old.ExpiresAt != nil {
+		s := old.ExpiresAt.UTC().Format(time.RFC3339)
+		expStr = &s
+	}
+	row, full, err := s.issue(uid, createKeyReq{
+		Name: old.Name, Description: old.Description, AllowedModels: models, ExpiresAt: expStr,
+		RateLimitPerMinute: old.RateLimitOverride, TokenLimitPerMinute: old.TPMLimitOverride, MaxConcurrency: old.ConcurrencyOverride,
+	})
 	if err != nil {
 		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
 		return
@@ -234,6 +257,9 @@ func (s *KeyService) doValidate(apiKey, model string) map[string]interface{} {
 	if row.ExpiresAt != nil && row.ExpiresAt.Before(time.Now()) {
 		return map[string]interface{}{"valid": false, "reason": "expired"}
 	}
+	if model != "" && !keyAllowsModelJSON(row.AllowedModelsJSON, model) {
+		return map[string]interface{}{"valid": false, "reason": "model not allowed"}
+	}
 	now := time.Now()
 	row.LastUsedAt = &now
 	s.DB.Save(&row)
@@ -249,18 +275,69 @@ func (s *KeyService) issue(userID int64, req createKeyReq) (data.APIKey, string,
 		b, _ := json.Marshal(req.AllowedModels)
 		allowed = string(b)
 	}
+	exp, err := parseExpiresAtPtr(req.ExpiresAt)
+	if err != nil {
+		return data.APIKey{}, "", err
+	}
 	now := time.Now()
 	row := data.APIKey{
 		UserID: userID, KeyID: keyID, KeyHash: hashKey(full), KeyPrefix: prefix,
 		Name: req.Name, Description: req.Description, Status: 1,
 		AllowedModelsJSON: allowed, RateLimitOverride: req.RateLimitPerMinute,
 		TPMLimitOverride: req.TokenLimitPerMinute, ConcurrencyOverride: req.MaxConcurrency,
-		CreatedAt: now, UpdatedAt: now,
+		ExpiresAt: exp, CreatedAt: now, UpdatedAt: now,
 	}
 	if err := s.DB.Create(&row).Error; err != nil {
 		return row, "", err
 	}
 	return row, full, nil
+}
+
+// parseExpiresAtPtr accepts RFC3339 / date-only; empty string clears; nil means omit.
+func parseExpiresAtPtr(raw *string) (*time.Time, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	return parseExpiresAt(*raw)
+}
+
+func parseExpiresAt(raw string) (*time.Time, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02T15:04:05Z07:00", "2006-01-02"} {
+		if t, err := time.Parse(layout, raw); err == nil {
+			return &t, nil
+		}
+	}
+	return nil, fmt.Errorf("expiresAt must be RFC3339 or YYYY-MM-DD")
+}
+
+func keyAllowsModelJSON(allowedJSON, modelID string) bool {
+	allowedJSON = strings.TrimSpace(allowedJSON)
+	if allowedJSON == "" || allowedJSON == "null" || allowedJSON == "[]" {
+		return true
+	}
+	var allowed []string
+	if err := json.Unmarshal([]byte(allowedJSON), &allowed); err != nil {
+		return false
+	}
+	if len(allowed) == 0 {
+		return true
+	}
+	m := strings.ToLower(strings.TrimSpace(modelID))
+	for _, a := range allowed {
+		a = strings.ToLower(strings.TrimSpace(a))
+		switch {
+		case a == "":
+		case a == "*" || a == m:
+			return true
+		case strings.HasSuffix(a, "*") && strings.HasPrefix(m, strings.TrimSuffix(a, "*")):
+			return true
+		}
+	}
+	return false
 }
 
 func keyDTO(row data.APIKey, full string) map[string]interface{} {

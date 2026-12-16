@@ -50,8 +50,8 @@ func (u *cUsage) merge(o cUsage) {
 
 // cPart is one piece of a message.
 type cPart struct {
-	Kind      string // text | image | tool_use | tool_result
-	Text      string // text, or tool_result content
+	Kind      string // text | image | tool_use | tool_result | thinking | redacted_thinking
+	Text      string // text, tool_result content, or thinking text
 	MediaType string // image
 	B64       string // image: base64 payload
 	URL       string // image: remote URL
@@ -59,6 +59,7 @@ type cPart struct {
 	Name      string // tool_use name
 	Args      string // tool_use arguments (JSON text)
 	ForID     string // tool_result: id of the tool_use it answers
+	Signature string // Anthropic thinking signature (opaque)
 	IsError   bool
 }
 
@@ -79,16 +80,18 @@ type cToolChoice struct {
 
 // cReq is the canonical request used for cross-protocol conversion.
 type cReq struct {
-	Model       string
-	System      string
-	Messages    []cMsg
-	Tools       []cTool
-	ToolChoice  *cToolChoice
-	MaxTokens   int
-	Temperature *float64
-	TopP        *float64
-	Stop        []string
-	Stream      bool
+	Model          string
+	System         string
+	Messages       []cMsg
+	Tools          []cTool
+	ToolChoice     *cToolChoice
+	MaxTokens      int
+	Temperature    *float64
+	TopP           *float64
+	Stop           []string
+	Stream         bool
+	N              int             // OpenAI chat n; 0/1 = single candidate
+	ResponseFormat json.RawMessage // OpenAI response_format object (raw)
 }
 
 type cToolCall struct{ ID, Name, Args string }

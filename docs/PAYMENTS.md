@@ -6,8 +6,9 @@ a provider is only offered to users when it is **enabled and fully configured** 
 "apply → admin fulfils via Delivery" flow.
 
 > **Honesty note:** every adapter is covered by unit tests (signing, verification, tamper/replay rejection, idempotent
-> crediting) that run without network. **None has been exercised against a live provider account.** Do a real
-> small-amount payment per provider before announcing it. See `docs/DELIVERY.md`.
+> crediting) that run without network. **Stripe test-mode** CreatePayment against `api.stripe.com` plus signed webhook
+> Settle was exercised via `scripts/smoke-payment-stripe.sh`. Other providers still need a real small-amount run.
+> See `docs/DELIVERY.md`.
 
 ## How it works
 

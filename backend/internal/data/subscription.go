@@ -9,6 +9,7 @@ type SubscriptionRequest struct {
 	Username   string `gorm:"size:64"`
 	Email      string `gorm:"size:128;not null"`
 	Service    string `gorm:"size:32;not null;index"` // claude | chatgpt | other
+	PlanCode   string `gorm:"size:64;index"`          // optional catalog plan; credited on approve
 	Note       string `gorm:"type:text"`
 	Status     string `gorm:"size:32;not null;default:pending;index"` // pending | approved | rejected | cancelled
 	AdminNote  string `gorm:"type:text"`

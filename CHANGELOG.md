@@ -9,11 +9,19 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ## [Unreleased]
 
 ### Fixed
+- API keys now persist `expiresAt` and enforce `allowedModels` on buffered proxy routes and `/v1/models` (LLM paths already enforced).
 - Admin → Payments no longer crashes on the public demo (it answered a masked placeholder the page did not expect);
   it now explains that payment settings are hidden there.
+- Model mapping names accept a leading `@` so Cloudflare Workers AI ids (`@cf/...`, `@hf/...`) can be configured.
 
 ### Added
-- _Nothing yet._
+- Cross-protocol: preserve Anthropic thinking, pass `response_format`, reject silent `n>1` conversion to non-chat upstreams.
+- Local Docker verification harness: MySQL hold matrix (`scripts/verify-mysql-holds.sh`), install verify, long-stream opt-in; `make verify-local-docker`.
+- Marketplace delivery webhook + auto-fulfill (API key + quota + template); subscription plan catalog with approve-time credit (migration v6).
+- Redis multi-replica verification script (`scripts/verify-redis-cluster.sh`); DELIVERY aligned with CLUSTER_STATE (Redis backend already shipped).
+- Stripe test-mode payment smoke (`scripts/smoke-payment-stripe.sh`); DELIVERY marks Stripe live-verified, other channels still not.
+- Real-upstream smoke script (`scripts/smoke-real-upstream.sh`) exercised against free channels: NVIDIA NIM, Groq, Cloudflare Workers AI, local Ollama; see DELIVERY.
+- Capability-matrix smoke (`scripts/smoke-upstream-capabilities.sh`): live chat/messages/responses + tools + JSON object across free upstreams; see DELIVERY.
 
 ## [0.9.0] - 2026-12-13
 

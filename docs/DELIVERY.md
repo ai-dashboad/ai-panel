@@ -29,15 +29,15 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | Per-user billing rate | **Done** | `cost × group × userRate`; UI shows marked-up $ |
 | Quota allocate / pool | **Done** | Users & Quota + Model Pool |
 | Top-up → Delivery | **Done (manual)** | Fallback when no payment provider is enabled |
-| Online payment (balance top-up + SKU) | **Code done; not live-verified** | Stripe, Epay, Alipay, WeChat Native, USDT-TRC20 — see below and [PAYMENTS.md](PAYMENTS.md) |
-| Gateway protocols | **Code + mock-verified; no real upstream run** | chat / messages / responses with true SSE streaming and cross-protocol conversion — see [Gateway streaming & protocol matrix](#gateway-streaming--protocol-matrix). embeddings / images / WAND are buffered pass-through (unchanged) |
-| Rate limits (RPM / TPM / concurrency) + prepaid balance hold | **Code + mock-verified; single-process, in-memory** | See [Rate limits & prepaid holds](#rate-limits--prepaid-holds) and [LIMITS_AND_BILLING.md](LIMITS_AND_BILLING.md) |
-| Channels: key pool, cooldown / circuit breaker, health check, model mapping, upstream keys encrypted | **Code + mock-verified; single-process, in-memory pool state** | See [Channels](#channels-key-pool-health-model-mapping-key-encryption) and [CHANNELS.md](CHANNELS.md) |
+| Online payment (balance top-up + SKU) | **Stripe test-mode live; others code-only** | Stripe ✅ test CreatePayment+Settle; Epay/Alipay/WeChat/USDT still ❌ live — see [PAYMENTS.md](PAYMENTS.md) |
+| Gateway protocols | **Code + mock-verified; live free-upstream capability matrix** | chat / messages / responses (stream + non-stream), tools, `response_format=json_object` live against NVIDIA NIM / Groq / Cloudflare Workers AI / Ollama — see matrix + `scripts/smoke-upstream-capabilities.sh`. embeddings / images / WAND still buffered pass-through |
+| Rate limits (RPM / TPM / concurrency) + prepaid balance hold | **Code + mock-verified; Redis optional for multi-replica** | See [Rate limits & prepaid holds](#rate-limits--prepaid-holds) and [LIMITS_AND_BILLING.md](LIMITS_AND_BILLING.md) |
+| Channels: key pool, cooldown / circuit breaker, health check, model mapping, upstream keys encrypted | **Code + mock-verified; Redis optional for shared pool state** | See [Channels](#channels-key-pool-health-model-mapping-key-encryption) and [CHANNELS.md](CHANNELS.md) |
 | Playwright page E2E | **Done** | Console UI smoke |
-| Real upstream LLM call | **Ops-dependent** | Needs Provider keys + balance; **never exercised against a real vendor** (only [MOCK_UPSTREAM.md](MOCK_UPSTREAM.md)) |
-| Marketplace auto-delivery | **Not shipped** | Roadmap |
-| Subscription plan engine | **Partial** | Request workflow only |
-| VPS one-click install (`deploy/install.sh`) | **Generated + locally smoke-tested; not run on a real VPS** | See [Deployment & upgrade status](#deployment--upgrade-status) |
+| Real upstream LLM call | **Verified (local free channels + hosted ai.dtok.io)** | **Local** 2026-12-16: NIM / Groq / CF Workers AI / Ollama; capability matrix **38 OK** via `smoke-upstream-capabilities.sh`. **Hosted** `https://ai.dtok.io` (v0.9.0) 2026-12-16: seeded NIM + Groq; `SMOKE_PANEL_URL=https://ai.dtok.io SMOKE_CAP_MODELS="smoke-chat smoke-groq" AI_PANEL_SMOKE_CAPABILITIES=1 ./scripts/smoke-upstream-capabilities.sh` → **16 OK** (chat/messages/responses × stream+non-stream, tools, json_object). Hosted CF mapping blocked on 0.9.0 (`@` model id rejected; fix is on main, not deployed). Seeded OpenAI/Anthropic/Google/DeepSeek/Moonshot key rows exist but live chat failed (502 / invalid key / upstream unavailable). Ollama not on hosted. |
+| Marketplace auto-delivery | **MVP shipped** | `POST /api/v1/webhooks/{platform}` (HMAC) + fulfill (user/key/quota/template); admin `/fulfill` & retry call the same path. No Taobao/Xianyu official API. |
+| Subscription plan engine | **Partial (MVP)** | Request workflow + plan catalog (`t_subscription_plan`); approve credits `creditUsd`. No auto-renew / Stripe subscriptions. |
+| VPS one-click install (`deploy/install.sh`) | **Generated + locally smoke-tested; Docker harness available** | `scripts/docker-verify-install.sh` + `make verify-local-docker`. Real remote VPS still operator-run. |
 | Offline / intranet install (`install.sh --offline`, `scripts/make-offline-bundle.sh`, own TLS certificate) | **Verified on Docker Desktop (arm64) with real images; not run on an air-gapped Linux server; CI bundle job untested until the first release that contains it** | [DEPLOY.md §5](DEPLOY.md#5-offline--intranet-install). Real run: bundle built from GHCR, local image deleted, install from bundle (`up --pull never`), upgrade 0.6.7 → 0.7.0 with automatic data backup, HTTPS with a supplied certificate. 35 more checks in `deploy/test-install.sh`; e2e asserts the console requests nothing from another host |
 | Versioning / update notice / console upgrade | **Updater (health gate + rollback) verified end to end against a real Docker daemon and a local registry; not yet against GHCR / a Linux VPS** | [DEPLOY.md](DEPLOY.md), [UPGRADE.md](UPGRADE.md) |
 | Release pipeline (GHCR multi-arch + GitHub Release) | **Workflow written; never executed** | First tag will be the first real run |
@@ -59,17 +59,17 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 
 ## Gateway streaming & protocol matrix
 
-Everything in this table was verified **only against the in-repo mock upstream** ([MOCK_UPSTREAM.md](MOCK_UPSTREAM.md)) through the real gateway handlers
-(`backend/app/dispatch/service/e2e_*_test.go`, sqlite, `go test -race`). **No real OpenAI / Anthropic / other vendor has been called.**
+Everything in this table was verified **against the in-repo mock upstream** ([MOCK_UPSTREAM.md](MOCK_UPSTREAM.md)) through the real gateway handlers
+(`backend/app/dispatch/service/e2e_*_test.go`, sqlite, `go test -race`), plus a live **NVIDIA NIM** chat smoke (see overview). Official OpenAI chat is blocked on org credit balance; Anthropic not yet smoked.
 Wire formats were written from the public API shapes and not diffed against vendor schemas; expect small real-world differences.
 
 | Capability | Status | Verified how |
 |---|---|---|
-| True SSE streaming on `/v1/chat/completions`, `/v1/messages`, `/v1/responses` (flush per event, `text/event-stream`, `no-cache`, `X-Accel-Buffering: no`) | **Mock-verified** | first chunk arrives before upstream finishes (all 9 client×upstream pairs); also through the production middleware stack (otel/recover/CORS/kratos) |
+| True SSE streaming on `/v1/chat/completions`, `/v1/messages`, `/v1/responses` (flush per event, `text/event-stream`, `no-cache`, `X-Accel-Buffering: no`) | **Mock-verified + live free upstream** | mock: first chunk before upstream finishes (9 pairs). Live 2026-12-16: SSE OK for chat/messages/responses via NIM, Groq, CF, Ollama (`smoke-upstream-capabilities.sh`) |
 | Client disconnect cancels the upstream request | **Mock-verified** | mock observes the hang-up |
 | No hard total timeout on streams (kratos `Timeout(120s)` removed for LLM paths; upstream client has no `Timeout`; header / idle / non-stream limits instead) | **Mock-verified** (limits) / **not verified** at real-world durations (>2 min streams, reverse-proxy idle timeouts) | `e2e_failover_test.go` `TestTimeouts` |
 | Protocol matrix chat / Anthropic / Responses client × chat / Anthropic / Responses upstream, stream + non-stream | **Mock-verified** | text, stop reason, usage, system prompt, 18 combos |
-| Tools / tool_choice / tool results / multi-turn | **Mock-verified** | 18 combos, 2 turns each; images are covered by request-conversion unit tests only |
+| Tools / tool_choice / tool results / multi-turn | **Mock-verified; live tools first-turn OK on NIM/Groq/CF** | mock: 18 combos, 2 turns. Live: `tools_chat` OK on NIM/Groq/CF/gpt-oss; Ollama tinyllama SKIP (no tools). Multi-turn tool follow-up still mock-only |
 | Usage billing for stream and non-stream (incl. cache tokens), settled once | **Mock-verified** | billing record + balance + request log match upstream-reported usage; idempotent settle |
 | Mid-stream cut / client disconnect: consumed tokens still billed, flagged `usage_estimated` / `billed_consumed_tokens` in the request log | **Mock-verified** | estimate is chars/4, not a real tokenizer |
 | Failover only before the first byte; on network error, timeout, 408, 429 (skips candidate, never sleeps on `Retry-After`), 5xx, upstream 401/403 (bad upstream key → next candidate) | **Mock-verified** | no retry on 400/404/422; none after first byte |
@@ -77,7 +77,7 @@ Wire formats were written from the public API shapes and not diffed against vend
 
 Known gaps / not done:
 
-* Responses-API built-in tools (`web_search`, `file_search`, `previous_response_id`, reasoning items), audio, `n>1`, `response_format`, Anthropic `thinking` blocks and prompt-cache `cache_control` are **not converted** across protocols (dropped); same-protocol pass-through is unaffected.
+* Cross-protocol now carries `response_format`, Anthropic `thinking`/`redacted_thinking` (as native Anthropic blocks or bracketed text elsewhere), and rejects silent `n>1` conversion to non-chat upstreams. Still not converted: Responses built-in tools (`web_search`, `file_search`), `previous_response_id`, audio, prompt-cache `cache_control` (same-protocol pass-through unaffected).
 * Anthropic `message_start.usage.input_tokens` is `0` when the upstream is OpenAI-style (real input tokens are only known at the end and are sent in `message_delta.usage`).
 * Billing of the three LLM endpoints is now prepaid-hold based (see [Rate limits & prepaid holds](#rate-limits--prepaid-holds)); the old "long stream finishes, then `billing_failed`" case is closed for them. embeddings / completions / images / WAND are still post-paid via `ChargeUsage` and can still fail to bill when the balance runs out.
 * Provider key pools / key rotation: shipped, see [Channels](#channels-key-pool-health-model-mapping-key-encryption).
@@ -101,7 +101,7 @@ Verified **only** with Go tests (real handlers + sqlite + the in-repo mock upstr
 
 Known gaps / not done:
 
-* Pool state is in memory per process (Redis store is only an interface seam); not verified with multiple gateway instances.
+* Pool / rate-limit state is **in-memory by default**; set `AI_PANEL_REDIS_URL` to share via Redis ([CLUSTER_STATE.md](CLUSTER_STATE.md)). Multi-replica smoke: `scripts/verify-redis-cluster.sh`.
 * Admin auth was **added** to the previously open provider / key mutation and key-list endpoints (behaviour change).
 * Pool rows with `rate_limit_per_minute = 60` (old seed) are now enforced; new keys default to 0 = unlimited.
 * Group visibility uses the user role (no user-group entity); `connect/meta` model listing is not mapping-aware.
@@ -125,19 +125,19 @@ Verified **only** with Go tests (real handlers + sqlite + the in-repo mock upstr
 
 Known limits (be honest with operators):
 
-* The limiter is **in-memory and per process**: with N gateway replicas each enforces its own counters (effective limit ≈ N× the configured one), and counters reset on restart. A Redis backend fits the `ratelimit.Limiter` interface but **does not exist yet**.
-* Holds live in the database, so they *are* shared across replicas. Concurrency-safety of the hold transaction relies on the account row lock on MySQL (`SELECT … FOR UPDATE`, **not run against MySQL here**) and on a per-user in-process mutex plus busy-retry on SQLite.
+* Without Redis the limiter is **in-memory and per process** (N replicas ≈ N× limit). With `AI_PANEL_REDIS_URL`, RPM/TPM/concurrency and keypool state are shared ([CLUSTER_STATE.md](CLUSTER_STATE.md)). Counters still reset if Redis is flushed.
+* Holds live in the database, so they *are* shared across replicas. Concurrency-safety of the hold transaction relies on the account row lock (`SELECT … FOR UPDATE` on MySQL/Postgres) and on a per-user in-process mutex plus busy-retry on SQLite. **MySQL holds verified** via `AI_PANEL_TEST_MYSQL_DSN` / `scripts/verify-mysql-holds.sh`.
 * A hold is sized from a **byte-length token estimate** (bytes/3 prompt) and `max_tokens` (default 4096 when omitted, clamped to the model's max output). A request that really produces more than it held is charged only up to the available balance; the uncollected part is recorded as an `overage` ledger entry — the user's balance never goes negative, but the operator absorbs that loss.
 * Users with a small balance cannot call a model with a large `max_tokens` (the hold would not fit) until they lower `max_tokens` or top up.
 * The janitor spares holds of requests still running in the *same* process; a request that outlives the janitor age on another replica gets its hold expired early and is then settled against whatever balance is left.
 * No ledger / usage-log row is written for rate-limited or 402-rejected requests (by design); they are visible only in structured log lines (`rate_limited`, `billing_hold_rejected`, `billing_overage`, `billing_hold_expired`) and in the in-memory counters.
-* API-key `expiresAt` and `allowedModels` are still **not enforced** by the gateway (pre-existing, outside this change).
+* API-key `expiresAt` is persisted on create/update/regenerate and rejected when expired at the gateway; `allowedModels` is enforced on LLM paths, buffered proxy paths, `/v1/models` listing, and key validate.
 
 ## Online payment status (per provider)
 
 | Provider | Unit-tested (no network) | Live-verified |
 |---|---|---|
-| Stripe Checkout + webhook | ✅ HMAC signature/tolerance, event parsing, form encoding, idempotent credit, amount tamper | ❌ no live/test-mode account run |
+| Stripe Checkout + webhook | ✅ HMAC signature/tolerance, event parsing, form encoding, idempotent credit, amount tamper | ✅ test-mode CreatePayment against api.stripe.com + signed webhook Settle on 2026-12-15 (`scripts/smoke-payment-stripe.sh`); Dashboard card UI optional |
 | Epay (MD5) | ✅ sign vectors, notify GET/POST, tamper, idempotent credit | ❌ |
 | Alipay RSA2 (page / precreate) | ✅ own-key sign/verify, notify forgery/tamper/app_id/amount, precreate response signature (forged/unsigned/tampered rejected; mock server) | ❌ no sandbox run |
 | WeChat Pay v3 Native | ✅ request signature, notify platform-cert signature + 5-min timestamp + fail-closed, cert download/decrypt/cache/rotation (locally generated keys + httptest), AES-256-GCM decrypt/forgery | ❌ never run against real WeChat (real cert chain/serial format unverified) |
@@ -162,12 +162,12 @@ Demo chat is **off** unless `AI_PANEL_DEMO_CHAT=1`.
 
 ## Go-live checklist
 
-1. [ ] Change admin password  
-2. [ ] Providers → add ≥1 upstream API key  
-3. [ ] Model Pool budget OK; Users & Quota → allocate balance  
+1. [x] Change admin password *(rotated in 0.2.2 hotfix; still using that value — rotate again into a password manager)*  
+2. [x] Providers → add ≥1 upstream API key *(hosted: NVIDIA NIM + Groq free channels live-verified 2026-12-16; catalog OpenAI/Anthropic/… rows present but not live-working)*  
+3. [x] Model Pool budget OK; Users & Quota → allocate balance *(pool topped up; admin allocated for smoke)*  
 4. [ ] Set billing rate per user if markup needed  
-5. [ ] Create API Key → download Claude / Cursor config  
-6. [ ] Smoke real `POST /v1/chat/completions` and/or `/v1/messages`  
+5. [x] Create API Key → download Claude / Cursor config *(smoke keys issued; console download not re-checked)*  
+6. [x] Smoke real `POST /v1/chat/completions` and/or `/v1/messages` *(hosted capability matrix 16 OK on NIM+Groq)*  
 7. [ ] Confirm `AI_PANEL_DEMO_CHAT` unset in production  
 
 ---

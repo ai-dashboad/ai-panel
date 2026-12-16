@@ -23,6 +23,7 @@ func (s *SubscriptionService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/subscription-requests", s.create)
 	mux.HandleFunc("DELETE /api/v1/subscription-requests/{id}", s.cancel)
 	mux.HandleFunc("PUT /api/v1/subscription-requests/{id}/review", s.review)
+	s.registerPlanRoutes(mux)
 }
 
 func (s *SubscriptionService) whoami(w http.ResponseWriter, r *http.Request) {
@@ -71,9 +72,10 @@ func (s *SubscriptionService) listAll(w http.ResponseWriter, r *http.Request) {
 }
 
 type createReq struct {
-	Email   string `json:"email"`
-	Service string `json:"service"`
-	Note    string `json:"note"`
+	Email    string `json:"email"`
+	Service  string `json:"service"`
+	PlanCode string `json:"planCode"`
+	Note     string `json:"note"`
 }
 
 func (s *SubscriptionService) create(w http.ResponseWriter, r *http.Request) {
@@ -88,6 +90,7 @@ func (s *SubscriptionService) create(w http.ResponseWriter, r *http.Request) {
 	}
 	email := strings.TrimSpace(req.Email)
 	service := strings.ToLower(strings.TrimSpace(req.Service))
+	planCode := strings.ToLower(strings.TrimSpace(req.PlanCode))
 	if email == "" || service == "" {
 		response.WriteFail(w, 200, bizerr.ParamError, "email and service required")
 		return
@@ -98,11 +101,22 @@ func (s *SubscriptionService) create(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.ParamError, "service must be claude|chatgpt|other")
 		return
 	}
+	if planCode != "" {
+		var plan data.SubscriptionPlan
+		if err := s.DB.Where("code = ? AND enabled = ?", planCode, true).First(&plan).Error; err != nil {
+			response.WriteFail(w, 200, bizerr.NotFound, "plan not found")
+			return
+		}
+		if plan.Service != "any" && plan.Service != "" && plan.Service != service {
+			response.WriteFail(w, 200, bizerr.ParamError, "plan service mismatch")
+			return
+		}
+	}
 	var u data.User
 	_ = s.DB.First(&u, uid).Error
 	now := time.Now()
 	row := data.SubscriptionRequest{
-		UserID: uid, Username: u.Username, Email: email, Service: service,
+		UserID: uid, Username: u.Username, Email: email, Service: service, PlanCode: planCode,
 		Note: strings.TrimSpace(req.Note), Status: "pending",
 		CreatedAt: now, UpdatedAt: now,
 	}
@@ -175,7 +189,23 @@ func (s *SubscriptionService) review(w http.ResponseWriter, r *http.Request) {
 	row.ReviewedBy = &adminID
 	row.ReviewedAt = &now
 	row.UpdatedAt = now
-	_ = s.DB.Save(&row).Error
+	err := s.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&row).Error; err != nil {
+			return err
+		}
+		if st != "approved" || row.PlanCode == "" {
+			return nil
+		}
+		var plan data.SubscriptionPlan
+		if err := tx.Where("code = ?", row.PlanCode).First(&plan).Error; err != nil {
+			return err
+		}
+		return creditSubscription(tx, row.UserID, plan.CreditUSD, "subscription plan "+plan.Code)
+	})
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		return
+	}
 	response.WriteOK(w, dto(row))
 }
 
@@ -194,7 +224,7 @@ func dto(row data.SubscriptionRequest) map[string]interface{} {
 	}
 	return map[string]interface{}{
 		"id": row.ID, "userId": row.UserID, "username": username,
-		"email": row.Email, "service": row.Service, "note": note,
+		"email": row.Email, "service": row.Service, "planCode": row.PlanCode, "note": note,
 		"status": row.Status, "adminNote": adminNote,
 		"reviewedBy": row.ReviewedBy, "reviewedAt": row.ReviewedAt,
 		"createdAt": row.CreatedAt, "updatedAt": row.UpdatedAt,

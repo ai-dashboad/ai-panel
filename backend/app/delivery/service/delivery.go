@@ -38,6 +38,7 @@ func (s *DeliveryService) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/admin/orders/{id}/retry", s.retryOrder)
 	mux.HandleFunc("POST /api/v1/admin/orders/{id}/cancel", s.cancelOrder)
 	mux.HandleFunc("POST /api/v1/admin/orders/retry-failed", s.retryFailed)
+	s.registerFulfillRoutes(mux)
 }
 
 func (s *DeliveryService) listPlatforms(w http.ResponseWriter, r *http.Request) {
@@ -389,16 +390,20 @@ func (s *DeliveryService) retryOrder(w http.ResponseWriter, r *http.Request) {
 		response.WriteFail(w, 200, bizerr.NotFound, "order not found")
 		return
 	}
-	row.Status = "processing"
 	row.RetryCount++
 	row.FailReason = ""
 	row.UpdatedAt = time.Now()
 	_ = s.DB.Save(&row).Error
 	_ = s.DB.Create(&data.DeliveryLog{
 		OrderID: row.ID, Action: "retry", Status: "success",
-		Message: "Manual retry queued", CreatedAt: time.Now(),
+		Message: "Manual retry → fulfill", CreatedAt: time.Now(),
 	}).Error
-	response.WriteOK(w, orderDTO(row))
+	res, err := s.fulfillOrder(id)
+	if err != nil {
+		response.WriteFail(w, 200, bizerr.InternalError, err.Error())
+		return
+	}
+	response.WriteOK(w, orderDTO(res.Order))
 }
 
 func (s *DeliveryService) cancelOrder(w http.ResponseWriter, r *http.Request) {

@@ -105,8 +105,9 @@ func TestAnthropicToChatAndResponsesRequest(t *testing.T) {
 	if str(call["id"]) != "tu1" || str(obj(call["function"])["arguments"]) != `{"k":"v"}` {
 		t.Fatalf("tool_calls: %v", asst)
 	}
-	if asst["content"] != nil {
-		t.Fatalf("thinking block must be dropped, content=%v", asst["content"])
+	// Thinking is preserved as bracketed text when crossing to chat (no native field).
+	if content, _ := asst["content"].(string); !strings.Contains(content, "[thinking]") || !strings.Contains(content, "hmm") {
+		t.Fatalf("thinking block must be preserved as text, content=%v", asst["content"])
 	}
 	tool := obj(msgs[3])
 	if tool["role"] != "tool" || tool["tool_call_id"] != "tu1" || tool["content"] != "ok" {
@@ -132,7 +133,7 @@ func TestAnthropicToChatAndResponsesRequest(t *testing.T) {
 			types = append(types, str(im["role"]))
 		}
 	}
-	if strings.Join(types, ",") != "user,function_call,function_call_output" {
+	if strings.Join(types, ",") != "user,assistant,function_call,function_call_output" {
 		t.Fatalf("input items: %v", types)
 	}
 	if obj(r["tool_choice"])["name"] != "f" {

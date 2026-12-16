@@ -145,7 +145,8 @@ func Hidden(rules []data.ModelMapping, public string, groups []string) bool {
 	return matched && !allowed
 }
 
-var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@+\-]*\*?$`)
+// Leading "@" is allowed so Cloudflare Workers AI ids (@cf/..., @hf/...) validate.
+var nameRe = regexp.MustCompile(`^[A-Za-z0-9@][A-Za-z0-9._:/@+\-]*\*?$`)
 
 // ValidateNames checks a mapping's names. Wildcards are only allowed as a single trailing "*".
 func ValidateNames(public, upstream string) error {

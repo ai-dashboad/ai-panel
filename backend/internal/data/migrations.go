@@ -17,11 +17,20 @@ func builtinMigrations() []Migration {
 		{Version: 3, Name: "auth alt: passkeys, QR login, OAuth identities", Up: migrateV3AuthAlt},
 		{Version: 4, Name: "support: contact identities, bind codes, notification prefs and log", Up: migrateV4Support},
 		{Version: 5, Name: "user: force-change flag for admin resets", Up: migrateV5UserMustChange},
+		{Version: 6, Name: "subscription: plan catalog for approve-time quota credit", Up: migrateV6SubscriptionPlan},
 	}
 }
 
 // migrateV5UserMustChange adds t_user.must_change_password (NOT NULL DEFAULT false; additive).
 func migrateV5UserMustChange(tx *gorm.DB) error { return tx.AutoMigrate(&User{}) }
+
+// migrateV6SubscriptionPlan adds t_subscription_plan and optional plan_code on requests.
+func migrateV6SubscriptionPlan(tx *gorm.DB) error {
+	if err := tx.AutoMigrate(&SubscriptionPlan{}, &SubscriptionRequest{}); err != nil {
+		return err
+	}
+	return nil
+}
 
 // LatestMigrationVersion is the highest version this binary knows.
 func LatestMigrationVersion() int {

@@ -38,7 +38,8 @@ func (s *ChatService) registerExtraRoutes(mux *http.ServeMux) {
 func (s *ChatService) openAIModels(w http.ResponseWriter, r *http.Request) {
 	var rows []data.Model
 	s.DB.Where("deleted = ? AND enabled = ?", false, true).Order("id asc").Find(&rows)
-	rows = s.filterVisibleModels(r, rows) // hide models that mappings restrict to other user groups
+	rows = s.filterVisibleModels(r, rows)    // hide models that mappings restrict to other user groups
+	rows = s.filterKeyAllowedModels(r, rows) // per-key allow-list when a Panel API key is presented
 	dataOut := make([]map[string]interface{}, 0, len(rows))
 	for _, m := range rows {
 		dataOut = append(dataOut, map[string]interface{}{
@@ -94,6 +95,10 @@ func (s *ChatService) proxyGeneric(w http.ResponseWriter, r *http.Request, kind,
 	var provider data.Provider
 	mode := "direct"
 	if modelID != "" {
+		if !s.keyModelAllowed(keyID, modelID) {
+			response.WriteFail(w, 200, bizerr.Forbidden, "This API key is not allowed to use model: "+modelID)
+			return
+		}
 		if err := s.DB.Where("model_id = ? AND deleted = ? AND enabled = ?", modelID, false, true).First(&model).Error; err != nil {
 			response.WriteFail(w, 200, bizerr.ModelNotFound, "Model not found: "+modelID)
 			return

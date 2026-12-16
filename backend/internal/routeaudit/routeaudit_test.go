@@ -86,7 +86,7 @@ var publicRoutes = map[string]string{
 var dataPlanePrefixes = []string{"/v1/", "/api/v1/chat/", "/api/v1/responses", "/api/v1/messages", "/api/v1/completions", "/api/v1/embeddings", "/api/v1/images", "/api/v1/audio", "/api/v1/rerank", "/api/v1/moderations"}
 
 // webhookPrefixes are authenticated by provider signatures inside the handler.
-var webhookPrefixes = []string{"/api/v1/payment/notify/", "/api/v1/payment/webhook"}
+var webhookPrefixes = []string{"/api/v1/payment/notify/", "/api/v1/payment/webhook", "/api/v1/webhooks/"}
 
 var routeRe = regexp.MustCompile(`^(GET|POST|PUT|PATCH|DELETE) (/\S*)$`)
 

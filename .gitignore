@@ -61,3 +61,4 @@ ai-panel-web/test-results/
 .agents/
 .codex/
 .mcp.json
+.env.smoke.local

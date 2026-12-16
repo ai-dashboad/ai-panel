@@ -60,7 +60,8 @@ func TestHidden(t *testing.T) {
 }
 
 func TestValidateNames(t *testing.T) {
-	good := [][2]string{{"gpt-4", "gpt-4o"}, {"claude-*", "claude-*"}, {"claude-*", "vendor/x"}, {"a.b_c:1", "models/gemini-1.5"}}
+	good := [][2]string{{"gpt-4", "gpt-4o"}, {"claude-*", "claude-*"}, {"claude-*", "vendor/x"}, {"a.b_c:1", "models/gemini-1.5"},
+		{"smoke-cf", "@cf/meta/llama-3.2-3b-instruct"}}
 	for _, g := range good {
 		if err := ValidateNames(g[0], g[1]); err != nil {
 			t.Errorf("%v: %v", g, err)

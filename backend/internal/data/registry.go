@@ -39,6 +39,7 @@ func AllModels() []interface{} {
 		&ExternalOrder{},
 		&DeliveryLog{},
 		&SubscriptionRequest{},
+		&SubscriptionPlan{},
 		&PaymentOrder{},
 		&PaymentSetting{},
 	}

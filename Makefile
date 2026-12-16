@@ -1,4 +1,4 @@
-.PHONY: all build build-backend build-frontend clean run-backend stop test lint help release test-install mock-upstream
+.PHONY: all build build-backend build-frontend clean run-backend stop test lint help release test-install mock-upstream verify-local-docker verify-mysql-holds verify-redis-cluster docker-verify-install
 
 all: help
 
@@ -41,6 +41,18 @@ release:
 # Installer smoke test (no Docker daemon needed)
 test-install:
 	bash deploy/test-install.sh
+
+verify-redis-cluster:
+	bash scripts/verify-redis-cluster.sh
+
+verify-mysql-holds:
+	bash scripts/verify-mysql-holds.sh
+
+docker-verify-install:
+	bash scripts/docker-verify-install.sh
+
+verify-local-docker: verify-redis-cluster verify-mysql-holds docker-verify-install
+	@echo "VERIFY_LOCAL_DOCKER_OK (long stream: MOCK_LONG_STREAM=1 ./scripts/verify-long-stream.sh)"
 
 docker-up:
 	docker compose -f docker-compose.dev.yml up -d --build

@@ -86,6 +86,12 @@ func parseChatReq(body []byte) (*cReq, error) {
 			c.ToolChoice = &cToolChoice{Mode: "tool", Name: n}
 		}
 	}
+	if n := int(num(raw["n"])); n > 0 {
+		c.N = n
+	}
+	if rf := raw["response_format"]; rf != nil {
+		c.ResponseFormat = marshal(rf)
+	}
 	return c, nil
 }
 
@@ -132,6 +138,16 @@ func encodeChatReq(c *cReq, stream bool) []byte {
 		case "assistant":
 			msg := map[string]any{"role": "assistant"}
 			text := joinText(m.Parts)
+			// Preserve Anthropic thinking as visible text when crossing to chat (no native field).
+			for _, p := range m.Parts {
+				if p.Kind == "thinking" && strings.TrimSpace(p.Text) != "" {
+					if text != "" {
+						text = "[thinking]\n" + p.Text + "\n[/thinking]\n" + text
+					} else {
+						text = "[thinking]\n" + p.Text + "\n[/thinking]"
+					}
+				}
+			}
 			var calls []any
 			for _, p := range partsOfKind(m.Parts, "tool_use") {
 				calls = append(calls, map[string]any{"id": p.ID, "type": "function",
@@ -216,6 +232,12 @@ func encodeChatReq(c *cReq, stream bool) []byte {
 		default:
 			out["tool_choice"] = "auto"
 		}
+	}
+	if c.N > 1 {
+		out["n"] = c.N
+	}
+	if len(c.ResponseFormat) > 0 {
+		out["response_format"] = json.RawMessage(c.ResponseFormat)
 	}
 	return marshal(out)
 }

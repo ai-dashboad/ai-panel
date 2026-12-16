@@ -309,6 +309,9 @@ func (c *llmCall) payloadFor(up pproto) ([]byte, *cErr) {
 	if e != nil {
 		return nil, e
 	}
+	if cr.N > 1 && up != protoChat {
+		return nil, newErr(http.StatusBadRequest, "n>1 is only supported for OpenAI chat upstreams; refuse silent single-candidate conversion")
+	}
 	return encodeUpstreamReq(up, cr, c.stream), nil
 }
 

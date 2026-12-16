@@ -135,6 +135,12 @@ func encodeResponsesReq(c *cReq, stream bool) []byte {
 				input = append(input, map[string]any{"role": "assistant",
 					"content": []any{map[string]any{"type": "output_text", "text": t}}})
 			}
+			for _, p := range m.Parts {
+				if p.Kind == "thinking" && strings.TrimSpace(p.Text) != "" {
+					input = append(input, map[string]any{"role": "assistant",
+						"content": []any{map[string]any{"type": "output_text", "text": "[thinking]\n" + p.Text + "\n[/thinking]"}}})
+				}
+			}
 			for _, p := range partsOfKind(m.Parts, "tool_use") {
 				input = append(input, map[string]any{"type": "function_call", "call_id": p.ID,
 					"name": p.Name, "arguments": argsJSON(p.Args)})
@@ -198,6 +204,10 @@ func encodeResponsesReq(c *cReq, stream bool) []byte {
 				out["tool_choice"] = "auto"
 			}
 		}
+	}
+	if len(c.ResponseFormat) > 0 {
+		// Responses API uses text.format; pass through OpenAI chat-shaped response_format when present.
+		out["text"] = map[string]any{"format": json.RawMessage(c.ResponseFormat)}
 	}
 	return marshal(out)
 }
