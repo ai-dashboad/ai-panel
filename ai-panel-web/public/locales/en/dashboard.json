@@ -1,6 +1,6 @@
 {
   "welcome": "Welcome, {{name}}",
-  "subtitle": "AI Gateway · live overview",
+  "subtitle": "AI Panel · live overview",
   "subtitleAdmin": "Relay overview · revenue, customers, traffic",
   "goLiveWarn": "Go-live incomplete — console is ready; no upstream keys yet",
   "lowBalanceWarn": "Insufficient balance — billed calls will fail",

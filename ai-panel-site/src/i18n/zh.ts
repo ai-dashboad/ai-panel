@@ -7,9 +7,9 @@ export const zh: Dict = {
   home: '/zh/',
   docs: '/zh/docs/',
   meta: {
-    title: 'AI Panel — 自托管的 AI API 网关，给团队一个统一入口',
+    title: 'AI Panel — 开箱即用的开源 Token 中转站售卖系统',
     description:
-      '一个 OpenAI / Anthropic 兼容入口。自带上游密钥，给团队签发 Panel 密钥，设置计费倍率，在一个控制台里管起来。开源（MIT），Docker 一条命令部署。',
+      '一条命令开站，接上游、定价格、卖充值，客户、额度、账单一站管好。兼容 OpenAI / Anthropic，自托管，MIT。',
   },
   nav: {
     features: '功能',
@@ -26,27 +26,27 @@ export const zh: Dict = {
   },
   hero: {
     eyebrow: '开源 · MIT · 自托管',
-    title1: '团队用到的每个模型，',
-    title2: '只需要一个入口。',
-    sub: 'AI Panel 是自托管的 AI API 网关 + 控制台。Claude Code、Cursor、Codex 或任意 OpenAI SDK 只连一个地址；上游服务商用你自己的密钥；员工拿 Panel 签发的密钥，带额度和计费倍率。',
+    title1: '开箱即用的开源',
+    title2: 'Token 中转站售卖系统。',
+    sub: '一条命令开站，接上游、定价格、卖充值，客户、额度、账单一站管好。',
     ctaDemo: '打开在线演示',
     ctaDocs: '阅读文档',
     ctaGithub: '在 GitHub 点星',
     byok: '上游服务商密钥由你自备 —— AI Panel 不转售模型额度。',
     ledgerTitle: '每一次调用，都按你定的规则计价',
-    ledgerCaption: '示例数字，公式与产品一致。',
+    ledgerCaption: '公式与产品一致。',
     ledgerRows: [
-      ['模型成本（上游）', '$0.0042'],
-      ['× 分组倍率', '1.2'],
-      ['× 用户计费倍率', '1.5'],
+      ['模型成本（上游）', '成本'],
+      ['× 分组倍率', '分组'],
+      ['× 客户费率', '费率'],
     ],
-    ledgerTotal: ['员工扣费', '$0.0076'],
+    ledgerTotal: ['客户扣费', '成本 × 分组 × 费率'],
   },
-  works: { title: '团队已经在用的工具，直接就能接' },
+  works: { title: '客户已经在用的工具，直接就能接' },
   install: {
-    kicker: '1 分钟部署',
+    kicker: '一条命令',
     title: '一台装了 Docker 的 Linux 机器，一条命令',
-    sub: '网关和控制台打包成单个容器，数据落在持久化卷里。装好后打开控制台，添加上游密钥，给团队发密钥即可。',
+    sub: '网关和控制台打包成单个容器，数据落在持久化卷里。装好后打开控制台，添加上游密钥，给每个客户发密钥即可。',
     tabInstaller: '安装脚本',
     tabCompose: 'Docker Compose',
     copy: '复制',
@@ -59,7 +59,7 @@ export const zh: Dict = {
   },
   features: {
     kicker: '你能得到什么',
-    title: '团队与模型 API 之间需要的，都在这里',
+    title: '客户与模型 API 之间需要的，都在这里',
     sub: '以下均已随开源镜像交付，每一项都对应一个控制台页面或 API 路由，可自行验证。',
     items: [
       {
@@ -112,7 +112,7 @@ export const zh: Dict = {
   how: {
     kicker: '工作原理',
     title: '客户端 → AI Panel → 你的上游服务商',
-    sub: '团队只连一个地址。AI Panel 校验 Panel 密钥，选择上游并转发请求，然后记录用量并扣减余额。',
+    sub: '每个客户只连一个地址。AI Panel 校验 Panel 密钥，选择上游并转发请求，然后记录用量并扣减余额。',
     clients: '客户端',
     clientsList: ['Claude Code', 'Cursor', 'Codex CLI', 'OpenAI SDK', 'curl / 业务应用'],
     gateway: 'AI Panel 网关',
@@ -219,13 +219,13 @@ export const zh: Dict = {
     ],
   },
   cta: {
-    title: '给团队一把密钥、一个地址。',
-    sub: '一分钟部署，添加上游密钥，用量马上出现在控制台里。',
+    title: '开你自己的 Token 中转站。',
+    sub: '一条命令安装，接上上游密钥，在控制台为每个客户出账。',
     primary: '快速上手',
     secondary: '打开在线演示',
   },
   footer: {
-    tagline: '自托管 AI API 网关 + 控制台。',
+    tagline: '开箱即用的开源 Token 中转站售卖系统。',
     product: '产品',
     docs: '文档',
     project: '项目',

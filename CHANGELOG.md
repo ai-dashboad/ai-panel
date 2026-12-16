@@ -9,6 +9,7 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ## [Unreleased]
 
 ### Changed
+- Public positioning: README (EN/zh), docs site description, and console titles/footers describe AI Panel as an open-source turnkey token relay store. README links [LINUX DO](https://linux.do) and points deploy/integration help to GitHub Issues, with a placeholder for a later contact channel.
 - Providers page: Discord-style channel header / card chrome, and real vendor logos
   (OpenAI, Anthropic, Gemini, DeepSeek, Moonshot, Qwen, …) instead of letter tiles.
 

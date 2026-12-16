@@ -24,7 +24,7 @@ function flatten(o: Json, prefix = ''): Record<string, string> {
 
 /** Values that are legitimately identical across languages (brand names, protocol terms, examples). */
 const SAME_OK = new Set(['brand', 'emailPh', 'security.method_totp'])
-const SAME_OK_VALUES = /^(AI Gateway|you@example\.com|000000|Telegram|Webhook|Webhook URL)$/
+const SAME_OK_VALUES = /^(AI Panel|you@example\.com|000000|Telegram|Webhook|Webhook URL)$/
 
 test.describe('auth/security locale files', () => {
   for (const ns of NAMESPACES) {

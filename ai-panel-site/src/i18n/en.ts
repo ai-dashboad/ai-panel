@@ -5,9 +5,9 @@ export const en = {
   home: '/',
   docs: '/docs/',
   meta: {
-    title: 'AI Panel — Self-hosted AI API gateway for your team',
+    title: 'AI Panel — Open-source, turnkey token relay store',
     description:
-      'One OpenAI / Anthropic-compatible endpoint. Bring your own upstream keys, issue Panel keys to your team, set billing rates, and run it all from one console. Open source (MIT), Docker, one command.',
+      'Launch your own AI API reselling site with one command. Plug in upstream keys, set your markup, sell top-ups, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
   },
   nav: {
     features: 'Features',
@@ -24,27 +24,27 @@ export const en = {
   },
   hero: {
     eyebrow: 'Open source · MIT · Self-hosted',
-    title1: 'One endpoint for every model',
-    title2: 'your team uses.',
-    sub: 'AI Panel is a self-hosted AI API gateway and console. Point Claude Code, Cursor, Codex or any OpenAI SDK at a single URL, plug in your own upstream providers, and hand out Panel-issued keys with quota and billing rates.',
+    title1: 'The open-source, turnkey',
+    title2: 'token relay store.',
+    sub: 'Launch your own AI API reselling site with one command. Plug in upstream keys, set your markup, sell top-ups, and bill every customer.',
     ctaDemo: 'Open live demo',
     ctaDocs: 'Read the docs',
     ctaGithub: 'Star on GitHub',
     byok: 'Upstream provider keys are yours — AI Panel does not resell model capacity.',
     ledgerTitle: 'Every call, priced the way you decided',
-    ledgerCaption: 'Illustrative numbers. Formula as shipped.',
+    ledgerCaption: 'Formula as shipped.',
     ledgerRows: [
-      ['Model cost (upstream)', '$0.0042'],
-      ['× Group multiplier', '1.2'],
-      ['× User billing rate', '1.5'],
+      ['Model cost (upstream)', 'cost'],
+      ['× Group multiplier', 'group'],
+      ['× Customer rate', 'rate'],
     ],
-    ledgerTotal: ['Employee charge', '$0.0076'],
+    ledgerTotal: ['Customer charge', 'cost × group × rate'],
   },
-  works: { title: 'Works with the tools your team already uses' },
+  works: { title: 'Works with the tools your customers already use' },
   install: {
-    kicker: 'Deploy in 1 minute',
+    kicker: 'One command',
     title: 'One command on any Linux box with Docker',
-    sub: 'Installs the gateway and console as a single container with a persistent volume. Then open the console, add an upstream key, and issue keys to your team.',
+    sub: 'Installs the gateway and console as a single container with a persistent volume. Then open the console, add an upstream key, and issue a key to each customer.',
     tabInstaller: 'Installer',
     tabCompose: 'Docker Compose',
     copy: 'Copy',
@@ -58,7 +58,7 @@ export const en = {
   },
   features: {
     kicker: 'What you get',
-    title: 'Everything between your team and the model APIs',
+    title: 'Everything between your customers and the model APIs',
     sub: 'Shipped today in the open-source image. Each item maps to a console page or an API route you can verify.',
     items: [
       {
@@ -111,7 +111,7 @@ export const en = {
   how: {
     kicker: 'How it works',
     title: 'Clients → AI Panel → your providers',
-    sub: 'Your team talks to one URL. AI Panel authenticates the Panel key, picks an upstream, forwards the request, then records usage and charges the balance.',
+    sub: 'Each customer talks to one URL. AI Panel authenticates the Panel key, picks an upstream, forwards the request, then records usage and charges the balance.',
     clients: 'Clients',
     clientsList: ['Claude Code', 'Cursor', 'Codex CLI', 'OpenAI SDKs', 'curl / apps'],
     gateway: 'AI Panel gateway',
@@ -227,13 +227,13 @@ export const en = {
     ],
   },
   cta: {
-    title: 'Give your team one key and one URL.',
-    sub: 'Deploy in a minute, add an upstream key, and watch usage appear in the console.',
+    title: 'Open your own token relay store.',
+    sub: 'One command, add an upstream key, and bill every customer from the console.',
     primary: 'Quick start',
     secondary: 'Open live demo',
   },
   footer: {
-    tagline: 'Self-hosted AI API gateway + console.',
+    tagline: 'Open-source, turnkey token relay store.',
     product: 'Product',
     docs: 'Documentation',
     project: 'Project',

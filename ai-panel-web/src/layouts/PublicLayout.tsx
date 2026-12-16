@@ -19,7 +19,7 @@ export default function PublicLayout() {
         <div className="public-header__inner">
           <Link to="/pricing" className="public-brand">
             <BrandMark size={34} className="public-brand__mark" />
-            <span className="public-brand__name">AI Gateway</span>
+            <span className="public-brand__name">AI Panel</span>
           </Link>
           <nav className="public-nav">
             {nav.map((item) => (

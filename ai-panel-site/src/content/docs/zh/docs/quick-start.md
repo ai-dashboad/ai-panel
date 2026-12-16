@@ -3,7 +3,7 @@ title: 快速上手
 description: 在 Linux 服务器上安装 AI Panel，添加上游密钥，签发 Panel 密钥并完成第一次调用。
 ---
 
-在一台全新的 Linux VPS 上、域名已解析到它的情况下，大约需要五分钟。还没有域名？可以去掉 `--domain`，用服务器 IP 走 HTTP 先体验。
+在一台全新的 Linux VPS 上，且域名已解析到它。还没有域名？可以去掉 `--domain`，用服务器 IP 走 HTTP 先体验。
 
 ## 1. 安装
 

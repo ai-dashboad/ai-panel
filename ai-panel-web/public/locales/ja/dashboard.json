@@ -1,6 +1,6 @@
 {
   "welcome": "ようこそ、{{name}}",
-  "subtitle": "AI Gateway · ライブ概要",
+  "subtitle": "AI Panel · ライブ概要",
   "subtitleAdmin": "中継ハブ概要 · 売上・顧客・トラフィック",
   "goLiveWarn": "本番未完了 — コンソールは準備済みですが上流キーがありません",
   "lowBalanceWarn": "残高不足 — 課金リクエストを送れません",

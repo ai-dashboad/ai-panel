@@ -1,5 +1,5 @@
 {
-  "title": "欢迎使用 AI Gateway",
+  "title": "欢迎使用 AI Panel",
   "hint": "按下列步骤用面板 Key 接入 Claude Code / Cursor——无需官方 API Key。",
   "step1": "创建 API Key",
   "step1Desc": "在控制台下载 Claude 配置、安装脚本或复制 Cursor 设置",

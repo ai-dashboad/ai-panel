@@ -1,6 +1,6 @@
 {
   "welcome": "欢迎，{{name}}",
-  "subtitle": "AI Gateway · 实时总览",
+  "subtitle": "AI Panel · 实时总览",
   "subtitleAdmin": "中转站总览 · 营收、客户与流量",
   "goLiveWarn": "上线未完成 — 控制台可用，但尚未接通上游",
   "lowBalanceWarn": "余额不足 — 无法发起计费请求",

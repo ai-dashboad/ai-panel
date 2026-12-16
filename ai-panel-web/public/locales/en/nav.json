@@ -31,7 +31,7 @@
   "publicSignIn": "Sign in",
   "publicSignUp": "Sign up",
   "publicConsole": "Console",
-  "publicFooter": "AI Gateway · self-hosted OpenAI / Anthropic gateway · BYOK upstream",
+  "publicFooter": "AI Panel · open-source turnkey token relay store · bring your own upstream keys",
   "publicFooterSignIn": "Sign in",
   "support": "Support",
   "systemSettings": "System settings",

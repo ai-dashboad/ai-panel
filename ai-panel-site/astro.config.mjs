@@ -17,7 +17,7 @@ export default defineConfig({
     starlight({
       title: 'AI Panel',
       description:
-        'AI Panel is a self-hosted AI API gateway and console: one OpenAI / Anthropic-compatible endpoint, your own upstream keys, Panel-issued keys, billing rates.',
+        'Open-source, turnkey token relay store: launch your own AI API reselling site. Bring upstream keys, set markups, sell top-ups, and meter every customer key, quota and usage.',
       logo: { src: './src/assets/logo.svg', alt: 'AI Panel' },
       favicon: '/favicon.svg',
       defaultLocale: 'root',
