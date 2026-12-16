@@ -586,7 +586,9 @@ export default function ProvidersPage() {
                 <div className="provider-info">
                   <ProviderLogo type={provider.type} size={44} title={provider.name} />
                   <div className="provider-meta">
-                    <h3 title={provider.name}>{provider.name}</h3>
+                    <h3 title={provider.name}>
+                      {provider.name.replace(/^["'«»]+|["'»«]+$/g, '').trim() || provider.name}
+                    </h3>
                     <span className="provider-type" title={provider.type}>
                       {provider.type}
                     </span>
