@@ -184,6 +184,12 @@ func (c *llmCall) placeHold(raw map[string]any) bool {
 	if m := c.model.MaxOutputTokens; m != nil && *m > 0 && maxOut > int64(*m) {
 		maxOut = int64(*m)
 	}
+	// Match payloadFor: mapped models may still advertise Anthropic-sized MaxOutputTokens
+	// while the live upstream (e.g. Groq) will only accept a lower ceiling — do not hold
+	// balance against an output budget the gateway will clamp away.
+	if pcap := providerMaxTokensCap(c.model.ProviderCode); pcap > 0 && maxOut > int64(pcap) {
+		maxOut = int64(pcap)
+	}
 	amount := billing.HoldAmount(c.s.DB, c.model, c.userID, holdPromptTokens(len(c.body)), maxOut)
 	_, err := billing.HoldBalance(c.s.DB, billing.HoldRequest{
 		RequestID: c.requestID, UserID: c.userID, APIKeyID: c.keyID, ModelID: c.modelID, Amount: amount,
