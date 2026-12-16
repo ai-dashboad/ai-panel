@@ -585,12 +585,15 @@ export default function ProvidersPage() {
               <div className="provider-header">
                 <div className="provider-info">
                   <ProviderLogo type={provider.type} size={44} title={provider.name} />
-                  <div>
-                    <h3>{provider.name}</h3>
-                    <span className="provider-type">{provider.type}</span>
+                  <div className="provider-meta">
+                    <h3 title={provider.name}>{provider.name}</h3>
+                    <span className="provider-type" title={provider.type}>
+                      {provider.type}
+                    </span>
                   </div>
                 </div>
                 <Switch
+                  className="provider-toggle"
                   checked={provider.enabled}
                   onChange={(checked) => handleToggleProvider({ ...provider, enabled: checked })}
                 />
