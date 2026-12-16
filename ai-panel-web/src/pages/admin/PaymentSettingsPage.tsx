@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Alert,
   Button,
@@ -15,7 +15,16 @@ import {
   Typography,
   message,
 } from 'antd'
-import { CopyOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  AlipayCircleOutlined,
+  CreditCardOutlined,
+  CopyOutlined,
+  DollarOutlined,
+  ReloadOutlined,
+  WalletOutlined,
+  WechatOutlined,
+} from '@ant-design/icons'
+import ChannelCardHead from '@/components/ChannelCardHead'
 import dayjs from 'dayjs'
 import {
   paymentApi,
@@ -32,6 +41,14 @@ import EmptyState from '@/components/EmptyState'
 const { Text } = Typography
 
 const STATUSES: PaymentStatus[] = ['pending', 'paid', 'failed', 'expired', 'refunded']
+
+const PAY_BRAND: Record<string, { icon: ReactNode; accent: string; ink?: 'light' | 'dark' }> = {
+  stripe: { icon: <CreditCardOutlined aria-hidden />, accent: '#635bff' },
+  epay: { icon: <WalletOutlined aria-hidden />, accent: '#0ea5e9' },
+  alipay: { icon: <AlipayCircleOutlined aria-hidden />, accent: '#1677ff' },
+  wechat: { icon: <WechatOutlined aria-hidden />, accent: '#07c160' },
+  usdt: { icon: <DollarOutlined aria-hidden />, accent: '#26a17b' },
+}
 
 function statusColor(status: PaymentStatus) {
   switch (status) {
@@ -322,21 +339,25 @@ export default function PaymentSettingsPage() {
         const base = (global?.publicBaseUrl || origin).replace(/\/$/, '')
         const webhook = `${origin}/api/v1/payment/notify/${p.code}`
         const needsWebhook = !(p.code === 'usdt' && (draft.fields.mode || 'trongrid') !== 'epusdt')
+        const brand = PAY_BRAND[p.code] || { icon: <WalletOutlined aria-hidden />, accent: '#5865f2' }
         return (
           <Card
             key={p.code}
             loading={loading}
-            className="paycfg-card"
+            className={`paycfg-card${draft.enabled ? ' is-on' : ''}`}
             data-testid={`payment-provider-${p.code}`}
             title={
-              <Space>
-                <span>{t(`payment.provider.${p.code}`)}</span>
-                {p.configured ? (
-                  <Tag color="success">{t('payment.configured')}</Tag>
-                ) : (
-                  <Tag color="warning">{t('payment.incomplete')}</Tag>
-                )}
-              </Space>
+              <ChannelCardHead
+                title={t(`payment.provider.${p.code}`)}
+                subtitle={p.code}
+                icon={brand.icon}
+                accent={brand.accent}
+                ink={brand.ink}
+                tag={{
+                  label: p.configured ? t('payment.configured') : t('payment.incomplete'),
+                  color: p.configured ? 'success' : 'warning',
+                }}
+              />
             }
             extra={
               <Space>

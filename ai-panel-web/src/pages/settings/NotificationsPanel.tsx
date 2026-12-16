@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Card, Skeleton, Space, Switch, Tag, Typography, message } from 'antd'
+import { BellOutlined, DiscordOutlined, MailOutlined, SendOutlined } from '@ant-design/icons'
 import { supportApi, type BindStart, type Preferences } from '@/api/support'
+import ChannelCardHead from '@/components/ChannelCardHead'
 import { useI18n } from '@/i18n/useI18n'
 import './NotificationsPanel.scss'
 
@@ -112,7 +114,18 @@ export default function NotificationsPanel() {
       <h3>{t('support.me.title')}</h3>
       <p className="notify-panel__desc">{t('support.me.desc')}</p>
 
-      <Card size="small" className="notify-card" title={t('support.me.discord.title')} data-testid="notify-discord">
+      <Card
+        size="small"
+        className="notify-card"
+        data-testid="notify-discord"
+        title={
+          <ChannelCardHead
+            title={t('support.me.discord.title')}
+            icon={<DiscordOutlined aria-hidden />}
+            accent="#5865f2"
+          />
+        }
+      >
         {!dc.available ? (
           <Text type="secondary">{t('support.me.discord.unavailable')}</Text>
         ) : (
@@ -156,7 +169,17 @@ export default function NotificationsPanel() {
         )}
       </Card>
 
-      <Card size="small" className="notify-card" title={t('support.me.telegram.title')}>
+      <Card
+        size="small"
+        className="notify-card"
+        title={
+          <ChannelCardHead
+            title={t('support.me.telegram.title')}
+            icon={<SendOutlined aria-hidden />}
+            accent="#26a5e4"
+          />
+        }
+      >
         {!tg.available ? (
           <Text type="secondary">{t('support.me.telegram.unavailable')}</Text>
         ) : (
@@ -198,11 +221,32 @@ export default function NotificationsPanel() {
         )}
       </Card>
 
-      <Card size="small" className="notify-card" title={t('support.me.email.title')}>
+      <Card
+        size="small"
+        className="notify-card"
+        title={
+          <ChannelCardHead
+            title={t('support.me.email.title')}
+            icon={<MailOutlined aria-hidden />}
+            accent="#f0b232"
+            ink="dark"
+          />
+        }
+      >
         <Text type="secondary">{mail.available ? t('support.me.email.on') : t('support.me.email.unavailable')}</Text>
       </Card>
 
-      <Card size="small" className="notify-card" title={t('support.me.events.title')}>
+      <Card
+        size="small"
+        className="notify-card"
+        title={
+          <ChannelCardHead
+            title={t('support.me.events.title')}
+            icon={<BellOutlined aria-hidden />}
+            accent="#5865f2"
+          />
+        }
+      >
         {prefs.events.map((e) => (
           <div className="notify-event" key={e.event}>
             <div className="notify-event__meta">

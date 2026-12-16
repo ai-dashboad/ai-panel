@@ -49,6 +49,8 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
 ### Changed
+- Admin Payment / Support and account Notifications: brand-mark card headers (icons + status) aligned
+  with System OAuth polish.
 - System settings → Login providers: Discord-style provider cards with brand icons, status tags, and
   copyable callback URLs (GitHub / Google / Discord).
 

@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Button, Card, Input, Space, Switch, Table, Tag, Typography, message } from 'antd'
-import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  ApiOutlined,
+  ArrowDownOutlined,
+  ArrowUpOutlined,
+  CommentOutlined,
+  CopyOutlined,
+  DiscordOutlined,
+  MailOutlined,
+  ReloadOutlined,
+  SendOutlined,
+} from '@ant-design/icons'
+import ChannelCardHead from '@/components/ChannelCardHead'
 import dayjs from 'dayjs'
 import {
   supportApi,
@@ -231,7 +242,18 @@ export default function SupportSettingsPage() {
         </div>
       </Card>
 
-      <Card loading={loading} title={t('support.admin.chatwoot.title')} className="supcfg-card">
+      <Card
+        loading={loading}
+        className="supcfg-card"
+        title={
+          <ChannelCardHead
+            title={t('support.admin.chatwoot.title')}
+            subtitle="chatwoot"
+            icon={<CommentOutlined aria-hidden />}
+            accent="#1f93ff"
+          />
+        }
+      >
         <p className="supcfg-desc">{t('support.admin.chatwoot.desc')}</p>
         <div className="supcfg-grid">
           {field(
@@ -291,17 +313,33 @@ export default function SupportSettingsPage() {
         </div>
       </Card>
 
-      <Card loading={loading} title={t('support.admin.telegram.title')} className="supcfg-card">
+      <Card
+        loading={loading}
+        className="supcfg-card"
+        title={
+          <ChannelCardHead
+            title={t('support.admin.telegram.title')}
+            subtitle="telegram"
+            icon={<SendOutlined aria-hidden />}
+            accent="#26a5e4"
+            extra={
+              <Switch
+                checked={draft.telegram.enabled}
+                onChange={(v) => set('telegram', { enabled: v })}
+                data-testid="support-tg-enabled"
+              />
+            }
+          />
+        }
+      >
         <p className="supcfg-desc">{t('support.admin.telegram.desc')}</p>
-        <div className="supcfg-switch">
-          <Switch checked={draft.telegram.enabled} onChange={(v) => set('telegram', { enabled: v })} data-testid="support-tg-enabled" />
-          <span>{t('support.admin.telegram.enabled')}</span>
-          {draft.telegram.botUsername && (
+        {draft.telegram.botUsername ? (
+          <div className="supcfg-switch">
             <Tag color="blue" data-testid="support-tg-bot">
               @{draft.telegram.botUsername}
             </Tag>
-          )}
-        </div>
+          </div>
+        ) : null}
         <div className="supcfg-grid" style={{ marginTop: 14 }}>
           {field(
             t('support.admin.telegram.botToken'),
@@ -320,12 +358,27 @@ export default function SupportSettingsPage() {
         </Space>
       </Card>
 
-      <Card loading={loading} title={t('support.admin.discord.title')} className="supcfg-card" data-testid="support-discord-card">
+      <Card
+        loading={loading}
+        className="supcfg-card"
+        data-testid="support-discord-card"
+        title={
+          <ChannelCardHead
+            title={t('support.admin.discord.title')}
+            subtitle="discord"
+            icon={<DiscordOutlined aria-hidden />}
+            accent="#5865f2"
+            extra={
+              <Switch
+                checked={draft.discord?.enabled}
+                onChange={(v) => set('discord', { enabled: v })}
+                data-testid="support-dc-enabled"
+              />
+            }
+          />
+        }
+      >
         <p className="supcfg-desc">{t('support.admin.discord.desc')}</p>
-        <div className="supcfg-switch">
-          <Switch checked={draft.discord?.enabled} onChange={(v) => set('discord', { enabled: v })} data-testid="support-dc-enabled" />
-          <span>{t('support.admin.discord.enabled')}</span>
-        </div>
         <div className="supcfg-grid" style={{ marginTop: 14 }}>
           {field(
             t('support.admin.discord.botToken'),
@@ -400,12 +453,27 @@ export default function SupportSettingsPage() {
         )}
       </Card>
 
-      <Card loading={loading} title={t('support.admin.email.title')} className="supcfg-card">
+      <Card
+        loading={loading}
+        className="supcfg-card"
+        title={
+          <ChannelCardHead
+            title={t('support.admin.email.title')}
+            subtitle="email"
+            icon={<MailOutlined aria-hidden />}
+            accent="#f0b232"
+            ink="dark"
+            extra={
+              <Switch
+                checked={draft.email.enabled}
+                onChange={(v) => set('email', { enabled: v })}
+                data-testid="support-email-enabled"
+              />
+            }
+          />
+        }
+      >
         <p className="supcfg-desc">{t('support.admin.email.desc')}</p>
-        <div className="supcfg-switch">
-          <Switch checked={draft.email.enabled} onChange={(v) => set('email', { enabled: v })} data-testid="support-email-enabled" />
-          <span>{t('support.admin.email.enabled')}</span>
-        </div>
         {view && (
           <Alert
             style={{ marginTop: 12 }}
@@ -428,12 +496,26 @@ export default function SupportSettingsPage() {
         )}
       </Card>
 
-      <Card loading={loading} title={t('support.admin.webhook.title')} className="supcfg-card">
+      <Card
+        loading={loading}
+        className="supcfg-card"
+        title={
+          <ChannelCardHead
+            title={t('support.admin.webhook.title')}
+            subtitle="webhook"
+            icon={<ApiOutlined aria-hidden />}
+            accent="#949ba4"
+            extra={
+              <Switch
+                checked={draft.webhook.enabled}
+                onChange={(v) => set('webhook', { enabled: v })}
+                data-testid="support-wh-enabled"
+              />
+            }
+          />
+        }
+      >
         <p className="supcfg-desc">{t('support.admin.webhook.desc')}</p>
-        <div className="supcfg-switch">
-          <Switch checked={draft.webhook.enabled} onChange={(v) => set('webhook', { enabled: v })} data-testid="support-wh-enabled" />
-          <span>{t('support.admin.webhook.enabled')}</span>
-        </div>
         <div className="supcfg-grid" style={{ marginTop: 14 }}>
           {field(
             t('support.admin.webhook.url'),

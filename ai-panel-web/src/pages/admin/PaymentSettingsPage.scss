@@ -23,6 +23,12 @@
     background: var(--dc-bg-secondary);
     border: 1px solid var(--dc-border);
     border-radius: var(--dc-radius-lg);
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &:hover,
+    &.is-on {
+      border-color: rgba(88, 101, 242, 0.35);
+    }
 
     .ant-card-head {
       min-width: 0;
@@ -35,8 +41,7 @@
 
     .ant-card-head-title {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow: visible;
     }
 
     .ant-card-extra {
