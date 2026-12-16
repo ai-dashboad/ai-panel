@@ -296,7 +296,6 @@ export default function ConnectPage() {
           <OutputBudgetCard
             models={allModels}
             selectedId={modelFor('claude') || modelFor('openai') || modelFor('other') || ''}
-            t={t}
           />
 
           <Alert
@@ -776,12 +775,11 @@ function TestCard({
 function OutputBudgetCard({
   models,
   selectedId,
-  t,
 }: {
   models: ConnectModel[]
   selectedId: string
-  t: (key: string, opts?: Record<string, unknown>) => string
 }) {
+  const { t } = useI18n(['connect'])
   const m = models.find((x) => x.id === selectedId) ?? models.find((x) => !!x.maxOutputTokens) ?? models[0]
   const n = m?.maxOutputTokens
   if (!n || n <= 0) return null
