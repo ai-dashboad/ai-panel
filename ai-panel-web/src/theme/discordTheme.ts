@@ -90,7 +90,9 @@ export function getDiscordTheme(mode: ThemeMode): ThemeConfig {
       Table: {
         headerBg: dark ? '#232428' : '#f2f3f5',
         headerColor: dark ? '#b5bac1' : '#5c5e66',
-        rowHoverBg: dark ? 'rgba(79, 84, 92, 0.16)' : 'rgba(6, 6, 7, 0.04)',
+        // Must be opaque: sticky action columns sit over scrolled cells; a translucent
+        // hover bg lets balance/rate text bleed through the fixed 「操作」 column.
+        rowHoverBg: dark ? '#313338' : '#f2f3f5',
         borderColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(6,6,7,0.08)',
         colorBgContainer: dark ? '#2b2d31' : '#ffffff',
       },

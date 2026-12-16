@@ -49,6 +49,8 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
 ### Fixed
+- Admin users (and other) tables: opaque row-hover so sticky 「操作」 columns no longer show balance/rate
+  text bleeding through on hover.
 - Card headers with long titles no longer collide with enable switches (Skills / Prompts / MCP / Recharge /
   Notifications / Payment / Support channel order); Models cards use the same provider logos as Providers.
 - Console flow gaps: dashboard “recent calls” no longer links as literal `/usage`; admins opening Usage see

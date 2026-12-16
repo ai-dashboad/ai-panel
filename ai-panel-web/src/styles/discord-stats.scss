@@ -347,6 +347,10 @@
   }
 
   .ant-table-tbody > tr:hover > td {
-    background: var(--dc-bg-mod-hover) !important;
+    background: var(--dc-bg-primary) !important;
+  }
+
+  .ant-table-tbody > tr:hover > td.ant-table-cell-fix {
+    background: var(--dc-bg-primary) !important;
   }
 }

@@ -128,6 +128,27 @@
   overflow: hidden;
 }
 
+/* Sticky / fixed columns must stay opaque or scrolled cells show through on hover. */
+.ant-table-wrapper {
+  .ant-table-cell-fix {
+    background: var(--ant-color-bg-container, var(--dc-bg-secondary)) !important;
+  }
+
+  .ant-table-thead > tr > th.ant-table-cell-fix {
+    background: var(--ant-table-header-bg, var(--dc-bg-secondary-alt)) !important;
+  }
+
+  .ant-table-tbody > tr:hover > td.ant-table-cell-fix,
+  .ant-table-tbody > tr.ant-table-row-selected > td.ant-table-cell-fix {
+    background: var(--ant-table-row-hover-bg, var(--dc-bg-primary)) !important;
+  }
+
+  .ant-table-cell-fix-right::before,
+  .ant-table-cell-fix-left::after {
+    background: transparent !important;
+  }
+}
+
 .ant-tag {
   border-radius: 999px;
   font-weight: 600;
