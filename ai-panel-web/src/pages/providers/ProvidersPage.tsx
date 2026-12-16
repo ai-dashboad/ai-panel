@@ -37,6 +37,7 @@ import type {
   KeyState,
 } from '@/types/provider'
 import { useI18n } from '@/i18n/useI18n'
+import ProviderLogo from '@/components/ProviderLogo'
 import ModelMappings from './ModelMappings'
 import './ProvidersPage.scss'
 
@@ -52,22 +53,6 @@ const MODE_KEYS = [
   { value: 'routing' as const, labelKey: 'providers.routing' as const, descKey: 'providers.routingHint' as const },
   { value: 'aggregation' as const, labelKey: 'providers.aggregation' as const, descKey: 'providers.aggregationHint' as const },
 ]
-
-const PROVIDER_INITIALS: Record<string, string> = {
-  openai: 'O',
-  anthropic: 'A',
-  deepseek: 'D',
-  moonshot: 'M',
-  google: 'G',
-}
-
-const PROVIDER_COLORS: Record<string, string> = {
-  openai: 'linear-gradient(135deg, #10a37f 0%, #0d8a6c 100%)',
-  anthropic: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
-  deepseek: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-  moonshot: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-  google: 'linear-gradient(135deg, #ea4335 0%, #d93025 100%)',
-}
 
 export default function ProvidersPage() {
   const { t } = useI18n(['providers', 'common'])
@@ -456,14 +441,6 @@ export default function ProvidersPage() {
     }
   }
 
-  const getProviderInitial = (type: string): string => {
-    return PROVIDER_INITIALS[type] || type.charAt(0).toUpperCase()
-  }
-
-  const getProviderColor = (type: string): string => {
-    return PROVIDER_COLORS[type] || '#64748b'
-  }
-
   const formatNumber = (num: number): string => {
     if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
     if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
@@ -521,7 +498,12 @@ export default function ProvidersPage() {
   return (
     <div className="providers-page">
       <div className="page-header">
-        <h1>{t('providers.title')}</h1>
+        <div className="page-header__title">
+          <span className="channel-hash" aria-hidden>
+            #
+          </span>
+          <h1>{t('providers.title')}</h1>
+        </div>
         <div className="header-actions">
           <Button icon={<ReloadOutlined />} loading={reloading} onClick={handleReload}>
             {t('providers.reload')}
@@ -529,7 +511,7 @@ export default function ProvidersPage() {
           <Button icon={<PlusOutlined />} onClick={handleOpenPresetDrawer} data-testid="add-from-preset">
             {t('providers.addPreset')}
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAddKey}>
+          <Button type="primary" className="dc-cta" icon={<PlusOutlined />} onClick={handleAddKey}>
             {t('providers.addKey')}
           </Button>
         </div>
@@ -602,9 +584,7 @@ export default function ProvidersPage() {
             >
               <div className="provider-header">
                 <div className="provider-info">
-                  <div className="provider-icon" style={{ background: getProviderColor(provider.type) }}>
-                    {getProviderInitial(provider.type)}
-                  </div>
+                  <ProviderLogo type={provider.type} size={44} title={provider.name} />
                   <div>
                     <h3>{provider.name}</h3>
                     <span className="provider-type">{provider.type}</span>
@@ -706,7 +686,10 @@ export default function ProvidersPage() {
               title: t('providers.colProvider'),
               width: 110,
               render: (_, row) => (
-                <span className={`provider-badge ${row.providerType}`}>{row.providerName}</span>
+                <span className={`provider-badge ${row.providerType}`}>
+                  <ProviderLogo type={row.providerType} size={18} title={row.providerName} />
+                  {row.providerName}
+                </span>
               ),
             },
             {
@@ -965,7 +948,14 @@ export default function ProvidersPage() {
             <Select
               placeholder={t('providers.selectPreset')}
               showSearch
+              optionFilterProp="label"
               onChange={handlePresetSelect}
+              optionRender={(opt) => (
+                <span className="preset-option">
+                  <ProviderLogo type={String(opt.value)} size={22} title={String(opt.label)} />
+                  <span>{opt.label}</span>
+                </span>
+              )}
               options={presets.map((p) => ({
                 label: `${p.name} (${p.protocol})`,
                 value: p.code,

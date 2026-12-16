@@ -8,6 +8,10 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 
 ## [Unreleased]
 
+### Changed
+- Providers page: Discord-style channel header / card chrome, and real vendor logos
+  (OpenAI, Anthropic, Gemini, DeepSeek, Moonshot, Qwen, …) instead of letter tiles.
+
 ### Added
 - Product loop closures (non-payment): subscription **plan catalog UI** + required `planCode` so
   approve credits USD; **JWT `token_version`** revoke on password change/reset, MFA disable, admin
