@@ -5,13 +5,14 @@
 <h1 align="center">AI Panel</h1>
 
 <p align="center">
-  <strong>开箱即用的开源 Token 中转站售卖系统。</strong><br/>
-  一条命令开站，接上游、定价格、卖充值，客户、额度、账单一站管好。<br/>
-  The open-source, turnkey token relay store. · <a href="README.md">English</a>
+  <strong>开箱即用的 token 中转站售卖系统。</strong><br/>
+  一个兼容 OpenAI / Anthropic 的入口 → 你自备的上游密钥 → 你自己定的卖价 → 每个客户一把密钥、一份余额、一张账单。<br/>
+  一条命令自建部署，支持联网与内网离线。
 </p>
 
 <p align="center">
   <a href="https://ai.dtok.io/"><img src="https://img.shields.io/badge/在线演示-ai.dtok.io-22c55e?style=flat-square" alt="在线演示" /></a>
+  <a href="https://demo.ai.dtok.io/"><img src="https://img.shields.io/badge/演示-demo.ai.dtok.io-0ea5e9?style=flat-square" alt="演示" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-A78BFA?style=flat-square" alt="License: MIT" /></a>
   <a href="https://github.com/ai-dashboad/ai-panel/releases"><img src="https://img.shields.io/github/v/release/ai-dashboad/ai-panel?style=flat-square&color=EC4899" alt="Release" /></a>
   <a href="https://github.com/ai-dashboad/ai-panel/stargazers"><img src="https://img.shields.io/github/stars/ai-dashboad/ai-panel?style=flat-square&color=6366F1" alt="GitHub stars" /></a>
@@ -23,6 +24,12 @@
 <p align="center">
   <img src="docs/media/hero-zh.png" alt="AI Panel：开源 Token 中转与转卖" width="880" />
 </p>
+
+<p align="center">⭐ 觉得有用的话，点个 Star 让更多人看到。</p>
+
+<p align="center"><a href="https://github.com/ai-dashboad/ai-panel/issues">部署或接入遇到问题？联系作者，我来帮你解决。</a></p>
+
+<p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
 
 ## 演示
 
@@ -54,6 +61,70 @@
 
 <p align="center"><sub>截图使用内置演示数据（<code>AI_PANEL_MODE=demo</code>），不是真实客户。</sub></p>
 
+---
+
+## 这是什么
+
+AI Panel 是一个**自托管的 Token 中转站，并自带转卖所需的全部运营能力**。应用、IDE 和 SDK 只连一个 Base URL；
+后面接你已经在付费的上游。每个模型卖多少钱由你定，每个客户拿到自己的 `sk-…` 密钥和余额，你可以上架充值套餐，
+并在同一个控制台里看用量和利润。
+
+- **一个入口。** `POST /v1/chat/completions`、`/v1/messages`、`/v1/responses`、embeddings、图片、`GET /v1/models`。
+  支持流式、工具调用和跨协议转换（OpenAI 客户端可以用 Anthropic 上游，反之亦然）。
+- **上游密钥自备。** OpenAI、Anthropic、Google、DeepSeek、OpenRouter 以及任何 OpenAI 兼容的厂商。
+  号池、冷却 / 熔断、健康检查、模型映射，首字节之前自动切换渠道，上游密钥加密存储。
+  网关**不会**附赠任何免费模型额度。
+- **卖价自己定。**  
+  `扣费 = 模型成本 × 分组倍率 × 客户倍率`  
+  支持高峰 / 低谷与缓存价格；模型池记录原始成本，客户看到的是加价后的价格。
+- **每个客户独立密钥、余额与限速。** 预付余额，调用进行中会冻结额度，RPM / TPM / 并发限制，
+  随时撤销，Claude Code / Cursor / Codex 配置一键下载。
+- **上架充值套餐。** SKU 目录、订单和发货控制台开箱即用（手动发货）；
+  在线支付渠道（Stripe、易支付、支付宝、微信 Native、USDT-TRC20 (beta)）已实现，按开关启用。
+- **随处部署。** VPS 一条命令安装 (beta) 并自动 HTTPS，也支持 Coolify、纯 Docker，
+  以及无外网服务器使用的**内网离线安装包**。升级带健康检查，失败自动回滚。
+
+在线演示：**[ai.dtok.io](https://ai.dtok.io/)** · 实际交付了什么、没交付什么：[`docs/DELIVERY.md`](docs/DELIVERY.md)
+
+## 转卖的账怎么算
+
+| 步骤 | 示例 |
+|:---|---:|
+| 模型成本（原始成本，来自模型池） | `$0.0030` |
+| × 分组倍率（例如“高级”分组） | `× 1.20` |
+| × 客户倍率（例如分销商等级） | `× 1.50` |
+| **= 客户被扣的价格** | **`$0.0054`**（+80%） |
+
+两个倍率都是控制台里的普通设置。用量、目录价和公开的 `/pricing` 页面展示客户价格，管理侧保留原始成本。
+详见 [`docs/LIMITS_AND_BILLING.md`](docs/LIMITS_AND_BILLING.md)。
+
+## 从零开始卖 Token
+
+| # | 步骤 | 做什么 |
+|:-:|:---|:---|
+| 1 | **安装** | VPS 一条命令（或离线包）。管理员密码自动生成，只显示一次。 |
+| 2 | **上游** | 在 **Providers** 粘贴上游密钥，多个渠道组成号池并设置切换顺序。 |
+| 3 | **价格** | 在 **Models** 选模型、设分组倍率和高峰 / 缓存价格。 |
+| 4 | **客户** | 创建用户，从**模型池**划拨余额，设置每个客户的倍率。 |
+| 5 | **密钥** | 客户自己创建（或由你签发）Panel 密钥，把 Base URL 和密钥填进工具里。 |
+| 6 | **充值** | 上架 SKU，客户申请或支付，你在 **Delivery → Orders** 发货（或交给支付渠道）。 |
+| 7 | **运营** | 看用量、消耗和告警，在控制台里升级。 |
+
+## 平台模块
+
+| 模块 | 作用 |
+|:---|:---|
+| 统一 API | OpenAI chat / responses、Anthropic messages、embeddings、图片；真实 SSE 流式；协议转换 |
+| 渠道与上游 | 上游渠道、号池、健康检查、熔断、模型映射、自动切换 |
+| 模型与分组 | 目录、高峰 / 低谷与缓存价、分组倍率、公开 `/pricing` 与 `/docs` |
+| 用户与额度 | 划拨模型池余额、单独客户倍率、重置客户密码 |
+| 密钥与接入 | 创建 / 撤销密钥、单密钥限速、Claude Code / Cursor / Codex / Gemini CLI 配置 |
+| 用量与计费 | 流式与非流式都只结算一次、调用明细、低余额告警 |
+| 充值与发货 | SKU、订单、手动发货、可选在线支付 |
+| 登录安全 | 防暴力破解、TOTP、Passkey、扫码登录、OAuth（GitHub / Google / Discord）、邮件找回 |
+| 客户沟通 | 在线客服挂件，充值到账与低余额的 Telegram / 邮件 / Webhook 通知 |
+| 运维 | 演示模式、一条命令安装、离线包、控制台升级与回滚、中 / 英 / 日界面 |
+
 <details>
 <summary><b>更多截图</b></summary>
 
@@ -76,68 +147,6 @@
 ![价格](docs/screenshots/zh/12-pricing.jpg)
 
 </details>
-
-<p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
-
-## 开你的中转站
-
-```bash
-# 在一台新的 Linux VPS 上，自动 HTTPS
-curl -fsSL https://docs.ai.dtok.io/install.sh | sudo bash -s -- --domain api.yourstore.com --email you@example.com
-
-# 或先用演示数据看一看
-docker run --rm -p 8080:8080 -e AI_PANEL_MODE=demo ghcr.io/ai-dashboad/ai-panel:latest
-```
-
-> **部署或接入遇到问题？联系作者，我来帮你解决 / Need help deploying or integrating? Contact the author.**
->
-> [GitHub Issues](https://github.com/ai-dashboad/ai-panel/issues)
->
-> **更多联系方式（占位，尚未开通）：** 微信 / Telegram / 邮箱 — 作者稍后补上。
-
-1. **上游：** 在 Providers 粘贴上游密钥，组成号池，并设置故障切换顺序
-2. **价格：** 成本 × 分组倍率 × 客户费率，以及峰谷价、缓存价
-3. **充值：** 上架充值套餐（SKU）；可开启 Stripe，或易支付 / 支付宝 / 微信支付 / USDT <sup>beta</sup>，也可人工发货
-4. **客户：** 注册可设为开放、仅邀请码或关闭；每个客户有密钥、余额和限额
-5. **运营：** 在仪表盘查看流量、消耗、利润和订单；在控制台升级
-
-## 运营者能得到什么
-
-| | 状态 |
-|---|---|
-| 上游 key 池、健康检查、熔断、故障切换、模型映射 | ✅ |
-| 加价定价、公开 /pricing 与 /docs | ✅ |
-| 客户、余额、邀请码、RPM / TPM / 并发限制 | ✅ |
-| 恰好一次用量结算，包括中途断开的流式请求 | ✅ |
-| 充值套餐、订单、人工发货控制台 | ✅ |
-| Stripe 结账 | ✅ 测试模式已验证 |
-| 易支付 / 支付宝 / 微信支付 / USDT-TRC20 | ✅ <sup>beta</sup> |
-| 平台 webhook 自动发货 | ✅ <sup>beta</sup> |
-| 订阅套餐 | ✅ <sup>beta</sup> |
-| 为客户提供 Claude Code / Cursor / Codex / Gemini CLI 配置 | ✅ |
-| 一条命令安装（`install.sh`） | ✅ <sup>beta</sup> |
-| 离线包、控制台升级并可回滚 | ✅ |
-
-<sup>beta</sup> = 代码里已有，尚未完整实盘验证。
-
-## AI Panel 与 New API / One API 对比（面向运营者）
-
-| 运营需求 | AI Panel | New API | One API |
-|---|---|---|---|
-| 在线支付渠道 | Stripe ✅ · 易支付 / 支付宝 / 微信 / USDT <sup>beta</sup> | 请按实测填写 | 请按实测填写 |
-| 充值套餐 + 订单发货控制台 | ✅ | 请按实测填写 | 请按实测填写 |
-| 兑换码 | ❌ 还没有 | 请按实测填写 | 请按实测填写 |
-| 加价：分组 × 客户费率，峰谷 / 缓存价 | ✅ | 请按实测填写 | 请按实测填写 |
-| 预付冻结 + 流式恰好一次结算 | ✅ | 请按实测填写 | 请按实测填写 |
-| 仅邀请码注册 | ✅ | 请按实测填写 | 请按实测填写 |
-| 平台 webhook 自动发货 | <sup>beta</sup> | 请按实测填写 | 请按实测填写 |
-| 订阅套餐 | <sup>beta</sup> | 请按实测填写 | 请按实测填写 |
-| 一条命令安装（`install.sh`） | <sup>beta</sup> | 请按实测填写 | 请按实测填写 |
-| 离线安装 + 控制台升级并可回滚 | ✅ | 请按实测填写 | 请按实测填写 |
-
-> 运营者须自行遵守上游服务商的条款和当地规定。AI Panel 只是软件，不提供任何模型额度。以上不是法律意见。
-
-在线演示：**[ai.dtok.io](https://ai.dtok.io/)** · 实际交付了什么、没交付什么：[`docs/DELIVERY.md`](docs/DELIVERY.md)
 
 ## 架构
 
@@ -171,19 +180,25 @@ docker run --rm -p 8080:8080 -e AI_PANEL_MODE=demo ghcr.io/ai-dashboad/ai-panel:
 | 登录、密钥、目录、计费、充值与发货控制台 | ✅ |
 | 上游 OpenAI / Anthropic / DeepSeek … 的 API 密钥 | ❌ **需要你自己在 Providers 里提供** |
 | 客户余额 | ❌ **由你从模型池划拨**（或让客户付费） |
-| Stripe 结账 | ✅ 测试模式已验证 |
-| 易支付 / 支付宝 / 微信支付 / USDT-TRC20 | ✅ <sup>beta</sup> |
-| 平台 webhook 自动发货、订阅套餐 | ✅ <sup>beta</sup> |
-| 一条命令安装（`install.sh`） | ✅ <sup>beta</sup> |
+| 在线支付（Stripe、易支付、支付宝、微信、USDT） | ⚠️ 已实现并有单元测试，**尚未对真实账号验证**；上线前请先用小额真实支付测试 |
+| 淘宝类自动发货回调 | ❌ 仅在路线图 |
 
 没有上游密钥时软件也能启动，只是聊天调用会返回“没有上游密钥”（演示聊天默认关闭，需 `AI_PANEL_DEMO_CHAT=1`）。
-运营者须自行遵守上游服务商的条款和当地规定。
+请确认你的转卖方式符合上游服务商的条款以及当地法规。
 
 ## 快速开始
 
 ### 一条命令（Linux VPS）
 
-安装命令见 [开你的中转站](#开你的中转站)。缺少 Docker 时自动安装，生成密钥和随机管理员密码（只显示一次），在 Caddy 后启动网关，
+```bash
+# 先用 :80 的 HTTP 体验
+curl -fsSL https://docs.ai.dtok.io/install.sh | sudo bash
+
+# 生产环境：自动 HTTPS
+curl -fsSL https://docs.ai.dtok.io/install.sh | sudo bash -s -- --domain panel.example.com --email you@example.com
+```
+
+缺少 Docker 时自动安装，生成密钥和随机管理员密码（只显示一次），在 Caddy 后启动网关，
 并安装 `ai-panel` 管理命令（`status`、`logs`、`upgrade`、`backup`、`restore`、`passwd` …）。
 **服务器没有外网？** 使用每个版本附带的离线包：
 `sudo bash install.sh --offline`（[DEPLOY.md §5](docs/DEPLOY.md#5-offline--intranet-install)）。
@@ -234,12 +249,4 @@ Go · Kratos · GORM（SQLite / PostgreSQL）· React · Vite · Ant Design · C
 
 基于 [MIT License](LICENSE) 发布。Copyright (c) 2026 ai-dashboad。
 
-## 社区
-
-**部署或接入遇到问题？联系作者，我来帮你解决 / Need help deploying or integrating? Contact the author.** [GitHub Issues](https://github.com/ai-dashboad/ai-panel/issues)
-
-**更多联系方式（占位，尚未开通）：** 微信 / Telegram / 邮箱 — 作者稍后补上。
-
-[LINUX DO](https://linux.do)（友链）
-
-⭐ 点个 Star，关注后续版本。
+[LINUX DO](https://linux.do)
