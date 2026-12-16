@@ -204,13 +204,19 @@ func TestResetDemoDataset(t *testing.T) {
 		for _, k := range keys {
 			// KeyPrefix ends in random hash hex ("...7e2e") and would match "e2e" by chance, so it is not scanned.
 			low := strings.ToLower(k.Name + k.Description + k.KeyID)
-			for _, bad := range []string{"e2e", "not for production", "seed key"} {
+			for _, bad := range []string{"e2e", "not for production", "seed key", "alice", "acme"} {
 				if strings.Contains(low, bad) {
 					t.Fatalf("leftover artifact %q in key %+v", bad, k)
 				}
 			}
-			if !strings.HasPrefix(k.KeyID, "demo") {
-				t.Fatalf("demo key id should be obviously fake: %s", k.KeyID)
+			// Production-shaped key id: 12 lowercase hex chars (no "demo" prefix).
+			if len(k.KeyID) != 12 {
+				t.Fatalf("key id should be 12 hex chars like production, got %q", k.KeyID)
+			}
+			for _, c := range k.KeyID {
+				if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+					t.Fatalf("key id must be lowercase hex: %q", k.KeyID)
+				}
 			}
 		}
 		var pk []ProviderAPIKey

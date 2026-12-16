@@ -84,17 +84,19 @@ type DemoUserDef struct {
 	EndDay      int // >0: account disabled that many days ago, remaining quota revoked
 }
 
+// Seeded roster mirrors a real Chinese AI-gateway team (not textbook alice/bob).
+// Usernames + IDs stay stable across resets so demo JWTs / deep-links keep working.
 var demoUsers = []DemoUserDef{
-	{ID: 1, Username: "admin", Email: "admin@acme.dev", DisplayName: "Platform Admin", Role: "admin", Status: 1, Rate: 1, CreatedDays: 38},
-	{ID: 2, Username: "demo", Email: "demo@acme.dev", DisplayName: "Demo Admin", Role: "admin", Status: 1, Rate: 1, CreatedDays: 36, Remaining: 180},
-	{ID: 3, Username: "alice", Email: "alice@acme.dev", DisplayName: "Alice Chen", Role: "employee", Status: 1, Rate: 1, CreatedDays: 34, Remaining: 64.2},
-	{ID: 4, Username: "bob", Email: "bob@acme.dev", DisplayName: "Bob Martinez", Role: "employee", Status: 1, Rate: 1, CreatedDays: 34, Remaining: 118},
-	{ID: 5, Username: "carol", Email: "carol@acme.dev", DisplayName: "Carol Nguyen", Role: "employee", Status: 1, Rate: 1.2, CreatedDays: 33, Remaining: 41.5, Reclaim: 25, ReclaimDay: 6, ReclaimNote: "Reclaimed unused quota (project paused)"},
-	{ID: 6, Username: "dave", Email: "dave@acme.dev", DisplayName: "Dave Okafor", Role: "employee", Status: 1, Rate: 1, CreatedDays: 33, Remaining: 92},
-	{ID: 7, Username: "eve", Email: "eve@acme.dev", DisplayName: "Eve Lindqvist", Role: "employee", Status: 1, Rate: 1, CreatedDays: 31, LowBalance: true},
-	{ID: 8, Username: "frank", Email: "frank@acme.dev", DisplayName: "Frank Weber", Role: "employee", Status: 1, Rate: 1.5, CreatedDays: 32, Remaining: 27.8},
-	{ID: 9, Username: "grace", Email: "grace@acme.dev", DisplayName: "Grace Park", Role: "employee", Status: 1, Rate: 2, CreatedDays: 31, Remaining: 75.3},
-	{ID: 10, Username: "henry", Email: "henry@acme.dev", DisplayName: "Henry Walker", Role: "employee", Status: 0, Rate: 1, CreatedDays: 31, EndDay: 9},
+	{ID: 1, Username: "admin", Email: "ops@lumenlab.io", DisplayName: "平台运维", Role: "admin", Status: 1, Rate: 1, CreatedDays: 38},
+	{ID: 2, Username: "demo", Email: "demo@lumenlab.io", DisplayName: "演示账号", Role: "admin", Status: 1, Rate: 1, CreatedDays: 36, Remaining: 180},
+	{ID: 3, Username: "siyuan", Email: "siyuan.chen@lumenlab.io", DisplayName: "陈思远", Role: "employee", Status: 1, Rate: 1, CreatedDays: 34, Remaining: 64.2},
+	{ID: 4, Username: "minghao", Email: "minghao.li@lumenlab.io", DisplayName: "李明昊", Role: "employee", Status: 1, Rate: 1, CreatedDays: 34, Remaining: 118},
+	{ID: 5, Username: "yilin", Email: "yilin.zhou@lumenlab.io", DisplayName: "周依琳", Role: "employee", Status: 1, Rate: 1.2, CreatedDays: 33, Remaining: 41.5, Reclaim: 25, ReclaimDay: 6, ReclaimNote: "项目暂停，回收闲置额度"},
+	{ID: 6, Username: "haoran", Email: "haoran.wang@lumenlab.io", DisplayName: "王浩然", Role: "employee", Status: 1, Rate: 1, CreatedDays: 33, Remaining: 92},
+	{ID: 7, Username: "xiaoyu", Email: "xiaoyu.zhang@lumenlab.io", DisplayName: "张小雨", Role: "employee", Status: 1, Rate: 1, CreatedDays: 31, LowBalance: true},
+	{ID: 8, Username: "zhenting", Email: "zhenting.wu@lumenlab.io", DisplayName: "吴振廷", Role: "employee", Status: 1, Rate: 1.5, CreatedDays: 32, Remaining: 27.8},
+	{ID: 9, Username: "meiling", Email: "meiling.huang@lumenlab.io", DisplayName: "黄美玲", Role: "employee", Status: 1, Rate: 2, CreatedDays: 31, Remaining: 75.3},
+	{ID: 10, Username: "junhao", Email: "junhao.liu@lumenlab.io", DisplayName: "刘俊豪", Role: "employee", Status: 0, Rate: 1, CreatedDays: 31, EndDay: 9},
 }
 
 func mm(pairs ...interface{}) map[string]float64 {
@@ -114,25 +116,25 @@ var (
 )
 
 var demoKeys = []DemoKeyDef{
-	{Username: "demo", Name: "Cursor - Demo", Description: "Cursor IDE on the shared gateway", Style: "agent", Weight: 0.09, Models: modelsAgent, FirstDay: 30},
-	{Username: "demo", Name: "Claude Code - Demo", Description: "Claude Code CLI", Style: "agent", Weight: 0.07, Models: mm("claude-sonnet-4", 0.82, "claude-opus-4", 0.05, "claude-3-5-haiku-20241022", 0.13), FirstDay: 30},
-	{Username: "demo", Name: "CI pipeline", Description: "GitHub Actions: PR summaries & test triage", Style: "ci", Weight: 0.035, Models: modelsCI, FirstDay: 26},
-	{Username: "demo", Name: "Internal tools bot", Description: "Slack assistant", Style: "chat", Weight: 0.02, Models: modelsChat, FirstDay: 20},
-	{Username: "demo", Name: "Staging gateway", Description: "Retired staging environment", Style: "chat", Weight: 0.01, Models: modelsChat, FirstDay: 30, LastDay: 12, Disabled: true},
-	{Username: "alice", Name: "Cursor - Alice", Description: "Cursor IDE", Style: "agent", Weight: 0.10, Models: modelsAgent, FirstDay: 30},
-	{Username: "alice", Name: "Claude Code - Alice", Description: "Claude Code CLI", Style: "agent", Weight: 0.05, Models: mm("claude-sonnet-4", 0.85, "claude-opus-4", 0.04, "claude-3-5-haiku-20241022", 0.11), FirstDay: 22},
-	{Username: "bob", Name: "Claude Code - Bob", Description: "Claude Code CLI", Style: "agent", Weight: 0.09, Models: mm("claude-sonnet-4", 0.8, "claude-3-5-haiku-20241022", 0.12, "gpt-4o", 0.08), FirstDay: 28},
-	{Username: "bob", Name: "Playground", Description: "Prompt experiments", Style: "chat", Weight: 0.02, Models: modelsChat, FirstDay: 28},
-	{Username: "carol", Name: "Cursor - Carol", Description: "Cursor IDE", Style: "agent", Weight: 0.06, Models: modelsAgent, FirstDay: 30},
-	{Username: "carol", Name: "Research notebook", Description: "Jupyter helper", Style: "chat", Weight: 0.03, Models: mm("gemini-2.0-flash", 0.4, "kimi-k2.5", 0.25, "gpt-4o", 0.2, "deepseek-chat", 0.15), FirstDay: 30},
-	{Username: "dave", Name: "Cursor - Dave", Description: "Cursor IDE", Style: "agent", Weight: 0.08, Models: mm("gpt-4o", 0.34, "claude-sonnet-4", 0.3, "deepseek-chat", 0.16, "gemini-2.0-flash", 0.1, "o3-mini", 0.05, "gpt-4o-mini", 0.05), FirstDay: 29},
-	{Username: "dave", Name: "Windsurf - Dave", Description: "Windsurf IDE", Style: "agent", Weight: 0.02, Models: modelsAgent, FirstDay: 14},
-	{Username: "eve", Name: "Open WebUI - Eve", Description: "Self-hosted chat UI", Style: "chat", Weight: 0.04, Models: modelsChat, FirstDay: 30},
-	{Username: "frank", Name: "Continue.dev - Frank", Description: "VS Code extension", Style: "agent", Weight: 0.05, Models: mm("deepseek-chat", 0.4, "qwen-max", 0.2, "claude-sonnet-4", 0.2, "gpt-4o", 0.2), FirstDay: 27},
-	{Username: "frank", Name: "Data-science scripts", Description: "Nightly batch jobs", Style: "ci", Weight: 0.02, Models: mm("gemini-2.0-flash", 0.5, "deepseek-chat", 0.3, "gpt-4o-mini", 0.2), FirstDay: 21},
-	{Username: "grace", Name: "Customer bot", Description: "Support assistant (domestic models)", Style: "chat", Weight: 0.06, Models: mm("deepseek-chat", 0.34, "qwen-max", 0.26, "kimi-k2.5", 0.2, "glm-4-flash", 0.12, "gemini-2.0-flash", 0.08), FirstDay: 30},
-	{Username: "grace", Name: "Cline - Grace", Description: "VS Code agent", Style: "agent", Weight: 0.03, Models: modelsAgent, FirstDay: 18},
-	{Username: "henry", Name: "Cursor - Henry", Description: "Cursor IDE", Style: "agent", Weight: 0.03, Models: modelsAgent, FirstDay: 30, LastDay: 9, Disabled: true},
+	{Username: "demo", Name: "Cursor · 演示", Description: "Cursor IDE · 共享网关", Style: "agent", Weight: 0.09, Models: modelsAgent, FirstDay: 30},
+	{Username: "demo", Name: "Claude Code · 演示", Description: "Claude Code CLI", Style: "agent", Weight: 0.07, Models: mm("claude-sonnet-4", 0.82, "claude-opus-4", 0.05, "claude-3-5-haiku-20241022", 0.13), FirstDay: 30},
+	{Username: "demo", Name: "CI · PR 摘要", Description: "GitHub Actions：PR 摘要与失败分流", Style: "ci", Weight: 0.035, Models: modelsCI, FirstDay: 26},
+	{Username: "demo", Name: "内部助手 Bot", Description: "飞书群机器人", Style: "chat", Weight: 0.02, Models: modelsChat, FirstDay: 20},
+	{Username: "demo", Name: "Staging（已下线）", Description: "旧预发环境，已停用", Style: "chat", Weight: 0.01, Models: modelsChat, FirstDay: 30, LastDay: 12, Disabled: true},
+	{Username: "siyuan", Name: "Cursor · 思远", Description: "Cursor IDE", Style: "agent", Weight: 0.10, Models: modelsAgent, FirstDay: 30},
+	{Username: "siyuan", Name: "Claude Code · 思远", Description: "Claude Code CLI", Style: "agent", Weight: 0.05, Models: mm("claude-sonnet-4", 0.85, "claude-opus-4", 0.04, "claude-3-5-haiku-20241022", 0.11), FirstDay: 22},
+	{Username: "minghao", Name: "Claude Code · 明昊", Description: "Claude Code CLI", Style: "agent", Weight: 0.09, Models: mm("claude-sonnet-4", 0.8, "claude-3-5-haiku-20241022", 0.12, "gpt-4o", 0.08), FirstDay: 28},
+	{Username: "minghao", Name: "Playground", Description: "提示词试验", Style: "chat", Weight: 0.02, Models: modelsChat, FirstDay: 28},
+	{Username: "yilin", Name: "Cursor · 依琳", Description: "Cursor IDE", Style: "agent", Weight: 0.06, Models: modelsAgent, FirstDay: 30},
+	{Username: "yilin", Name: "研究笔记", Description: "Jupyter / 长文分析", Style: "chat", Weight: 0.03, Models: mm("gemini-2.0-flash", 0.4, "kimi-k2.5", 0.25, "gpt-4o", 0.2, "deepseek-chat", 0.15), FirstDay: 30},
+	{Username: "haoran", Name: "Cursor · 浩然", Description: "Cursor IDE", Style: "agent", Weight: 0.08, Models: mm("gpt-4o", 0.34, "claude-sonnet-4", 0.3, "deepseek-chat", 0.16, "gemini-2.0-flash", 0.1, "o3-mini", 0.05, "gpt-4o-mini", 0.05), FirstDay: 29},
+	{Username: "haoran", Name: "Windsurf · 浩然", Description: "Windsurf IDE", Style: "agent", Weight: 0.02, Models: modelsAgent, FirstDay: 14},
+	{Username: "xiaoyu", Name: "Open WebUI · 小雨", Description: "自建聊天界面", Style: "chat", Weight: 0.04, Models: modelsChat, FirstDay: 30},
+	{Username: "zhenting", Name: "Continue · 振廷", Description: "VS Code Continue 插件", Style: "agent", Weight: 0.05, Models: mm("deepseek-chat", 0.4, "qwen-max", 0.2, "claude-sonnet-4", 0.2, "gpt-4o", 0.2), FirstDay: 27},
+	{Username: "zhenting", Name: "数科批处理", Description: "夜间批跑脚本", Style: "ci", Weight: 0.02, Models: mm("gemini-2.0-flash", 0.5, "deepseek-chat", 0.3, "gpt-4o-mini", 0.2), FirstDay: 21},
+	{Username: "meiling", Name: "客服助手", Description: "国内模型优先的客服 Bot", Style: "chat", Weight: 0.06, Models: mm("deepseek-chat", 0.34, "qwen-max", 0.26, "kimi-k2.5", 0.2, "glm-4-flash", 0.12, "gemini-2.0-flash", 0.08), FirstDay: 30},
+	{Username: "meiling", Name: "Cline · 美玲", Description: "VS Code Cline Agent", Style: "agent", Weight: 0.03, Models: modelsAgent, FirstDay: 18},
+	{Username: "junhao", Name: "Cursor · 俊豪", Description: "Cursor IDE（已离职停用）", Style: "agent", Weight: 0.03, Models: modelsAgent, FirstDay: 30, LastDay: 9, Disabled: true},
 }
 
 // DemoModelInfo is the pricing info the generator needs (loaded from t_model).

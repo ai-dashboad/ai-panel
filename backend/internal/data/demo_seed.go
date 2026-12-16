@@ -109,7 +109,10 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 	}
 	keyIDs := map[string]string{}
 	for i, k := range demoKeys {
-		keyIDs[k.Username+"|"+k.Name] = fmt.Sprintf("demo%02d%02d", userByName[k.Username].ID, i+1)
+		// Match production key-id shape (12 hex chars), deterministic per username+name.
+		sum := sha256.Sum256([]byte("demo-key|" + k.Username + "|" + k.Name))
+		keyIDs[k.Username+"|"+k.Name] = hex.EncodeToString(sum[:6])
+		_ = i
 	}
 
 	traffic := GenerateDemoTraffic(rng, now, models, keyIDs, userByName)
@@ -224,14 +227,14 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 			revoke = u.Reclaim
 		}
 		first := ceil(granted*0.55, 25)
-		note1 := "Initial quota"
+		note1 := "入职额度"
 		if first >= granted {
 			first = granted
 		}
 		events = append(events, ledgerEv{created, "allocate", u.ID, first, note1})
 		if granted > first {
 			if at, ok := crossing(u.ID, first*0.75); ok {
-				events = append(events, ledgerEv{at.Add(15 * time.Minute), "allocate", u.ID, granted - first, "Quota top-up (usage reached 75%)"})
+				events = append(events, ledgerEv{at.Add(15 * time.Minute), "allocate", u.ID, granted - first, "用量达 75%，追加额度"})
 			} else {
 				events[len(events)-1].amount = granted // never crossed: single grant
 			}
@@ -241,7 +244,7 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 		}
 		if u.EndDay > 0 {
 			left := granted - sp
-			events = append(events, ledgerEv{now.Add(-time.Duration(u.EndDay) * 24 * time.Hour).Add(-30 * time.Minute), "revoke", u.ID, -left, "Employee offboarded: remaining quota reclaimed"})
+			events = append(events, ledgerEv{now.Add(-time.Duration(u.EndDay) * 24 * time.Hour).Add(-30 * time.Minute), "revoke", u.ID, -left, "员工离职：回收剩余额度"})
 			revoke = left
 		}
 		a.granted = granted
@@ -251,8 +254,8 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 	poolBudget := ceil(allocatedNet+2000, 500)
 	part1 := ceil(poolBudget*0.6, 500)
 	events = append(events,
-		ledgerEv{now.Add(-33 * 24 * time.Hour), "pool_topup", 0, part1, "Initial model pool budget"},
-		ledgerEv{now.Add(-13 * 24 * time.Hour), "pool_topup", 0, poolBudget - part1, "Q4 budget top-up (approved)"},
+		ledgerEv{now.Add(-33 * 24 * time.Hour), "pool_topup", 0, part1, "模型池初始预算"},
+		ledgerEv{now.Add(-13 * 24 * time.Hour), "pool_topup", 0, poolBudget - part1, "Q4 预算追加（已审批）"},
 	)
 	sort.SliceStable(events, func(i, j int) bool { return events[i].at.Before(events[j].at) })
 
@@ -289,7 +292,7 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 		created := now.Add(-time.Duration(u.CreatedDays) * 24 * time.Hour)
 		users = append(users, User{
 			ID: u.ID, Username: u.Username, Email: u.Email, PasswordHash: hash, DisplayName: u.DisplayName,
-			Role: u.Role, Language: "", Timezone: "UTC", Status: u.Status, CreatedAt: created, UpdatedAt: created,
+			Role: u.Role, Language: "zh-CN", Timezone: "Asia/Shanghai", Status: u.Status, CreatedAt: created, UpdatedAt: created,
 		})
 		a := accts[u.ID]
 		accounts = append(accounts, BillingAccount{
@@ -303,11 +306,11 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 	for i, k := range demoKeys {
 		u := userByName[k.Username]
 		kid := keyIDs[k.Username+"|"+k.Name]
-		// Random hash: no real key exists for these rows (demo keys are display-only).
+		// Random hash: no real secret exists (display-only). Prefix matches live panel shape.
 		hb := make([]byte, 32)
 		_, _ = rand.Read(hb)
 		sum := sha256.Sum256(hb)
-		tail := hex.EncodeToString(sum[:2])
+		tail := hex.EncodeToString(sum[len(sum)-2:])
 		createdAt := now.Add(-time.Duration(k.FirstDay) * 24 * time.Hour).Add(time.Duration(-i) * time.Minute)
 		if k.FirstDay >= demoDays {
 			createdAt = now.Add(-time.Duration(demoDays+2) * 24 * time.Hour)
@@ -366,16 +369,16 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 		weight, rpm        int
 	}
 	channels := []chDef{
-		{"anthropic", "Anthropic - team A", "sk-ant-api03-****", 0.65, 0.42, "active", true, 100, 200},
-		{"anthropic", "Anthropic - team B", "sk-ant-api03-****", 0.35, 0.42, "active", true, 60, 120},
-		{"openai", "OpenAI - production", "sk-proj-****", 0.7, 0.35, "active", true, 100, 300},
-		{"openai", "OpenAI - fallback", "sk-proj-****", 0.3, 0.35, "active", true, 40, 120},
-		{"deepseek", "DeepSeek - main", "sk-****", 1, 0.22, "active", true, 100, 300},
-		{"google", "Gemini - pool", "AIza****", 1, 0.12, "active", true, 100, 300},
-		{"moonshot", "Kimi - main", "sk-****", 1, 0.93, "rate_limited", true, 100, 60},
-		{"qwen", "DashScope - main", "sk-****", 1, 0.3, "active", true, 100, 120},
-		{"zhipu", "GLM - main", "****", 1, 0.08, "active", true, 100, 120},
-		{"openrouter", "OpenRouter - spare", "sk-or-v1-****", 1, 0, "disabled", false, 10, 60},
+		{"anthropic", "Anthropic · 主线 A", "sk-ant-api03-****7f2a", 0.65, 0.42, "active", true, 100, 200},
+		{"anthropic", "Anthropic · 备用 B", "sk-ant-api03-****c91e", 0.35, 0.42, "active", true, 60, 120},
+		{"openai", "OpenAI · 生产", "sk-proj-****4b18", 0.7, 0.35, "active", true, 100, 300},
+		{"openai", "OpenAI · 容灾", "sk-proj-****a0e3", 0.3, 0.35, "active", true, 40, 120},
+		{"deepseek", "DeepSeek · 主账号", "sk-****91dd", 1, 0.22, "active", true, 100, 300},
+		{"google", "Gemini · 共享池", "AIza****8c2f", 1, 0.12, "active", true, 100, 300},
+		{"moonshot", "Kimi · 主账号", "sk-****e44b", 1, 0.93, "rate_limited", true, 100, 60},
+		{"qwen", "通义千问 · DashScope", "sk-****2af1", 1, 0.3, "active", true, 100, 120},
+		{"zhipu", "智谱 GLM · 主账号", "****b7c0", 1, 0.08, "active", true, 100, 120},
+		{"openrouter", "OpenRouter · 备用（停用）", "sk-or-v1-****d03e", 1, 0, "disabled", false, 10, 60},
 	}
 	var provKeys []ProviderAPIKey
 	used24ByCode := map[string]int64{}
@@ -413,7 +416,7 @@ func ResetDemo(db *gorm.DB, now time.Time, seed int64) (*DemoStats, error) {
 	}
 
 	alertCfg := AlertConfig{
-		ID: 1, Enabled: true, WebhookURL: "https://hooks.example.com/ai-panel/alerts",
+		ID: 1, Enabled: true, WebhookURL: "https://open.feishu.cn/open-apis/bot/v2/hook/8f3a2c1d-4e5b-6a7c-8d9e-0f1a2b3c4d5e",
 		ProviderThreshold: 10, PoolThreshold: 500, EmployeeThreshold: 5, NotifyAdminsOnly: true,
 		UpdatedAt: now,
 	}
