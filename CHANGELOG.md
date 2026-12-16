@@ -25,6 +25,7 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
 ### Fixed
+- Admin model-pool stat cards no longer split `$` onto its own line for mid-size amounts (e.g. `$2,056.38`).
 - Gateway fits `max_tokens` to catalog `maxOutputTokens`, upstream caps (DB then embed, keyed by the **mapped**
   model), provider fallbacks (e.g. Groq 16384), and remaining context when input size is known — so Claude Code /
   Cursor-style clients with oversized budgets still work on Groq/Qwen and similar. Prepaid holds use the same fit.

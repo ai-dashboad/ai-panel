@@ -198,4 +198,17 @@
       margin-top: 8px;
     }
   }
+
+  // Keep "$" glued to the amount — Ant Design Statistic prefix+value wraps in narrow cards.
+  .pool-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+
+    .ant-statistic-content {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  }
 }

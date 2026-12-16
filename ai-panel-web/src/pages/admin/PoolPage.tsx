@@ -88,6 +88,9 @@ export default function PoolPage() {
     return time ? dayjs(time).format('YYYY-MM-DD HH:mm:ss') : ''
   }
 
+  const money = (n: number | undefined) =>
+    `$${Number(n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
   return (
     <div className="resource-page admin-page">
       <div className="page-header">
@@ -100,18 +103,18 @@ export default function PoolPage() {
         </Button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
+      <div className="pool-stat-grid">
         <Card loading={loading}>
-          <Statistic title={t('pool.totalBudget')} prefix="$" value={pool?.totalBudget ?? 0} precision={2} />
+          <Statistic title={t('pool.totalBudget')} value={money(pool?.totalBudget)} />
         </Card>
         <Card loading={loading}>
-          <Statistic title={t('pool.allocated')} prefix="$" value={pool?.allocated ?? 0} precision={2} />
+          <Statistic title={t('pool.allocated')} value={money(pool?.allocated)} />
         </Card>
         <Card loading={loading}>
-          <Statistic title={t('pool.remaining')} prefix="$" value={pool?.remaining ?? 0} precision={2} />
+          <Statistic title={t('pool.remaining')} value={money(pool?.remaining)} />
         </Card>
         <Card loading={loading}>
-          <Statistic title={t('pool.consumed')} prefix="$" value={pool?.consumed ?? 0} precision={2} />
+          <Statistic title={t('pool.consumed')} value={money(pool?.consumed)} />
         </Card>
       </div>
 
