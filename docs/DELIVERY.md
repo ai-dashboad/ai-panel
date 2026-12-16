@@ -29,14 +29,14 @@ Same honesty pattern as “bring your own keys” products: the software ships; 
 | Per-user billing rate | **Done** | `cost × group × userRate`; UI shows marked-up $ |
 | Quota allocate / pool | **Done** | Users & Quota + Model Pool |
 | Top-up → Delivery | **Done (manual)** | Fallback when no payment provider is enabled |
-| Online payment (balance top-up + SKU) | **Stripe test-mode live; others code-only** | Stripe ✅ test CreatePayment+Settle; Epay/Alipay/WeChat/USDT still ❌ live — see [PAYMENTS.md](PAYMENTS.md) |
-| Gateway protocols | **Code + mock-verified; live free-upstream capability matrix** | chat / messages / responses (stream + non-stream), tools, `response_format=json_object` live against NVIDIA NIM / Groq / Cloudflare Workers AI / Ollama — see matrix + `scripts/smoke-upstream-capabilities.sh`. embeddings / images / WAND still buffered pass-through |
+| Online payment (balance top-up + SKU) | **Stripe test-mode live (local + hosted); others code-only** | Stripe ✅ CreatePayment against api.stripe.com + signed webhook Settle on localhost and `https://ai.dtok.io` (2026-12-16). Epay/Alipay/WeChat/USDT still ❌ live — need merchant credentials — see [PAYMENTS.md](PAYMENTS.md) |
+| Gateway protocols | **Code + mock-verified; live free-upstream capability matrix (local + hosted)** | chat / messages / responses (stream + non-stream), tools, `response_format=json_object` against NIM / Groq / CF (hosted @ `13f433e`) and Ollama (local only) — `scripts/smoke-upstream-capabilities.sh`. embeddings / images / WAND still buffered pass-through |
 | Rate limits (RPM / TPM / concurrency) + prepaid balance hold | **Code + mock-verified; Redis optional for multi-replica** | See [Rate limits & prepaid holds](#rate-limits--prepaid-holds) and [LIMITS_AND_BILLING.md](LIMITS_AND_BILLING.md) |
 | Channels: key pool, cooldown / circuit breaker, health check, model mapping, upstream keys encrypted | **Code + mock-verified; Redis optional for shared pool state** | See [Channels](#channels-key-pool-health-model-mapping-key-encryption) and [CHANNELS.md](CHANNELS.md) |
 | Playwright page E2E | **Done** | Console UI smoke |
-| Real upstream LLM call | **Verified (local free channels + hosted ai.dtok.io)** | **Local** 2026-12-16: NIM / Groq / CF Workers AI / Ollama; capability matrix **38 OK** via `smoke-upstream-capabilities.sh`. **Hosted** `https://ai.dtok.io` (v0.9.0) 2026-12-16: seeded NIM + Groq; `SMOKE_PANEL_URL=https://ai.dtok.io SMOKE_CAP_MODELS="smoke-chat smoke-groq" AI_PANEL_SMOKE_CAPABILITIES=1 ./scripts/smoke-upstream-capabilities.sh` → **16 OK** (chat/messages/responses × stream+non-stream, tools, json_object). Hosted CF mapping blocked on 0.9.0 (`@` model id rejected; fix is on main, not deployed). Seeded OpenAI/Anthropic/Google/DeepSeek/Moonshot key rows exist but live chat failed (502 / invalid key / upstream unavailable). Ollama not on hosted. |
-| Marketplace auto-delivery | **MVP shipped** | `POST /api/v1/webhooks/{platform}` (HMAC) + fulfill (user/key/quota/template); admin `/fulfill` & retry call the same path. No Taobao/Xianyu official API. |
-| Subscription plan engine | **Partial (MVP)** | Request workflow + plan catalog (`t_subscription_plan`); approve credits `creditUsd`. No auto-renew / Stripe subscriptions. |
+| Real upstream LLM call | **Verified (local + hosted ai.dtok.io @ 13f433e)** | **Local** 2026-12-16: NIM / Groq / CF / Ollama; matrix **38 OK**. **Hosted** after deploy `13f433e`: NIM + Groq + CF + Groq OSS seeded; `SMOKE_PANEL_URL=https://ai.dtok.io SMOKE_CAP_MODELS="smoke-chat smoke-groq smoke-cf smoke-groq-oss" AI_PANEL_SMOKE_CAPABILITIES=1 ./scripts/smoke-upstream-capabilities.sh` → **SMOKE_CAPABILITIES_OK** (**25 OK**, 7 soft-SKIP on NIM free-tier 429/503). Catalog OpenAI/Anthropic/Google/DeepSeek/Moonshot key rows still not live-working. Ollama not on hosted. |
+| Marketplace auto-delivery | **MVP shipped; hosted webhook live-verified** | `POST /api/v1/webhooks/{platform}` (HMAC) + fulfill. Hosted 2026-12-16: xianyu webhook → `fulfilled:true` + API key issued. No Taobao/Xianyu official API. |
+| Subscription plan engine | **Partial (MVP); hosted approve credit live-verified** | Plan catalog + request + approve credits `creditUsd` (hosted: +$5 on approve 2026-12-16). No auto-renew / Stripe subscriptions. |
 | VPS one-click install (`deploy/install.sh`) | **Generated + locally smoke-tested; Docker harness available** | `scripts/docker-verify-install.sh` + `make verify-local-docker`. Real remote VPS still operator-run. |
 | Offline / intranet install (`install.sh --offline`, `scripts/make-offline-bundle.sh`, own TLS certificate) | **Verified on Docker Desktop (arm64) with real images; not run on an air-gapped Linux server; CI bundle job untested until the first release that contains it** | [DEPLOY.md §5](DEPLOY.md#5-offline--intranet-install). Real run: bundle built from GHCR, local image deleted, install from bundle (`up --pull never`), upgrade 0.6.7 → 0.7.0 with automatic data backup, HTTPS with a supplied certificate. 35 more checks in `deploy/test-install.sh`; e2e asserts the console requests nothing from another host |
 | Versioning / update notice / console upgrade | **Updater (health gate + rollback) verified end to end against a real Docker daemon and a local registry; not yet against GHCR / a Linux VPS** | [DEPLOY.md](DEPLOY.md), [UPGRADE.md](UPGRADE.md) |
@@ -163,12 +163,12 @@ Demo chat is **off** unless `AI_PANEL_DEMO_CHAT=1`.
 ## Go-live checklist
 
 1. [x] Change admin password *(rotated in 0.2.2 hotfix; still using that value — rotate again into a password manager)*  
-2. [x] Providers → add ≥1 upstream API key *(hosted: NVIDIA NIM + Groq free channels live-verified 2026-12-16; catalog OpenAI/Anthropic/… rows present but not live-working)*  
+2. [x] Providers → add ≥1 upstream API key *(hosted: NIM + Groq + Cloudflare Workers AI live-verified 2026-12-16; catalog OpenAI/Anthropic/… rows present but not live-working)*  
 3. [x] Model Pool budget OK; Users & Quota → allocate balance *(pool topped up; admin allocated for smoke)*  
 4. [ ] Set billing rate per user if markup needed  
 5. [x] Create API Key → download Claude / Cursor config *(smoke keys issued; console download not re-checked)*  
-6. [x] Smoke real `POST /v1/chat/completions` and/or `/v1/messages` *(hosted capability matrix 16 OK on NIM+Groq)*  
-7. [ ] Confirm `AI_PANEL_DEMO_CHAT` unset in production  
+6. [x] Smoke real `POST /v1/chat/completions` and/or `/v1/messages` *(hosted matrix SMOKE_CAPABILITIES_OK on NIM+Groq+CF+OSS)*  
+7. [x] Confirm `AI_PANEL_DEMO_CHAT` unset in production *(version endpoint has no demo mode; production responses)*  
 
 ---
 

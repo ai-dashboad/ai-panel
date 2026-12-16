@@ -129,6 +129,9 @@ if code in ("404","501"):
   skip(f"http={code}"); raise SystemExit
 if code.startswith("000"):
   fail("curl_error"); raise SystemExit
+# Edge / free-tier upstream blips (Cloudflare 502 HTML, vendor 503) are soft-skips.
+if code in ("502","503") and ("error code: 502" in raw or "error code: 503" in raw or not raw.strip().startswith("{")):
+  skip(f"http={code} transient {raw[:80].replace(chr(10),' ')}"); raise SystemExit
 
 # stream SSE
 if "data:" in raw and ("[DONE]" in raw or "message_stop" in raw or "response.completed" in raw or "event:" in raw):
@@ -139,6 +142,8 @@ if "data:" in raw and ("[DONE]" in raw or "message_stop" in raw or "response.com
 try:
   d=json.loads(raw)
 except Exception:
+  if code in ("502","503"):
+    skip(f"http={code} non_json_transient={raw[:120]}"); raise SystemExit
   fail(f"http={code} non_json={raw[:160]}"); raise SystemExit
 
 err=d.get("error") or {}
@@ -147,13 +152,13 @@ if isinstance(err, dict) and err.get("message"):
   # upstream capability gaps / transient vendor limits are soft-skip
   soft=("not support","unsupported","does not support","Unknown model","invalid_request","tool","json_object","embedding",
         "rate limit","temporarily unavailable","retry later","Not found for account")
-  if any(s.lower() in msg.lower() for s in soft) or code in ("400","404","422","429","503"):
+  if any(s.lower() in msg.lower() for s in soft) or code in ("400","404","422","429","502","503"):
     skip(f"http={code} {msg[:120]}"); raise SystemExit
   fail(f"http={code} {msg[:160]}"); raise SystemExit
 if isinstance(d.get("code"), int) and d.get("code") not in (200,0) and "choices" not in d and "content" not in d and "output" not in d and "data" not in d:
   msg=str(d.get("message") or d)
   soft=("not support","unsupported","Provider unavailable","rate limit","temporarily unavailable")
-  if any(s.lower() in msg.lower() for s in soft) or code in ("429","503"):
+  if any(s.lower() in msg.lower() for s in soft) or code in ("429","502","503"):
     skip(f"panel={d.get('code')} {msg[:120]}"); raise SystemExit
   fail(f"panel={d.get('code')} {msg[:160]}"); raise SystemExit
 

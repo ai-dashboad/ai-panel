@@ -109,8 +109,9 @@ if [[ -n "$TRADE" ]]; then
 fi
 
 echo "== signed webhook Settle (checkout.session.completed) =="
+# Use curl (not urllib): Cloudflare on hosted panels often returns 1010/403 to Python's UA.
 python3 - <<PY
-import hmac, hashlib, json, time, urllib.request, os
+import hmac, hashlib, json, time, subprocess, os, tempfile
 order_no = "$ORDER_NO"
 amount_minor = int("$AMOUNT_MINOR")
 whsec = "$WHSEC"
@@ -129,14 +130,28 @@ body = json.dumps({
 }).encode()
 ts = int(time.time())
 sig = hmac.new(whsec.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
-req = urllib.request.Request(
-  panel + "/api/v1/payment/notify/stripe",
-  data=body,
-  headers={"Content-Type": "application/json", "Stripe-Signature": f"t={ts},v1={sig}"},
-  method="POST",
-)
-with urllib.request.urlopen(req, timeout=30) as r:
-  print("notify_status", r.status, r.read()[:200])
+with tempfile.NamedTemporaryFile(delete=False) as f:
+  f.write(body)
+  path = f.name
+try:
+  r = subprocess.run(
+    ["curl", "-sS", "-o", path + ".out", "-w", "%{http_code}",
+     "-X", "POST", panel + "/api/v1/payment/notify/stripe",
+     "-H", "Content-Type: application/json",
+     "-H", f"Stripe-Signature: t={ts},v1={sig}",
+     "-H", "User-Agent: Stripe/1.0 (+https://stripe.com;smoke)",
+     "--data-binary", "@" + path],
+    check=True, capture_output=True, text=True)
+  code = r.stdout.strip()
+  out = open(path + ".out", "rb").read()[:200]
+  print("notify_status", code, out)
+  if code not in ("200", "204"):
+    raise SystemExit(f"webhook http {code}")
+finally:
+  try: os.unlink(path)
+  except OSError: pass
+  try: os.unlink(path + ".out")
+  except OSError: pass
 PY
 
 echo "== poll order status =="
