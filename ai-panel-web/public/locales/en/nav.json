@@ -20,6 +20,7 @@
   "models": "Models",
   "subscription": "Subscription",
   "delivery": "Delivery",
+  "platforms": "Platforms",
   "skus": "Product SKUs",
   "orders": "External Orders",
   "settings": "Settings",

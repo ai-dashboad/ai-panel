@@ -23,5 +23,7 @@
   "newPassword": "新しいパスワード",
   "confirmPassword": "新しいパスワード（確認）",
   "updatePassword": "パスワードを更新",
-  "passwordChanged": "パスワードを変更しました"
+  "passwordChanged": "パスワードを変更しました",
+  "passwordMin": "パスワードは8文字以上",
+  "passwordMismatch": "パスワードが一致しません"
 }

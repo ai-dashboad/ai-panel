@@ -48,7 +48,7 @@ export default function SettingsPage() {
     oldPassword: [{ required: true, message: t('settings.currentPassword') }],
     newPassword: [
       { required: true, message: t('settings.newPassword') },
-      { min: 8, message: 'Password must be at least 8 characters' },
+      { min: 8, message: t('settings.passwordMin') },
     ],
     confirmPassword: [
       { required: true, message: t('settings.confirmPassword') },
@@ -57,7 +57,7 @@ export default function SettingsPage() {
           if (!value || getFieldValue('newPassword') === value) {
             return Promise.resolve()
           }
-          return Promise.reject(new Error('Passwords do not match'))
+          return Promise.reject(new Error(t('settings.passwordMismatch')))
         },
       }),
     ],

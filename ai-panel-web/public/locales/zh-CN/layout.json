@@ -4,6 +4,7 @@
   "employeeConsole": "员工控制台",
   "admin": "管理员",
   "employee": "员工",
+  "poolRemain": "池剩余",
   "settings": "设置",
   "logout": "退出登录",
   "logoutConfirm": "确定要退出登录吗？",

@@ -23,5 +23,7 @@
   "newPassword": "新密码",
   "confirmPassword": "确认新密码",
   "updatePassword": "更新密码",
-  "passwordChanged": "密码已修改"
+  "passwordChanged": "密码已修改",
+  "passwordMin": "密码至少 8 位",
+  "passwordMismatch": "两次输入的密码不一致"
 }

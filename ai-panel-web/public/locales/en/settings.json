@@ -23,5 +23,7 @@
   "newPassword": "New Password",
   "confirmPassword": "Confirm New Password",
   "updatePassword": "Update Password",
-  "passwordChanged": "Password changed"
+  "passwordChanged": "Password changed",
+  "passwordMin": "Password must be at least 8 characters",
+  "passwordMismatch": "Passwords do not match"
 }

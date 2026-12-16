@@ -25,6 +25,9 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
 ### Fixed
+- Console chrome: delivery **Platforms** is in the admin nav (was a hidden route; header fell back to “Console”);
+  admin badge shows model-pool remaining instead of a misleading personal `$0.00`; removed duplicate admin
+  “Settings” item that pointed at the same account page; settings security title/highlight prefers the longer path.
 - Admin model-pool stat cards no longer split `$` onto its own line for mid-size amounts (e.g. `$2,056.38`).
 - Gateway fits `max_tokens` to catalog `maxOutputTokens`, upstream caps (DB then embed, keyed by the **mapped**
   model), provider fallbacks (e.g. Groq 16384), and remaining context when input size is known — so Claude Code /

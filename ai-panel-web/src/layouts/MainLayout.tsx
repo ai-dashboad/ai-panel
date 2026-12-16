@@ -32,6 +32,7 @@ import {
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useUserStore, type UiTheme } from '@/stores/user'
+import { adminApi } from '@/api/admin'
 import { billingApi } from '@/api/billing'
 import { useI18n } from '@/i18n/useI18n'
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/languages'
@@ -93,9 +94,9 @@ const sections: Section[] = [
       { path: '/admin/dict', titleKey: 'nav.dict', icon: <BookOutlined /> },
       { path: '/models', titleKey: 'nav.models', icon: <CloudServerOutlined /> },
       { path: '/subscription-requests', titleKey: 'nav.subscription', icon: <ShoppingOutlined /> },
+      { path: '/delivery/platforms', titleKey: 'nav.platforms', icon: <GlobalOutlined /> },
       { path: '/delivery/orders', titleKey: 'nav.delivery', icon: <UnorderedListOutlined /> },
       { path: '/delivery/skus', titleKey: 'nav.skus', icon: <ShoppingOutlined /> },
-      { path: '/settings', titleKey: 'nav.settings', icon: <SettingOutlined /> },
     ],
   },
 ]
@@ -114,6 +115,7 @@ export default function MainLayout() {
   const { t, setLanguage } = useI18n(['layout', 'nav', 'common', 'settings', 'system'])
   const [collapsed, setCollapsed] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
+  const [poolRemaining, setPoolRemaining] = useState<number | null>(null)
   const versionInfo = useSystemVersion((s) => s.info)
   const refreshVersion = useSystemVersion((s) => s.refresh)
 
@@ -128,6 +130,18 @@ export default function MainLayout() {
       .then((res) => setBalance(res.data.availableBalance ?? res.data.balance))
       .catch(() => setBalance(userInfo?.balance ?? 0))
   }, [fetchUserInfo, userInfo?.balance])
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setPoolRemaining(null)
+      return
+    }
+    // Admins operate the relay pool — personal wallet is usually $0 and looks broken in the chrome.
+    adminApi
+      .pool()
+      .then((res) => setPoolRemaining(res.data.remaining ?? null))
+      .catch(() => setPoolRemaining(null))
+  }, [isAdmin])
 
   const visibleSections = useMemo(
     () =>
@@ -145,9 +159,22 @@ export default function MainLayout() {
   )
 
   const flatItems = visibleSections.flatMap((s) => s.items)
-  const currentTitle =
-    flatItems.find((m) => location.pathname === m.path || location.pathname.startsWith(m.path + '/'))
-      ?.title || ''
+  // Prefer the longest path match so /settings/security wins over /settings.
+  const currentNav = [...flatItems]
+    .filter(
+      (m) =>
+        location.pathname === m.path ||
+        (m.path !== '/' && location.pathname.startsWith(m.path + '/')),
+    )
+    .sort((a, b) => b.path.length - a.path.length)[0]
+  const currentTitle = currentNav?.title || ''
+  const roleMoney = (() => {
+    if (isAdmin) {
+      if (poolRemaining == null) return t('layout.admin')
+      return `${t('layout.admin')} · ${t('layout.poolRemain')} $${poolRemaining.toFixed(2)}`
+    }
+    return `${t('layout.employee')} · $${balance == null ? '—' : balance.toFixed(2)}`
+  })()
 
   const menuItems = visibleSections.flatMap((section) => [
     { type: 'group' as const, label: section.label, children: undefined, key: `g-${section.labelKey}` },
@@ -159,11 +186,8 @@ export default function MainLayout() {
   ])
 
   const selectedKey =
-    flatItems.find(
-      (m) =>
-        location.pathname === m.path ||
-        (m.path !== '/settings' && location.pathname.startsWith(m.path + '/')),
-    )?.path || (location.pathname.startsWith('/settings') ? '/settings' : location.pathname)
+    currentNav?.path ||
+    (location.pathname.startsWith('/settings') ? '/settings' : location.pathname)
 
   const initials = (userInfo?.username || 'U').charAt(0).toUpperCase()
 
@@ -246,10 +270,7 @@ export default function MainLayout() {
           {!collapsed && (
             <div className="dc-userbar__meta">
               <strong>{userInfo?.username || '—'}</strong>
-              <span>
-                {isAdmin ? t('layout.admin') : t('layout.employee')} · $
-                {balance == null ? '—' : balance.toFixed(2)}
-              </span>
+              <span>{roleMoney}</span>
             </div>
           )}
           <Dropdown
@@ -329,10 +350,7 @@ export default function MainLayout() {
               #
             </span>
             <h1>{currentTitle || t('layout.console')}</h1>
-            <Tag className="dc-pill">
-              {isAdmin ? t('layout.admin') : t('layout.employee')} · $
-              {balance == null ? '—' : balance.toFixed(2)}
-            </Tag>
+            <Tag className="dc-pill">{roleMoney}</Tag>
           </div>
           <div className="dc-channel-header__right">
             <UpdateNotice />
