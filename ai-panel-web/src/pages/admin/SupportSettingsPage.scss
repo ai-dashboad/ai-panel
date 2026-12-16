@@ -72,6 +72,18 @@
       background: var(--dc-bg-tertiary, var(--dc-bg-primary));
       border: 1px solid var(--dc-border);
       border-radius: var(--dc-radius-md, 8px);
+
+      > span:first-child {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .ant-space {
+        flex-shrink: 0;
+      }
     }
   }
 

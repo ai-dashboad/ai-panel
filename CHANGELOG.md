@@ -49,6 +49,8 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   policy, client model aliases, and optional per-key Base URL for multi-endpoint pools.
 
 ### Fixed
+- Card headers with long titles no longer collide with enable switches (Skills / Prompts / MCP / Recharge /
+  Notifications / Payment / Support channel order); Models cards use the same provider logos as Providers.
 - Console flow gaps: dashboard “recent calls” no longer links as literal `/usage`; admins opening Usage see
   site-wide records; MCP/Sessions are admin-only (nav + route); Skills/Prompts hide write controls for
   employees; delivery platform webhooks use `AI_PANEL_PUBLIC_URL` / request host instead of hard-coded

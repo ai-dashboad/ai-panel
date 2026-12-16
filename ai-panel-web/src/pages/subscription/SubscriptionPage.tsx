@@ -520,11 +520,19 @@ export default function SubscriptionPage() {
         label: t('subscription.tabPlans'),
         children: (
           <>
-            <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
-              <p className="subtitle" style={{ margin: 0 }}>
+            <div
+              style={{
+                marginBottom: 16,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: 12,
+              }}
+            >
+              <p className="subtitle" style={{ margin: 0, flex: 1, minWidth: 0 }}>
                 {t('subscription.plansSubtitle')}
               </p>
-              <Button type="primary" icon={<PlusOutlined />} onClick={openPlanCreate}>
+              <Button type="primary" icon={<PlusOutlined />} onClick={openPlanCreate} style={{ flexShrink: 0 }}>
                 {t('subscription.planCreate')}
               </Button>
             </div>

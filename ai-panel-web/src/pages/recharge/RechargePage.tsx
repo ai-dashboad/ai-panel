@@ -393,8 +393,8 @@ export default function RechargePage() {
           {filtered.map((sku) => (
             <article key={sku.sku} className="resource-card" data-testid="recharge-sku-card">
               <div className="card-top">
-                <div>
-                  <h3>{sku.name}</h3>
+                <div className="card-meta">
+                  <h3 title={sku.name}>{sku.name}</h3>
                   <div className="tag-row">
                     {sku.badge ? <Tag color="orange">{sku.badge}</Tag> : null}
                     {sku.category ? <Tag>{sku.category}</Tag> : null}

@@ -53,6 +53,14 @@
   font-size: 13px;
   color: var(--dc-text);
   text-align: left;
+  min-width: 0;
+
+  > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   em {
     font-style: normal;
@@ -64,6 +72,7 @@
   .count {
     color: var(--dc-text-muted);
     font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
   }
 
   &:hover {

@@ -205,8 +205,8 @@ export default function NotificationsPanel() {
       <Card size="small" className="notify-card" title={t('support.me.events.title')}>
         {prefs.events.map((e) => (
           <div className="notify-event" key={e.event}>
-            <div>
-              <strong>{t(`support.me.events.${e.event}`)}</strong>
+            <div className="notify-event__meta">
+              <strong className="notify-event__label">{t(`support.me.events.${e.event}`)}</strong>
               <div className="notify-event__desc">{t(`support.me.events.${e.event}_desc`)}</div>
             </div>
             <Switch checked={e.enabled} onChange={(v) => void toggle(e.event, v)} data-testid={`notify-${e.event}`} />

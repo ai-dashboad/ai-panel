@@ -1,13 +1,12 @@
 import { Tag, Typography, message } from 'antd'
 import { CopyOutlined } from '@ant-design/icons'
 import type { CatalogModel, PriceUnit } from '@/types/model'
-import { PROVIDER_META } from '@/data/catalogFallback'
+import ProviderLogo from '@/components/ProviderLogo'
 import { useI18n } from '@/i18n/useI18n'
 import './ModelCard.scss'
 
 export default function ModelCard({ model, priceUnit }: { model: CatalogModel; priceUnit: PriceUnit }) {
   const { t } = useI18n(['models', 'common'])
-  const color = PROVIDER_META[model.provider]?.color || '#64748b'
   const unitLabel = priceUnit === '1M' ? '1M' : '1K'
   const currency = model.currency === 'CNY' ? '¥' : '$'
 
@@ -36,9 +35,7 @@ export default function ModelCard({ model, priceUnit }: { model: CatalogModel; p
             <CopyOutlined />
           </button>
         </div>
-        <span className="provider-badge" style={{ background: color }}>
-          {(model.provider || '?').charAt(0).toUpperCase()}
-        </span>
+        <ProviderLogo type={model.provider || ''} title={model.provider} size={28} className="provider-badge" />
       </header>
       <Typography.Paragraph type="secondary" className="desc">
         {model.description || t('models.noDescription')}

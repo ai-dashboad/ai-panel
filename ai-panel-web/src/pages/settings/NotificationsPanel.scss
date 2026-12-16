@@ -41,7 +41,7 @@
 
   .notify-event {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
     padding: 8px 0;
@@ -50,9 +50,26 @@
       border-top: 1px solid var(--dc-border);
     }
 
+    &__meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    &__label {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     &__desc {
       font-size: 12px;
       color: var(--dc-text-muted);
+    }
+
+    .ant-switch {
+      flex-shrink: 0;
+      margin-top: 2px;
     }
   }
 }

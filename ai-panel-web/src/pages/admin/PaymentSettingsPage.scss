@@ -23,6 +23,26 @@
     background: var(--dc-bg-secondary);
     border: 1px solid var(--dc-border);
     border-radius: var(--dc-radius-lg);
+
+    .ant-card-head {
+      min-width: 0;
+    }
+
+    .ant-card-head-wrapper {
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ant-card-head-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ant-card-extra {
+      flex-shrink: 0;
+      margin-inline-start: 0;
+    }
   }
 
   .paycfg-desc {

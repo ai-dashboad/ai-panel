@@ -130,8 +130,8 @@ export default function McpPage() {
           {items.map((item) => (
             <div key={item.id} className={`resource-card ${!item.enabled ? 'off' : ''}`}>
               <div className="card-top">
-                <div>
-                  <h3>{item.name}</h3>
+                <div className="card-meta">
+                  <h3 title={item.name}>{item.name}</h3>
                   <Tag>{item.transport}</Tag>
                 </div>
                 <Switch checked={item.enabled} onChange={() => toggle(item)} />
