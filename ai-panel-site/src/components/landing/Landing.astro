@@ -11,6 +11,7 @@ import { t, type Lang } from '../../i18n';
 import { icons } from './icons';
 import { clientSnippets, composeYaml, installCmd } from './snippets';
 import Diagram from './Diagram.astro';
+import FeaturedOn from '../FeaturedOn.astro';
 import { SITE, DEMO_URL, GITHUB_URL, GITHUB_ISSUES_URL, GITHUB_RELEASES_URL, LICENSE_URL, DELIVERY_URL, CONSOLE_URL } from '../../config';
 
 interface Props { lang: Lang }
@@ -493,6 +494,9 @@ const homeOther = od.home;
             <li><a href={LICENSE_URL} rel="noopener">{d.footer.license}</a></li>
           </ul>
         </nav>
+      </div>
+      <div class="lp-wrap">
+        <FeaturedOn lang={lang} />
       </div>
       <div class="lp-wrap lp-footer-bot"><small>© {new Date().getFullYear()} AI Panel · {d.footer.rights}</small></div>
     </footer>
