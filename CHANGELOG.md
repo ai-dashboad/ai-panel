@@ -19,6 +19,7 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   (OpenAI, Anthropic, Gemini, DeepSeek, Moonshot, Qwen, …) instead of letter tiles.
 
 ### Added
+- Featured-on footer lists Okei AI Tools, AiHeron, T0 AI Tools Directory, and AIMonstr as plain dofollow links (console public pages and the marketing site).
 - `SECURITY.md`: private vulnerability reports via GitHub Security Advisories. Supported
   versions are the latest minor.
 - Marketing site footer (`ai-panel-site`) and the console public pages (`ai-panel-web`,
