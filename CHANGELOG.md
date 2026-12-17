@@ -21,8 +21,9 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ### Added
 - `SECURITY.md`: private vulnerability reports via GitHub Security Advisories. Supported
   versions are the latest minor.
-- Marketing site footer (`ai-panel-site`) lists the same Featured-on badges and dofollow
-  directory links.
+- Marketing site footer (`ai-panel-site`) and the console public pages (`ai-panel-web`,
+  including the raw `index.html` served at `/`) list the same Featured-on badges and
+  dofollow directory links.
 - Product loop closures (non-payment): subscription **plan catalog UI** + required `planCode` so
   approve credits USD; **JWT `token_version`** revoke on password change/reset, MFA disable, admin
   reset; system settings **registration mode** (open/invite/closed) + **QR toggle** + **invite codes**;

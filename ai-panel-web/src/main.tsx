@@ -18,6 +18,10 @@ import './index.css'
 
 initObservability()
 
+// Static directory links live in index.html for non-JS crawlers of "/".
+// Drop that node before React paints so the public footer is the only copy.
+document.getElementById('featured-crawl')?.remove()
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

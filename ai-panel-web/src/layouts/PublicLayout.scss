@@ -194,6 +194,70 @@ html[data-theme='light'] .public-footer {
   flex-wrap: wrap;
 }
 
+.public-featured {
+  width: min(1160px, calc(100% - 40px));
+  margin: 0 auto 18px;
+}
+
+.public-featured__label {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--public-muted);
+}
+
+.public-featured__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.public-featured__badges a {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  background: #fff;
+  border: 1px solid var(--public-line);
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+
+.public-featured__badges img {
+  display: block !important;
+  height: 32px !important;
+  width: auto !important;
+  max-width: 200px !important;
+}
+
+.public-featured__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-featured__pills a {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid var(--public-line);
+  border-radius: 999px;
+  color: var(--public-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.public-featured__pills a:hover {
+  color: var(--public-ink);
+}
+
 .public-footer__links {
   display: flex;
   gap: 18px;
