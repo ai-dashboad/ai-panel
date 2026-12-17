@@ -9,9 +9,112 @@
       content="AI Panel — 开箱即用的开源 Token 中转站售卖系统。一条命令开站：接上游、定价格、卖充值，客户、额度、账单一站管好。 Open-source, turnkey token relay store."
     />
     <title>AI Panel — Token relay store</title>
+    <!--
+      Raw HTTP crawlers of https://ai.dtok.io/ read this file and do not run the React bundle.
+      The class is added only when that script runs, so non-JS fetches still see a normal footer.
+      main.tsx removes #featured-crawl before paint so the React public footer is not a second copy.
+    -->
+    <script>
+      document.documentElement.classList.add('js')
+    </script>
+    <style>
+      html.js #featured-crawl { display: none !important; }
+      #featured-crawl {
+        box-sizing: border-box;
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 28px 20px 36px;
+        color: #b5bac1;
+        font: 14px/1.45 system-ui, sans-serif;
+      }
+      #featured-crawl p {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      #featured-crawl .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      #featured-crawl .badges a {
+        display: inline-flex;
+        align-items: center;
+        line-height: 0;
+        background: #fff;
+        border-radius: 8px;
+        padding: 3px 6px;
+      }
+      #featured-crawl .badges img {
+        display: block !important;
+        height: 32px !important;
+        width: auto !important;
+        max-width: 200px !important;
+      }
+      #featured-crawl ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      #featured-crawl li a {
+        display: inline-flex;
+        color: #b5bac1;
+        text-decoration: none;
+        border: 1px solid #3a3c45;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <footer id="featured-crawl" aria-label="Featured on">
+      <p>Featured on</p>
+      <div class="badges">
+        <a href="https://webspot.app" target="_blank" rel="noopener noreferrer"><img src="https://webspot.app/featured-light.svg" alt="Featured on Webspot" height="40" /></a>
+        <a href="https://aihubs.ai" target="_blank" title="AiHubs - Discover The Best AI Tools" rel="noopener"><img src="https://aihubs.ai/badge/featured-on-aihubs.svg" alt="Featured on AiHubs" height="40" /></a>
+        <a href="https://fastlaunch.io" target="_blank" rel="noopener"><img src="https://fastlaunch.io/images/badges/featured-light.svg" alt="Featured on FastLaunch" height="40" /></a>
+        <a href="https://www.launchvault.dev" target="_blank" title="Featured on LaunchVault" rel="noopener"><img src="https://www.launchvault.dev/images/badges/launch-vault-badge.svg" alt="Featured on LaunchVault" height="40" /></a>
+        <a href="https://aihuntlist.com/tool/ai-panel" target="_blank" rel="noopener noreferrer"><img src="https://aihuntlist.com/badge-light.svg" alt="Featured on aihuntlist.com" height="40" /></a>
+        <a href="https://www.direct2app.com" target="_blank" rel="noopener"><img src="https://www.direct2app.com/featured-light.svg" alt="Featured On Direct2App" height="40" /></a>
+        <a href="https://startupbase.io/products/ai?utm_source=startupbase&utm_medium=badge&utm_campaign=launch-badge-light" target="_blank" rel="noopener noreferrer"><img src="https://statics.startupbase.io/site/badges/launched-on-sb.svg" alt="Launched on StartupBase" height="40" /></a>
+        <a href="https://askaiforit.com/tools/ai-panel" target="_blank" rel="noopener"><img src="https://askaiforit.com/badges/badge-3.svg" alt="Listed on Ask AI For It" height="40" /></a>
+        <a href="https://findyouragent.ai" target="_blank" rel="noopener"><img src="https://findyouragent.ai/embed-badge-gradient.svg" alt="FindYourAgent" height="40" /></a>
+        <a href="https://unitelist.com/product/ai-panel" target="_blank" rel="noopener"><img src="https://unitelist.com/assets/images/badge.png" alt="Listed on Unite List" height="54" /></a>
+        <a href="https://startupvessel.com/product/ai-panel" target="_blank" rel="noopener"><img src="https://startupvessel.com/assets/images/badge.png" alt="Listed on Startup Vessel" height="54" /></a>
+        <a href="https://launchpadly.co/startup/ai-panel?ref=badge" target="_blank" rel="noopener noreferrer" data-launchpadly-badge="ai-panel" data-launchpadly-badge-variant="listed-on"><img src="https://launchpadly.co/embed/badges/startup/ai-panel.svg?variant=listed-on" alt="Launchpadly Startup Directory" width="260" height="48" style="display:block;border:0;" /></a>
+        <a href="https://toolrain.com/item/ai-panel" target="_blank" rel="noopener noreferrer"><img src="https://toolrain.com/badges/badge-listed-light.svg" alt="Listed on ToolRain" style="height: 60px; width: auto;" /></a>
+      </div>
+      <ul>
+        <li><a href="https://aiagentsdirectory.com/" target="_blank" rel="noopener">AI Agents Directory</a></li>
+        <li><a href="https://neeed.directory/" target="_blank" rel="noopener">Neeed Directory</a></li>
+        <li><a href="https://www.toolpilot.ai/" target="_blank" rel="noopener">Toolpilot</a></li>
+        <li><a href="https://turbo0.com/" target="_blank" rel="noopener">Turbo0</a></li>
+        <li><a href="https://dang.ai/" target="_blank" rel="noopener">Dang.ai</a></li>
+        <li><a href="https://aifordevelopers.org/" target="_blank" rel="noopener">AI for Developers</a></li>
+        <li><a href="https://fazier.com/" target="_blank" rel="noopener">Fazier</a></li>
+        <li><a href="https://startupfa.me/" target="_blank" rel="noopener">StartupFame</a></li>
+        <li><a href="https://altern.ai/" target="_blank" rel="noopener">Altern.ai</a></li>
+        <li><a href="https://openi.cn/" target="_blank" rel="noopener">OpenI AI时代</a></li>
+        <li><a href="https://deeplaunch.io/" target="_blank" rel="noopener">DeepLaunch</a></li>
+        <li><a href="https://firstlook.tools/" target="_blank" rel="noopener">FirstLook Tools</a></li>
+        <li><a href="https://dofollow.tools/" target="_blank" rel="noopener">Dofollow.Tools</a></li>
+        <li><a href="https://self-hosted.directory/" target="_blank" rel="noopener">Self-Hosted Directory</a></li>
+        <li><a href="https://showmebest.ai/" target="_blank" rel="noopener">ShowMeBest AI</a></li>
+        <li><a href="https://openhunts.com/" target="_blank" rel="noopener">OpenHunts</a></li>
+        <li><a href="https://foundrlist.com/" target="_blank" rel="noopener">FoundrList</a></li>
+        <li><a href="https://shapelessai.com/" target="_blank" rel="noopener">ShapelessAI</a></li>
+        <li><a href="https://yourhack.ai/" target="_blank" rel="noopener">YourHack.ai</a></li>
+        <li><a href="https://uno.directory/" target="_blank" rel="noopener">Uno Directory</a></li>
+        <li><a href="https://huzzler.so/" target="_blank" rel="noopener">Huzzler</a></li>
+        <li><a href="https://startuptrusted.com/" target="_blank" rel="noopener">StartupTrusted</a></li>
+        <li><a href="https://shipybara.com/" target="_blank" rel="noopener">Shipybara</a></li>
+        <li><a href="https://realisticai.io/" target="_blank" rel="noopener">Realistic AI</a></li>
+      </ul>
+    </footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

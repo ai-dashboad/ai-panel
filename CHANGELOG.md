@@ -9,6 +9,9 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
 ## [Unreleased]
 
 ### Changed
+- READMEs (EN / zh): one-line value proposition, demo GIF above the fold, a single live-demo
+  badge to demo.ai.dtok.io, Quick start moved up, and a new-api / one-api comparison. Tech
+  badges sit under the tech stack. Dofollow "Featured on" directory badges sit above the license.
 - Demo seed looks production-real: Chinese team roster (`lumenlab.io`), 12-hex key IDs,
   Feishu webhook, CN channel/SKU/order/alert copy — no textbook `alice@acme` fixtures.
 - Public positioning: README (EN/zh), docs site description, and console titles/footers describe AI Panel as an open-source turnkey token relay store. README links [LINUX DO](https://linux.do) and points deploy/integration help to GitHub Issues, with a placeholder for a later contact channel.
@@ -16,6 +19,11 @@ Releases are automatic: a commit to `main` that changes `VERSION` is tagged and 
   (OpenAI, Anthropic, Gemini, DeepSeek, Moonshot, Qwen, …) instead of letter tiles.
 
 ### Added
+- `SECURITY.md`: private vulnerability reports via GitHub Security Advisories. Supported
+  versions are the latest minor.
+- Marketing site footer (`ai-panel-site`) and the console public pages (`ai-panel-web`,
+  including the raw `index.html` served at `/`) list the same Featured-on badges and
+  dofollow directory links.
 - Product loop closures (non-payment): subscription **plan catalog UI** + required `planCode` so
   approve credits USD; **JWT `token_version`** revoke on password change/reset, MFA disable, admin
   reset; system settings **registration mode** (open/invite/closed) + **QR toggle** + **invite codes**;

@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Button } from 'antd'
 import BrandMark from '@/components/BrandMark'
+import FeaturedOn from '@/components/FeaturedOn'
 import { useI18n } from '@/i18n/useI18n'
 import { useUserStore } from '@/stores/user'
 import './PublicLayout.scss'
@@ -49,6 +50,7 @@ export default function PublicLayout() {
         <Outlet />
       </main>
       <footer className="public-footer">
+        <FeaturedOn label={t('nav.publicFeatured')} />
         <div className="public-footer__inner">
           <span>{t('nav.publicFooter')}</span>
           <div className="public-footer__links">

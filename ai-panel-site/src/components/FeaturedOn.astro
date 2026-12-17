@@ -1,0 +1,238 @@
+---
+// Dofollow directory badges. Do not add rel="nofollow".
+interface Badge {
+  href: string;
+  src: string;
+  alt: string;
+  rel: string;
+  title?: string;
+  height?: number;
+  width?: number;
+  imgStyle?: string;
+  launchpadly?: string;
+  launchpadlyVariant?: string;
+}
+
+interface Props {
+  lang: 'en' | 'zh';
+}
+
+const { lang } = Astro.props;
+const label = lang === 'zh' ? '收录与推荐' : 'Featured on';
+
+const badges: Badge[] = [
+  {
+    href: 'https://webspot.app',
+    src: 'https://webspot.app/featured-light.svg',
+    alt: 'Featured on Webspot',
+    rel: 'noopener noreferrer',
+  },
+  {
+    href: 'https://aihubs.ai',
+    src: 'https://aihubs.ai/badge/featured-on-aihubs.svg',
+    alt: 'Featured on AiHubs',
+    rel: 'noopener',
+    title: 'AiHubs - Discover The Best AI Tools',
+  },
+  {
+    href: 'https://fastlaunch.io',
+    src: 'https://fastlaunch.io/images/badges/featured-light.svg',
+    alt: 'Featured on FastLaunch',
+    rel: 'noopener',
+  },
+  {
+    href: 'https://www.launchvault.dev',
+    src: 'https://www.launchvault.dev/images/badges/launch-vault-badge.svg',
+    alt: 'Featured on LaunchVault',
+    rel: 'noopener',
+    title: 'Featured on LaunchVault',
+  },
+  {
+    href: 'https://aihuntlist.com/tool/ai-panel',
+    src: 'https://aihuntlist.com/badge-light.svg',
+    alt: 'Featured on aihuntlist.com',
+    rel: 'noopener noreferrer',
+  },
+  {
+    href: 'https://www.direct2app.com',
+    src: 'https://www.direct2app.com/featured-light.svg',
+    alt: 'Featured On Direct2App',
+    rel: 'noopener',
+  },
+  {
+    href: 'https://startupbase.io/products/ai?utm_source=startupbase&utm_medium=badge&utm_campaign=launch-badge-light',
+    src: 'https://statics.startupbase.io/site/badges/launched-on-sb.svg',
+    alt: 'Launched on StartupBase',
+    rel: 'noopener noreferrer',
+  },
+  {
+    href: 'https://askaiforit.com/tools/ai-panel',
+    src: 'https://askaiforit.com/badges/badge-3.svg',
+    alt: 'Listed on Ask AI For It',
+    rel: 'noopener',
+  },
+  {
+    href: 'https://findyouragent.ai',
+    src: 'https://findyouragent.ai/embed-badge-gradient.svg',
+    alt: 'FindYourAgent',
+    rel: 'noopener',
+  },
+  {
+    href: 'https://unitelist.com/product/ai-panel',
+    src: 'https://unitelist.com/assets/images/badge.png',
+    alt: 'Listed on Unite List',
+    rel: 'noopener',
+    height: 54,
+  },
+  {
+    href: 'https://startupvessel.com/product/ai-panel',
+    src: 'https://startupvessel.com/assets/images/badge.png',
+    alt: 'Listed on Startup Vessel',
+    rel: 'noopener',
+    height: 54,
+  },
+  {
+    href: 'https://launchpadly.co/startup/ai-panel?ref=badge',
+    src: 'https://launchpadly.co/embed/badges/startup/ai-panel.svg?variant=listed-on',
+    alt: 'Launchpadly Startup Directory',
+    rel: 'noopener noreferrer',
+    width: 260,
+    height: 48,
+    imgStyle: 'display:block;border:0;',
+    launchpadly: 'ai-panel',
+    launchpadlyVariant: 'listed-on',
+  },
+  {
+    href: 'https://toolrain.com/item/ai-panel',
+    src: 'https://toolrain.com/badges/badge-listed-light.svg',
+    alt: 'Listed on ToolRain',
+    rel: 'noopener noreferrer',
+    imgStyle: 'height: 60px; width: auto;',
+  },
+];
+
+const links: [string, string][] = [
+  ['AI Agents Directory', 'https://aiagentsdirectory.com/'],
+  ['Neeed Directory', 'https://neeed.directory/'],
+  ['Toolpilot', 'https://www.toolpilot.ai/'],
+  ['Turbo0', 'https://turbo0.com/'],
+  ['Dang.ai', 'https://dang.ai/'],
+  ['AI for Developers', 'https://aifordevelopers.org/'],
+  ['Fazier', 'https://fazier.com/'],
+  ['StartupFame', 'https://startupfa.me/'],
+  ['Altern.ai', 'https://altern.ai/'],
+  ['OpenI AI时代', 'https://openi.cn/'],
+  ['DeepLaunch', 'https://deeplaunch.io/'],
+  ['FirstLook Tools', 'https://firstlook.tools/'],
+  ['Dofollow.Tools', 'https://dofollow.tools/'],
+  ['Self-Hosted Directory', 'https://self-hosted.directory/'],
+  ['ShowMeBest AI', 'https://showmebest.ai/'],
+  ['OpenHunts', 'https://openhunts.com/'],
+  ['FoundrList', 'https://foundrlist.com/'],
+  ['ShapelessAI', 'https://shapelessai.com/'],
+  ['YourHack.ai', 'https://yourhack.ai/'],
+  ['Uno Directory', 'https://uno.directory/'],
+  ['Huzzler', 'https://huzzler.so/'],
+  ['StartupTrusted', 'https://startuptrusted.com/'],
+  ['Shipybara', 'https://shipybara.com/'],
+  ['Realistic AI', 'https://realisticai.io/'],
+];
+---
+
+<section class="featured-on" aria-label={label}>
+  <p class="featured-on__label">{label}</p>
+  <div class="featured-on__badges">
+    {
+      badges.map((b) => (
+        <a
+          href={b.href}
+          target="_blank"
+          rel={b.rel}
+          title={b.title}
+          data-launchpadly-badge={b.launchpadly}
+          data-launchpadly-badge-variant={b.launchpadlyVariant}
+        >
+          <img src={b.src} alt={b.alt} height={b.height ?? 40} width={b.width} style={b.imgStyle} />
+        </a>
+      ))
+    }
+  </div>
+  <ul class="featured-on__pills">
+    {
+      links.map(([name, href]) => (
+        <li>
+          <a href={href} target="_blank" rel="noopener">
+            {name}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .featured-on {
+    width: 100%;
+    margin-top: 2rem;
+  }
+  .featured-on__label {
+    margin: 0 0 0.7rem;
+    max-width: none;
+    font-size: 0.78rem;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .featured-on__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .featured-on__badges a {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.2rem 0.45rem;
+    text-decoration: none;
+  }
+  .featured-on__badges a:hover {
+    border-color: var(--brand-400);
+    text-decoration: none;
+  }
+  .featured-on__badges img {
+    display: block !important;
+    height: 32px !important;
+    width: auto !important;
+    max-width: 200px !important;
+  }
+  .featured-on__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .featured-on__pills a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    text-decoration: none;
+  }
+  .featured-on__pills a:hover {
+    color: var(--text);
+    border-color: var(--brand-500);
+    text-decoration: none;
+  }
+</style>

@@ -2,6 +2,7 @@
 import EditLink from 'virtual:starlight/components/EditLink';
 import LastUpdated from 'virtual:starlight/components/LastUpdated';
 import Pagination from 'virtual:starlight/components/Pagination';
+import FeaturedOn from '../FeaturedOn.astro';
 const isZh = Astro.locals.starlightRoute.lang?.startsWith('zh');
 const gh = 'https://github.com/ai-dashboad/ai-panel';
 const links = isZh
@@ -15,6 +16,7 @@ const links = isZh
     <LastUpdated />
   </div>
   <Pagination />
+  <FeaturedOn lang={isZh ? 'zh' : 'en'} />
   <div class="docs-footer">
     <span>© AI Panel</span>
     {links.map(([label, href]) => <a href={href} rel="noopener">{label}</a>)}
