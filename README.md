@@ -5,10 +5,10 @@
 <h1 align="center">AI Panel</h1>
 
 <p align="center">
-  <strong>Self-hosted AI API gateway with per-user keys, prepaid balance and billing. MIT.</strong><br/>
-  The open-source, turnkey token relay store.<br/>
-  One OpenAI / Anthropic-compatible endpoint → your upstream keys → your sell price → a key, a balance and a bill for every customer.<br/>
-  Self-host it with one command, online or offline.
+  <strong>Self-hosted AI API gateway with per-user keys, prepaid balances and usage billing. MIT.</strong><br/>
+  A turnkey, open-source token relay store written in <b>Go (Kratos)</b> with a <b>React + Ant Design</b> console.<br/>
+  One OpenAI / Anthropic-compatible endpoint → your upstream keys → your sell price → a key, a prepaid balance and a bill for every customer.<br/>
+  Ships as a single Docker image. Install with one command, online or offline.
 </p>
 
 <p align="center">
@@ -21,6 +21,14 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-A78BFA?style=flat-square" alt="License: MIT" /></a>
   <a href="https://github.com/ai-dashboad/ai-panel/releases"><img src="https://img.shields.io/github/v/release/ai-dashboad/ai-panel?style=flat-square&color=EC4899" alt="Release" /></a>
   <a href="https://github.com/ai-dashboad/ai-panel/stargazers"><img src="https://img.shields.io/github/stars/ai-dashboad/ai-panel?style=flat-square&color=6366F1" alt="GitHub stars" /></a>
+  <img src="https://img.shields.io/badge/Go-Kratos-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go / Kratos" />
+  <img src="https://img.shields.io/badge/React-Ant%20Design-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React / Ant Design" />
+</p>
+
+<p align="center">
+    <a href="https://linux.do" alt="LINUX DO">
+        <img
+            src="https://img.shields.io/badge/LINUX-DO-FFB003.svg?logo=data:image/svg%2bxml;base64,DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiPjxwYXRoIGQ9Ik00Ni44Mi0uMDU1aDYuMjVxMjMuOTY5IDIuMDYyIDM4IDIxLjQyNmM1LjI1OCA3LjY3NiA4LjIxNSAxNi4xNTYgOC44NzUgMjUuNDV2Ni4yNXEtMi4wNjQgMjMuOTY4LTIxLjQzIDM4LTExLjUxMiA3Ljg4NS0yNS40NDUgOC44NzRoLTYuMjVxLTIzLjk3LTIuMDY0LTM4LjAwNC0yMS40M1EuOTcxIDY3LjA1Ni0uMDU0IDUzLjE4di02LjQ3M0MxLjM2MiAzMC43ODEgOC41MDMgMTguMTQ4IDIxLjM3IDguODE3IDI5LjA0NyAzLjU2MiAzNy41MjcuNjA0IDQ2LjgyMS0uMDU2IiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZWNlY2VjO2ZpbGwtb3BhY2l0eToxIi8+PHBhdGggZD0iTTQ3LjI2NiAyLjk1N3EyMi41My0uNjUgMzcuNzc3IDE1LjczOGE0OS43IDQ5LjcgMCAwIDEgNi44NjcgMTAuMTU3cS00MS45NjQuMjIyLTgzLjkzIDAgOS43NS0xOC42MTYgMzAuMDI0LTI0LjM4N2E2MSA2MSAwIDAgMSA5LjI2Mi0xLjUwOCIgc3R5bGU9InN0cm9rZTpub25lO2ZpbGwtcnVsZTpldmVub2RkO2ZpbGw6IzE5MTkxOTtmaWxsLW9wYWNpdHk6MSIvPjxwYXRoIGQ9Ik03Ljk4IDcwLjkyNmMyNy45NzctLjAzNSA1NS45NTQgMCA4My45My4xMTNRODMuNDI2IDg3LjQ3MyA2Ni4xMyA5NC4wODZxLTE4LjgxIDYuNTQ0LTM2LjgzMi0xLjg5OC0xNC4yMDMtNy4wOS0yMS4zMTctMjEuMjYyIiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZjlhZjAwO2ZpbGwtb3BhY2l0eToxIi8+PC9zdmc+" /></a>
 </p>
 
 <p align="center"><b><a href="https://demo.ai.dtok.io/">Try the live demo →</a></b> sign in with <code>demo</code> / <code>demo123</code> (read-only demo data, no sign-up) · <a href="https://ai.dtok.io/">Website</a> · <a href="https://docs.ai.dtok.io/">Docs</a></p>
@@ -29,9 +37,23 @@
   <img src="docs/media/hero-en.png" alt="AI Panel: open-source token relay and resale" width="880" />
 </p>
 
-<p align="center"><a href="https://github.com/ai-dashboad/ai-panel/issues">Stuck deploying or integrating? Contact the author and I will help.</a></p>
+<p align="center"><a href="https://github.com/ai-dashboad/ai-panel/issues">Stuck deploying or integrating? Open an issue and I will help.</a></p>
 
 <p align="center"><b>English</b> · <a href="README_zh-CN.md">简体中文</a></p>
+
+---
+
+## Why AI Panel
+
+| | |
+|:---|:---|
+| **One endpoint, two protocols** | OpenAI-compatible (`/v1/chat/completions`, `/v1/responses`, embeddings, images) and Anthropic-compatible (`/v1/messages`), with SSE streaming, tool calls and cross-protocol conversion. |
+| **Upstream key pool** | OpenAI, Anthropic, Google, DeepSeek, OpenRouter and any OpenAI-compatible vendor. Priority tiers + weighted selection, per-key RPM and daily quota, health probes, cooldown and a provider circuit breaker. Upstream keys are encrypted at rest. |
+| **Failover before the first byte** | 429 / 5xx / timeout / auth errors on one key move the request to the next healthy key while nothing has been written to the client, including SSE streams that fail before their first event. |
+| **Per-customer keys, balances and limits** | Every customer gets their own `sk-…` key, a prepaid balance and RPM / TPM / concurrency limits; keys can be revoked at any time. One-click config for Claude Code / Cursor / Codex. |
+| **Prepaid billing that adds up** | Each request places a worst-case balance hold, then settles the actual tokens exactly once (idempotent by request ID) and releases the remainder. |
+| **Top-up and orders** | SKU catalogue, orders and a fulfilment console (manual delivery); optional online payment channels behind a switch. |
+| **One image, anywhere** | Single Docker image (gateway + console), Docker Compose, one-command VPS install with automatic HTTPS, Coolify, or an offline / intranet bundle. SQLite by default, PostgreSQL optional. |
 
 ## Demo
 
@@ -39,7 +61,7 @@
   ▶️ <a href="docs/media/ai-panel-promo.mp4"><b>Watch the full promo (1080p, 1:08)</b></a> ·
   <a href="docs/media/ai-panel-promo-zh.mp4">中文版 (1:03)</a> ·
   🌐 <a href="https://demo.ai.dtok.io/"><b>Try the live demo</b></a> ·
-  📖 <a href="https://ai.dtok.io/docs">Docs</a>
+  📖 <a href="https://docs.ai.dtok.io/">Docs</a>
 </p>
 <p align="center"><sub>Self-host with Docker · bring your own upstream keys · sell price = cost × group × customer rate · MIT</sub></p>
 
@@ -62,6 +84,22 @@
 
 ## Quick start
 
+### Docker Compose (single image)
+
+```bash
+git clone https://github.com/ai-dashboad/ai-panel.git
+cd ai-panel
+cp .env.example .env
+# edit .env: set JWT_SECRET (>= 32 random bytes) and AI_PANEL_ADMIN_PASSWORD
+
+docker compose -f docker-compose.prod.yml up -d --build
+# open http://localhost:8080 → sign in
+# health: curl http://localhost:8080/healthz
+```
+
+The image is also published as `ghcr.io/ai-dashboad/ai-panel:latest`; `docker-compose.prod.yml` uses it when present, otherwise it builds locally.
+See [DEPLOY.md §4](docs/DEPLOY.md#4-docker-compose-from-source) for MySQL / PostgreSQL + Redis profiles.
+
 ### One command (Linux VPS)
 
 ```bash
@@ -77,18 +115,15 @@ and installs the `ai-panel` helper (`status`, `logs`, `upgrade`, `backup`, `rest
 **No internet on the server?** Use the offline bundle attached to every release:
 `sudo bash install.sh --offline` ([DEPLOY.md §5](docs/DEPLOY.md#5-offline--intranet-install)).
 
-### Docker
+### Plain Docker
 
 ```bash
 cp .env.example .env
 docker build -t ai-panel .
-docker run --rm -p 8080:8080 --env-file .env ai-panel
-# open http://localhost:8080 → sign in
-# health: GET http://localhost:8080/healthz
+docker run -d --name ai-panel -p 8080:8080 --env-file .env -v ai-panel-data:/data ai-panel
 ```
 
-Coolify: point the app at this repo, see [`deploy/coolify/README.md`](deploy/coolify/README.md). All paths:
-[`docs/DEPLOY.md`](docs/DEPLOY.md).
+Coolify: point the app at this repo, see [`deploy/coolify/README.md`](deploy/coolify/README.md). All paths: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ### Local development
 
@@ -98,12 +133,21 @@ make run-backend                 # :8080
 cd ai-panel-web && npm run dev   # Vite proxies /api → :8080
 ```
 
-**Local development only:** the seeded dev admin is `admin` / `password123`. Installs from `install.sh` generate a random admin password, shown once.
+**Local development only:** the seeded dev admin is `admin` / `password123`. Production installs should always set `AI_PANEL_ADMIN_PASSWORD`; `install.sh` generates one and shows it once.
 
-Then: **Providers** → add an upstream key · **Users & Quota** → allocate balance / set the rate · **API Keys** → create a
-key → copy the Claude Code / Cursor config · call `https://your-host/v1/chat/completions` with it.
+### First request
 
-<p align="center"><a href="https://github.com/ai-dashboad/ai-panel/stargazers"><img src="https://img.shields.io/github/stars/ai-dashboad/ai-panel?style=for-the-badge&label=%E2%AD%90%20Star%20to%20follow%20releases&color=6366F1" alt="Star to follow releases" /></a></p>
+1. **Providers** → add an upstream key (add several to form a pool).
+2. **Users & Quota** → create a customer, allocate balance, set the customer's billing rate.
+3. **API Keys** → create a key and copy the Claude Code / Cursor config.
+4. Call the gateway:
+
+```bash
+curl https://your-host/v1/chat/completions \
+  -H "Authorization: Bearer sk-your-panel-key" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-4o-mini", "stream": true, "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
 ## Requirements (read before you call it "live")
 
@@ -115,47 +159,33 @@ key → copy the Claude Code / Cursor config · call `https://your-host/v1/chat/
 | Upstream OpenAI / Anthropic / DeepSeek / … API keys | ❌ **you provide** them in Providers |
 | Customer balance | ❌ **you allocate** it from the Model Pool (or customers pay) |
 | Online payments (Stripe, Epay, Alipay, WeChat, USDT) | ⚠️ implemented and unit-tested, **not yet exercised against live accounts**; test with a small real payment first |
-| Taobao-style auto-ship webhooks | ❌ roadmap only |
+| Marketplace auto-ship webhooks | ❌ roadmap only |
 
 The software boots without any upstream key; until you add one, chat calls answer "no upstream key" (demo chat is off
 unless `AI_PANEL_DEMO_CHAT=1`). Be sure the way you resell complies with your upstream providers' terms and local rules.
 
-## How it compares
-
-| | AI Panel | new-api | one-api |
-|:---|:---|:---|:---|
-| License | MIT | AGPLv3 | MIT |
-| Install | one script, auto HTTPS (Caddy), offline bundle, console upgrade with rollback | Docker / compose | Docker / compose |
-| Billing model | per-request hold → idempotent settle / release; cost × group × user rate | model ratio × group ratio, pre-consume then adjust | ratios + pre-consumed quota |
-| Online payments | Stripe, Epay, Alipay, WeChat, USDT behind a switch; newer | mature, widely used | limited |
-| Upstream channels | major vendors + any OpenAI-compatible | the most | many |
-| Community | small, new | very large | large |
-
-new-api supports more upstream channels, has more mature payment integrations and a much larger community. AI Panel's focus is the MIT license, a clean Go/Kratos codebase, a strict prepaid ledger and an install/upgrade path that needs no hand-holding.
-
 ## What it is
 
-AI Panel is a **self-hosted token relay with everything you need to resell access**. Apps, IDEs and SDKs talk to one
+AI Panel is a **self-hosted token relay with everything you need to resell API access**. Apps, IDEs and SDKs talk to one
 base URL; behind it you plug in the upstream providers you already pay for. You decide what each model costs your
-customers, hand every customer their own `sk-…` key and balance, sell top-up packs, and read the usage and the margin
+customers, hand every customer their own `sk-…` key and prepaid balance, sell top-up packs, and read usage and margin
 in one console.
 
 - **One endpoint.** `POST /v1/chat/completions`, `/v1/messages`, `/v1/responses`, embeddings, images, `GET /v1/models`.
   Streaming, tools and cross-protocol conversion (an OpenAI client can be served by an Anthropic upstream and back).
-- **Bring your own upstream keys.** OpenAI, Anthropic, Google, DeepSeek, OpenRouter and any OpenAI-compatible
-  vendor. Key pool, cooldown / circuit breaker, health checks, model mapping, failover before the first byte.
-  Upstream keys are encrypted at rest. The gateway does **not** ship free model capacity.
-- **Your sell price.**  
-  `charge = model_cost × group_multiplier × customer_billing_rate`  
+- **Bring your own upstream keys.** Key pool, cooldown / circuit breaker, health checks, model mapping, failover before
+  the first byte. Upstream keys are encrypted at rest. The gateway does **not** ship free model capacity.
+- **Your sell price.**
+  `charge = model_cost × group_multiplier × customer_billing_rate`
   Peak / off-peak and cache prices are supported; the model pool tracks the raw cost, the customer sees the marked-up price.
 - **A key, a balance, limits per customer.** Prepaid balance with a hold during in-flight calls, RPM / TPM /
   concurrency limits, revoke any time, one-click Claude Code / Cursor / Codex config download.
 - **Sell top-up packs.** SKU catalogue, orders and a fulfilment console work out of the box (manual delivery);
   online payment channels (Stripe, Epay, Alipay, WeChat Native, USDT-TRC20 (beta)) are implemented behind a switch.
-- **Run it anywhere.** One-command VPS install (beta) with automatic HTTPS, Coolify, plain Docker, or an **offline / intranet
-  bundle** for servers with no internet. Health-gated upgrades with automatic rollback.
+- **Run it anywhere.** One-command VPS install with automatic HTTPS, Docker Compose, Coolify, plain Docker, or an
+  **offline / intranet bundle**. Health-gated upgrades with automatic rollback.
 
-Hosted demo: **[ai.dtok.io](https://ai.dtok.io/)** · What is shipped and what is not, honestly: [`docs/DELIVERY.md`](docs/DELIVERY.md)
+Hosted site: **[ai.dtok.io](https://ai.dtok.io/)** · What is shipped and what is not, honestly: [`docs/DELIVERY.md`](docs/DELIVERY.md)
 
 ## How the resale math works
 
@@ -169,12 +199,50 @@ Hosted demo: **[ai.dtok.io](https://ai.dtok.io/)** · What is shipped and what i
 Both multipliers are plain settings in the console. Usage, catalogue prices and the public `/pricing` page show the
 customer price; the admin side keeps the raw cost. See [`docs/LIMITS_AND_BILLING.md`](docs/LIMITS_AND_BILLING.md).
 
+## Engineering notes
+
+### Streaming failover before the first byte
+
+A streaming request is handled in two phases. Until the first canonical SSE event arrives, nothing is written to the
+client: an HTTP error status, a stream that ends or idles out before its first event, or an in-band upstream error all
+count as a failed attempt, and the request moves on to the next key or provider. Once the first event is forwarded the
+response is committed; a later failure is reported in-band and the tokens consumed so far are settled.
+A single request tries at most 3 keys per provider, and a 429 / 401 / 403 / 5xx on one key stays within that provider's pool,
+while timeouts and transport errors move straight to the next provider.
+
+### Key pool health
+
+| Failure | Default cooldown |
+|:---|:---|
+| 429 with `Retry-After` | the server's value (clamped to 1 s … 1 h) |
+| 429 without `Retry-After` | 30 s, doubled per consecutive failure, capped at 10 min |
+| 5xx | 5 s, exponential, capped at 5 min |
+| timeout | 10 s, exponential, capped at 5 min |
+| 401 / 403 | 60 s, exponential; 3 consecutive → key marked **invalid** |
+| provider-wide 5xx / timeout / network | 5 consecutive → provider circuit opens for 10 s … 2 min |
+
+Cooldown state is persisted, so a restart does not send traffic back to a key that is still cooling down.
+
+### Prepaid hold and settlement
+
+```text
+request ──▶ HoldBalance(worst case) ──▶ upstream call ──▶ SettleHold(actual tokens)
+                 │                                              │
+                 └─ available = balance − Σ open holds          ├─ close hold + deduct actual charge (one transaction)
+                    reject if available < hold                  └─ release the remainder
+            failure before any usage ──▶ ReleaseHold
+```
+
+Available balance is `balance − Σ open holds`, so concurrent requests from the same customer cannot overdraw it.
+Hold, settle and release are idempotent per request ID; every balance writer takes the account row lock first, and
+a janitor expires holds orphaned by a crash (default 10 min).
+
 ## From zero to selling tokens
 
 | # | Step | What happens |
 |:-:|:---|:---|
-| 1 | **Install** | One command on a VPS (or an offline bundle). The admin password is generated and shown once. |
-| 2 | **Upstream** | Paste your provider keys in **Providers**; pool several, set the failover chain. |
+| 1 | **Install** | Docker Compose, one command on a VPS, or an offline bundle. |
+| 2 | **Upstream** | Paste your provider keys in **Providers**; pool several, set priority, weight and the failover chain. |
 | 3 | **Prices** | Pick models, group multipliers and peak / cache prices in **Models**. |
 | 4 | **Customers** | Create users, allocate balance from the **Model Pool**, set each customer's billing rate. |
 | 5 | **Keys** | Each customer creates (or you issue) a Panel key; they paste the base URL and key into their tool. |
@@ -190,7 +258,7 @@ customer price; the admin side keeps the raw cost. See [`docs/LIMITS_AND_BILLING
 | Models & groups | Catalogue, peak / off-peak and cache prices, group multipliers, public `/pricing` and `/docs` |
 | Users & quota | Allocate pool balance, per-customer billing rate, reset a customer's password |
 | API keys & Connect | Create / revoke keys, per-key limits, Claude Code / Cursor / Codex / Gemini CLI snippets |
-| Usage & billing | Exactly-once settlement (stream and non-stream), call history, low-balance alerts |
+| Usage & billing | Pre-hold → exactly-once settlement (stream and non-stream), call history, low-balance alerts |
 | Top-up & delivery | SKUs, orders, manual fulfilment, optional online payment channels |
 | Sign-in security | Password lock-out, TOTP, passkeys, QR sign-in, OAuth (GitHub / Google / Discord), e-mail reset |
 | Customer communication | Live-chat widget, Telegram / e-mail / webhook notifications for top-ups and low balance |
@@ -236,7 +304,7 @@ Public pricing page
 
 | Path | Contents |
 |:---|:---|
-| `backend/` | Go / Kratos gateway (`cmd/gateway`, `cmd/apiserver`), dispatch, billing, channels, payments |
+| `backend/` | Go / Kratos gateway (`cmd/gateway`, `cmd/apiserver`), dispatch, `pkg/keypool`, billing (holds & settlement), channels, payments |
 | `ai-panel-web/` | React + Ant Design console and public pages |
 | `deploy/` | `install.sh`, compose files, Caddy, updater, offline bundle tooling |
 | `ai-panel-promo/` | Remotion project that renders the promo video and stills |
@@ -248,6 +316,8 @@ Public pricing page
 [Channels](docs/CHANNELS.md) · [Payments](docs/PAYMENTS.md) · [Sign-in security](docs/AUTH.md) ·
 [Upgrade](docs/UPGRADE.md) · [Support & notifications](docs/SUPPORT.md) · [Changelog](CHANGELOG.md) · [Security policy](SECURITY.md)
 
+Online: [Docs site](https://docs.ai.dtok.io/) · [Website](https://ai.dtok.io/) · [Live demo](https://demo.ai.dtok.io/)
+
 ## Testing
 
 ```bash
@@ -257,15 +327,9 @@ cd ai-panel-web && npm run test:e2e
 
 ## Tech stack
 
-<img src="https://img.shields.io/badge/Go-Kratos-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" /> <img src="https://img.shields.io/badge/React-Ant%20Design-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React" /> <img src="https://img.shields.io/badge/Docker-one--command%20install-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+<img src="https://img.shields.io/badge/Go-Kratos-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" /> <img src="https://img.shields.io/badge/React-Ant%20Design-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React" /> <img src="https://img.shields.io/badge/Docker-single%20image-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
 
 Go · Kratos · GORM (SQLite / PostgreSQL) · React · Vite · Ant Design · Caddy · Docker · Remotion (promo)
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=ai-dashboad/ai-panel&type=Date)](https://star-history.com/#ai-dashboad/ai-panel&Date)
-
-<p align="center"><a href="https://github.com/ai-dashboad/ai-panel/stargazers"><img src="https://img.shields.io/github/stars/ai-dashboad/ai-panel?style=for-the-badge&label=%E2%AD%90%20Star%20to%20follow%20releases&color=6366F1" alt="Star to follow releases" /></a></p>
 
 ## Featured on
 
@@ -312,8 +376,10 @@ Go · Kratos · GORM (SQLite / PostgreSQL) · React · Vite · Ant Design · Cad
   · <a href="https://realisticai.io/" target="_blank" rel="noopener">Realistic AI</a>
 </p>
 
+## Community
+
+[LINUX DO](https://linux.do)
+
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 ai-dashboad.
-
-[LINUX DO](https://linux.do)
