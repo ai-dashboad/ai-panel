@@ -7,7 +7,7 @@ export const en = {
   meta: {
     title: 'AI Panel — Open-source, turnkey self-hosted AI API gateway',
     description:
-      'Run your own self-hosted AI API gateway with one command. Plug in upstream keys, set your custom pricing rules, manage quota and budgets, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
+      'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs and budgets, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
   },
   nav: {
     features: 'Features',
@@ -26,7 +26,7 @@ export const en = {
     eyebrow: 'Open source · MIT · Self-hosted',
     title1: 'The open-source, turnkey',
     title2: 'self-hosted AI API gateway.',
-    sub: 'Run your own self-hosted AI API gateway with one command. Plug in upstream keys, set your custom pricing rules, manage quota and budgets, and bill every customer.',
+    sub: 'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs and budgets, and bill every customer.',
     ctaDemo: 'Open live demo',
     ctaDocs: 'Read the docs',
     ctaGithub: 'Star on GitHub',
@@ -158,7 +158,7 @@ export const en = {
       ['Where upstream keys live', 'Your server, never given to employees', 'On every laptop and in many configs', 'On someone else’s servers'],
       ['Who handles prompt traffic', 'Your infrastructure', 'Direct to each vendor', 'The gateway operator, then the vendor'],
       ['Per-person quota & revocation', 'Panel keys, balances, rates', 'Rotate the shared key for everyone', 'Depends on the product'],
-      ['Charge-back / markup per team', 'Group multiplier × user rate', 'Manual spreadsheets', 'Depends on the product'],
+      ['Charge-back / pricing per team', 'Group multiplier × user rate', 'Manual spreadsheets', 'Depends on the product'],
       ['Setup & upkeep', 'You run Docker, backups, upgrades', 'None', 'None'],
     ],
     note: 'Trade-off, honestly: self-hosting means you own uptime, backups and upgrades. AI Panel ships the software; model capacity and infrastructure are yours.',
@@ -227,7 +227,7 @@ export const en = {
     ],
   },
   cta: {
-    title: 'Run your own self-hosted AI API gateway.',
+    title: 'Deploy your own self-hosted AI API gateway.',
     sub: 'One command, add an upstream key, and bill every customer from the console.',
     primary: 'Quick start',
     secondary: 'Open live demo',
