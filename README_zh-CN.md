@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>自托管 AI API 网关：每人一把 key、预付余额、精确计费。MIT 协议。</strong><br/>
-  基于 <b>Go (Kratos)</b> 与 <b>React + Ant Design</b> 的开箱即用自托管 AI API 网关。<br/>
+  基于 <b>Go (Kratos)</b> 与 <b>React + Ant Design</b> 的开箱即用 token 中转站售卖系统。<br/>
   一个兼容 OpenAI / Anthropic 的入口 → 你自备的上游密钥 → 你自己定的卖价 → 每个客户一把密钥、一份预付余额、一张账单。<br/>
   单个 Docker 镜像交付，一条命令自建部署，支持联网与内网离线。
 </p>
@@ -34,7 +34,7 @@
 <p align="center"><b><a href="https://demo.ai.dtok.io/">在线体验 →</a></b> 账号 <code>demo</code> / 密码 <code>demo123</code>（演示数据，无需注册）· <a href="https://ai.dtok.io/">官网</a> · <a href="https://docs.ai.dtok.io/">文档</a></p>
 
 <p align="center">
-  <img src="docs/media/hero-zh.png" alt="AI Panel：开源自托管 AI API 网关" width="880" />
+  <img src="docs/media/hero-zh.png" alt="AI Panel：开源 Token 中转与转卖" width="880" />
 </p>
 
 <p align="center"><a href="https://github.com/ai-dashboad/ai-panel/issues">部署或接入遇到问题？欢迎提 Issue，我来帮你解决。</a></p>
@@ -169,11 +169,11 @@ curl https://your-host/v1/chat/completions \
 | 电商平台自动发货回调 | ❌ 仅在路线图 |
 
 没有上游密钥时软件也能启动，只是聊天调用会返回“没有上游密钥”（演示聊天默认关闭，需 `AI_PANEL_DEMO_CHAT=1`）。
-请确认你的使用方式符合上游服务商的条款以及当地法规。
+请确认你的转卖方式符合上游服务商的条款以及当地法规。
 
 ## 这是什么
 
-AI Panel 是一个**自托管的 AI API 网关，并自带额度与预算管理所需的全部运营能力**。应用、IDE 和 SDK 只连一个 Base URL；
+AI Panel 是一个**自托管的 Token 中转站，并自带转卖所需的全部运营能力**。应用、IDE 和 SDK 只连一个 Base URL；
 后面接你已经在付费的上游。每个模型卖多少钱由你定，每个客户拿到自己的 `sk-…` 密钥和预付余额，你可以上架充值套餐，
 并在同一个控制台里看用量和利润。
 
@@ -193,7 +193,7 @@ AI Panel 是一个**自托管的 AI API 网关，并自带额度与预算管理�
 
 官网：**[ai.dtok.io](https://ai.dtok.io/)** · 实际交付了什么、没交付什么：[`docs/DELIVERY.md`](docs/DELIVERY.md)
 
-## 计费的账怎么算
+## 转卖的账怎么算
 
 | 步骤 | 示例 |
 |:---|---:|
