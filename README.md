@@ -6,15 +6,15 @@
 
 <p align="center">
   <strong>Self-hosted AI API gateway with per-user keys, prepaid balances and usage billing. MIT.</strong><br/>
-  A turnkey, open-source token relay store written in <b>Go (Kratos)</b> with a <b>React + Ant Design</b> console.<br/>
-  One OpenAI / Anthropic-compatible endpoint → your upstream keys → your sell price → a key, a prepaid balance and a bill for every customer.<br/>
+  A turnkey, open-source self-hosted AI API gateway written in <b>Go (Kratos)</b> with a <b>React + Ant Design</b> console.<br/>
+  One OpenAI / Anthropic-compatible endpoint → your upstream keys → your custom pricing rules → a key, a prepaid balance and a bill for every customer.<br/>
   Ships as a single Docker image. Install with one command, online or offline.
 </p>
 
 <p align="center">
-  <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel demo: one endpoint, bring your own upstream keys, set the sell price, customer keys, top-up packs, metering, one-command install" width="880" /></a>
+  <a href="docs/media/ai-panel-promo.mp4"><img src="docs/media/ai-panel-demo.gif" alt="AI Panel demo: one endpoint, bring your own upstream keys, set pricing and quota rules, customer keys, quota & budget management, metering, one-command install" width="880" /></a>
 </p>
-<p align="center"><em>One endpoint → upstream pool → sell price → customer keys → top-up packs → metering → one-command install (clips from the promo video).</em></p>
+<p align="center"><em>One endpoint → upstream pool → pricing rules → customer keys → quota & budget management → metering → one-command install (clips from the promo video).</em></p>
 
 <p align="center">
   <a href="https://demo.ai.dtok.io/"><img src="https://img.shields.io/badge/live%20demo-demo.ai.dtok.io-22c55e?style=flat-square" alt="Live demo" /></a>
@@ -34,7 +34,7 @@
 <p align="center"><b><a href="https://demo.ai.dtok.io/">Try the live demo →</a></b> sign in with <code>demo</code> / <code>demo123</code> (read-only demo data, no sign-up) · <a href="https://ai.dtok.io/">Website</a> · <a href="https://docs.ai.dtok.io/">Docs</a></p>
 
 <p align="center">
-  <img src="docs/media/hero-en.png" alt="AI Panel: open-source token relay and resale" width="880" />
+  <img src="docs/media/hero-en.png" alt="AI Panel: open-source self-hosted AI API gateway" width="880" />
 </p>
 
 <p align="center"><a href="https://github.com/ai-dashboad/ai-panel/issues">Stuck deploying or integrating? Open an issue and I will help.</a></p>
@@ -70,7 +70,7 @@
   🌐 <a href="https://demo.ai.dtok.io/"><b>Try the live demo</b></a> ·
   📖 <a href="https://docs.ai.dtok.io/">Docs</a>
 </p>
-<p align="center"><sub>Self-host with Docker · bring your own upstream keys · sell price = cost × group × customer rate · MIT</sub></p>
+<p align="center"><sub>Self-host with Docker · bring your own upstream keys · custom pricing = cost × group × customer rate · MIT</sub></p>
 
 <table>
   <tr>
@@ -80,7 +80,7 @@
   </tr>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/en/04-keys.jpg" alt="API keys"/><br/><sub>A Panel key per customer</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/en/09-skus.jpg" alt="Product SKUs"/><br/><sub>Top-up packs (SKUs)</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/en/09-skus.jpg" alt="Product SKUs"/><br/><sub>Quota packs (SKUs)</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/en/10-orders.jpg" alt="Orders"/><br/><sub>Orders and fulfilment</sub></td>
   </tr>
 </table>
@@ -169,38 +169,38 @@ curl https://your-host/v1/chat/completions \
 | Marketplace auto-ship webhooks | ❌ roadmap only |
 
 The software boots without any upstream key; until you add one, chat calls answer "no upstream key" (demo chat is off
-unless `AI_PANEL_DEMO_CHAT=1`). Be sure the way you resell complies with your upstream providers' terms and local rules.
+unless `AI_PANEL_DEMO_CHAT=1`). Be sure the way you operate the gateway complies with your upstream providers' terms and local rules.
 
 ## What it is
 
-AI Panel is a **self-hosted token relay with everything you need to resell API access**. Apps, IDEs and SDKs talk to one
+AI Panel is a **self-hosted AI API gateway with everything you need to manage API access**. Apps, IDEs and SDKs talk to one
 base URL; behind it you plug in the upstream providers you already pay for. You decide what each model costs your
-customers, hand every customer their own `sk-…` key and prepaid balance, sell top-up packs, and read usage and margin
+customers, hand every customer their own `sk-…` key and prepaid balance, manage quota and budget rules, and read usage and margin
 in one console.
 
 - **One endpoint.** `POST /v1/chat/completions`, `/v1/messages`, `/v1/responses`, embeddings, images, `GET /v1/models`.
   Streaming, tools and cross-protocol conversion (an OpenAI client can be served by an Anthropic upstream and back).
 - **Bring your own upstream keys.** Key pool, cooldown / circuit breaker, health checks, model mapping, failover before
   the first byte. Upstream keys are encrypted at rest. The gateway does **not** ship free model capacity.
-- **Your sell price.**
+- **Your custom pricing rules.**
   `charge = model_cost × group_multiplier × customer_billing_rate`
   Peak / off-peak and cache prices are supported; the model pool tracks the raw cost, the customer sees the marked-up price.
 - **A key, a balance, limits per customer.** Prepaid balance with a hold during in-flight calls, RPM / TPM /
   concurrency limits, revoke any time, one-click Claude Code / Cursor / Codex config download.
-- **Sell top-up packs.** SKU catalogue, orders and a fulfilment console work out of the box (manual delivery);
+- **Quota & budget management.** SKU catalogue, orders and a fulfilment console work out of the box (manual delivery);
   online payment channels (Stripe, Epay, Alipay, WeChat Native, USDT-TRC20 (beta)) are implemented behind a switch.
 - **Run it anywhere.** One-command VPS install with automatic HTTPS, Docker Compose, Coolify, plain Docker, or an
   **offline / intranet bundle**. Health-gated upgrades with automatic rollback.
 
 Hosted site: **[ai.dtok.io](https://ai.dtok.io/)** · What is shipped and what is not, honestly: [`docs/DELIVERY.md`](docs/DELIVERY.md)
 
-## How the resale math works
+## How the pricing math works
 
 | Step | Example |
 |:---|---:|
 | Model cost (raw, from the model pool) | `$0.0030` |
 | × group multiplier (e.g. a "premium" group) | `× 1.20` |
-| × customer billing rate (e.g. a reseller tier) | `× 1.50` |
+| × customer billing rate (e.g. a customer tier) | `× 1.50` |
 | **= price your customer is charged** | **`$0.0054`** (+80 %) |
 
 Both multipliers are plain settings in the console. Usage, catalogue prices and the public `/pricing` page show the
