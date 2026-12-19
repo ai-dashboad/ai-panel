@@ -167,6 +167,7 @@ curl https://your-host/v1/chat/completions \
 | Customer balance | ❌ **you allocate** it from the Model Pool (or customers pay) |
 | Online payments (Stripe, Epay, Alipay, WeChat, USDT) | ⚠️ implemented and unit-tested, **not yet exercised against live accounts**; test with a small real payment first |
 | Marketplace auto-ship webhooks | ❌ roadmap only |
+| Enterprise IM integration (Slack, Teams, Feishu/Lark, DingTalk, WeCom — access requests & balance/quota queries) | ❌ roadmap only ([docs/ROADMAP.md](docs/ROADMAP.md#phase-7-enterprise-internal-im-integration-)) |
 
 The software boots without any upstream key; until you add one, chat calls answer "no upstream key" (demo chat is off
 unless `AI_PANEL_DEMO_CHAT=1`). Be sure the way you operate the gateway complies with your upstream providers' terms and local rules.

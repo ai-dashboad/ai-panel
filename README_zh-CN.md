@@ -167,6 +167,7 @@ curl https://your-host/v1/chat/completions \
 | 客户余额 | ❌ **由你从模型池划拨**（或让客户付费） |
 | 在线支付（Stripe、易支付、支付宝、微信、USDT） | ⚠️ 已实现并有单元测试，**尚未对真实账号验证**；上线前请先用小额真实支付测试 |
 | 电商平台自动发货回调 | ❌ 仅在路线图 |
+| 企业内部 IM 对接（飞书、钉钉、企业微信、Slack — 自助申请开通、审批发 Key、查余额/配额） | ❌ 仅在路线图（[docs/ROADMAP.md](docs/ROADMAP.md#phase-7-enterprise-internal-im-integration-)） |
 
 没有上游密钥时软件也能启动，只是聊天调用会返回“没有上游密钥”（演示聊天默认关闭，需 `AI_PANEL_DEMO_CHAT=1`）。
 请确认你的转卖方式符合上游服务商的条款以及当地法规。

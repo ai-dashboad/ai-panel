@@ -402,6 +402,29 @@ ai-panel/
 
 ---
 
+---
+
+## Phase 7: Enterprise Internal IM Integration 💬
+
+**Priority: HIGH | Timeline: 1-2 weeks**
+
+Integrate AI Panel with enterprise internal IM tools so employees and teams can request access and monitor usage directly inside their daily workspace without logging into the web console.
+
+### 7.1 Supported IM Platforms
+- [ ] **Feishu / Lark (飞书)** — Bot commands, interactive approval cards & event callbacks
+- [ ] **DingTalk (钉钉)** — Enterprise internal app bot, OA approval integration & card callbacks
+- [ ] **WeCom (企业微信)** — Self-built app bot, approval webhook & org member binding
+- [ ] **Slack** — Slash commands (`/ai-panel`), Block Kit modals & interactive approval messages
+- [ ] **Microsoft Teams** — Bot Framework commands & Adaptive Cards
+
+### 7.2 Core Self-Service & Governance Workflows
+- [ ] **Self-Service Access Request (申请开通)**: Employees submit a request for LLM gateway access / new `sk-…` API key or quota top-up directly in IM; routes to department/IT admin for one-click approval and automatic key provisioning
+- [ ] **Balance & Quota Queries (查余额 / 查配额)**: Instant bot command or menu action to check remaining balance, monthly/daily quota, model permissions, and recent token spend breakdown
+- [ ] **Proactive Alerts**: Push low-balance warnings, quota-threshold notifications, and key-expiry reminders directly to users or ops channels
+- [ ] **Identity & Department Sync**: Map IM user IDs and department hierarchy to AI Panel accounts, roles, and cost-center budgets
+
+---
+
 ## Success Metrics
 
 ### Business Metrics
@@ -427,6 +450,7 @@ ai-panel/
 | Phase 4 | API Enhancement | 2 weeks | MEDIUM |
 | Phase 5 | Documentation | 1-2 weeks | LOW |
 | Phase 6 | UX Enhancement | 1 week | LOW |
+| Phase 7 | Enterprise Internal IM Integration | 1-2 weeks | HIGH |
 
 **Total Estimated: 9-12 weeks**
 
@@ -441,4 +465,4 @@ ai-panel/
 
 ---
 
-*Last Updated: 2026-01-19*
+*Last Updated: 2026-12-19*
