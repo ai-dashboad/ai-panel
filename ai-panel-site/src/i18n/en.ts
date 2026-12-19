@@ -5,9 +5,9 @@ export const en = {
   home: '/',
   docs: '/docs/',
   meta: {
-    title: 'AI Panel — Open-source, turnkey token relay store',
+    title: 'AI Panel — Open-source, turnkey self-hosted AI API gateway',
     description:
-      'Launch your own AI API reselling site with one command. Plug in upstream keys, set your markup, sell top-ups, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
+      'Run your own self-hosted AI API gateway with one command. Plug in upstream keys, set your custom pricing rules, manage quota and budgets, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
   },
   nav: {
     features: 'Features',
@@ -25,12 +25,12 @@ export const en = {
   hero: {
     eyebrow: 'Open source · MIT · Self-hosted',
     title1: 'The open-source, turnkey',
-    title2: 'token relay store.',
-    sub: 'Launch your own AI API reselling site with one command. Plug in upstream keys, set your markup, sell top-ups, and bill every customer.',
+    title2: 'self-hosted AI API gateway.',
+    sub: 'Run your own self-hosted AI API gateway with one command. Plug in upstream keys, set your custom pricing rules, manage quota and budgets, and bill every customer.',
     ctaDemo: 'Open live demo',
     ctaDocs: 'Read the docs',
     ctaGithub: 'Star on GitHub',
-    byok: 'Upstream provider keys are yours — AI Panel does not resell model capacity.',
+    byok: 'Upstream provider keys are yours — AI Panel does not provide model capacity.',
     ledgerTitle: 'Every call, priced the way you decided',
     ledgerCaption: 'Formula as shipped.',
     ledgerRows: [
@@ -227,13 +227,13 @@ export const en = {
     ],
   },
   cta: {
-    title: 'Open your own token relay store.',
+    title: 'Run your own self-hosted AI API gateway.',
     sub: 'One command, add an upstream key, and bill every customer from the console.',
     primary: 'Quick start',
     secondary: 'Open live demo',
   },
   footer: {
-    tagline: 'Open-source, turnkey token relay store.',
+    tagline: 'Open-source, turnkey self-hosted AI API gateway.',
     product: 'Product',
     docs: 'Documentation',
     project: 'Project',

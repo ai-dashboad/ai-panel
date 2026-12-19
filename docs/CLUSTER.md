@@ -54,7 +54,7 @@ Balance is authoritative on the controller. Two strategies were considered:
 | Latency | +1 RTT to controller per request | none per request |
 | Controller down | node cannot admit new paid requests | node keeps serving until lease is used up |
 
-**Decision: A by default** (reselling cannot tolerate oversell or reconciliation drift), B is a later opt-in
+**Decision: A by default** (prepaid billing cannot tolerate oversell or reconciliation drift), B is a later opt-in
 (`AI_PANEL_NODE_LEASE=1`) once real traffic shows the RTT matters.
 
 Strategy A: `POST /node/v1/hold` -> `{holdId, ok|insufficient}`; after the upstream call
