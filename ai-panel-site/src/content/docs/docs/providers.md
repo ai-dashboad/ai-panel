@@ -3,7 +3,7 @@ title: Providers & BYOK
 description: Bring your own upstream provider keys, build key pools, discover models and choose a routing mode.
 ---
 
-AI Panel does not ship model capacity. Real completions need **upstream keys that you own**, configured under **Providers**.
+AI Panel does not provide model capacity. Real completions need **upstream keys that you own**, configured under **Providers**.
 
 ## Add a provider
 

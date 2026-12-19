@@ -1,6 +1,6 @@
 # AI Panel Development Roadmap
 
-> AI API Aggregation & Resale Platform - Development Plan
+> AI API Aggregation & Self-hosted Gateway Platform - Development Plan
 
 > **Note:** Backend is Go/Kratos (`backend/`). Older sections below that mention Java Spring modules or `workers/` are historical planning text; those trees were deleted (see [JAVA_REMOVED.md](JAVA_REMOVED.md)).
 
@@ -89,7 +89,7 @@ CREATE TABLE balance_transaction (
 
 ### 2.1 Auto-Delivery System (自动发货)
 
-Support quota-pack orders on platforms like Taobao (淘宝), Xianyu (闲鱼), Pinduoduo (拼多多)
+Support quota-pack order fulfilment for platforms like Taobao (淘宝), Xianyu (闲鱼), Pinduoduo (拼多多)
 
 #### Features
 - [ ] Order webhook receiver

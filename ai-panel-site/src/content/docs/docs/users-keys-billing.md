@@ -13,7 +13,7 @@ employee_charge = model_cost × group_price_multiplier × user_billing_rate
 - **group_price_multiplier** — set per model group. Use it to price groups of models differently (for example a premium group at `1.3`).
 - **user_billing_rate** — set per user. `1` charges the group price; `2` charges double.
 
-Employee-facing amounts (usage history, catalog prices, balance deductions) **include** both multipliers. The **model pool** records the **raw** model cost, so you can see what you actually owe upstream versus what you charged.
+Employee-facing amounts (usage history, catalog prices with pricing rules applied, balance deductions) **include** both multipliers. The **model pool** records the **raw** model cost, so you can see what you actually owe upstream versus what you charged.
 
 Worked example: model cost `$0.0042`, group multiplier `1.2`, user rate `1.5` → charge `0.0042 × 1.2 × 1.5 = $0.00756`.
 

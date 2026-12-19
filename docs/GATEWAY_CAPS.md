@@ -7,7 +7,7 @@ maintain that data.
 
 | Piece | Role |
 |-------|------|
-| `t_model` catalog | What the catalogue exposes (`maxOutputTokens`, `features`) |
+| `t_model` catalog | Models offered through the gateway (`maxOutputTokens`, `features`) |
 | `t_upstream_model_cap` | Physical upstream ceilings + features / param allowlists |
 | `t_sys_dict_*` | Aliases, context policy, param profiles, feature vocabulary |
 | Embed `backend/internal/modelcaps/caps.json` | Seed source; runtime fallback when DB miss |

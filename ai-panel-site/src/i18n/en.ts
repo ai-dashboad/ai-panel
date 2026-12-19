@@ -5,9 +5,9 @@ export const en = {
   home: '/',
   docs: '/docs/',
   meta: {
-    title: 'AI Panel — Open-source, self-hosted AI API gateway',
+    title: 'AI Panel — Open-source, turnkey self-hosted AI API gateway',
     description:
-      'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
+      'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs and budgets, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
   },
   nav: {
     features: 'Features',
@@ -26,11 +26,11 @@ export const en = {
     eyebrow: 'Open source · MIT · Self-hosted',
     title1: 'The open-source, turnkey',
     title2: 'self-hosted AI API gateway.',
-    sub: 'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs, and bill every customer.',
+    sub: 'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs and budgets, and bill every customer.',
     ctaDemo: 'Open live demo',
     ctaDocs: 'Read the docs',
     ctaGithub: 'Star on GitHub',
-    byok: 'Upstream provider keys are yours — AI Panel does not ship model capacity.',
+    byok: 'Upstream provider keys are yours — AI Panel does not provide model capacity.',
     ledgerTitle: 'Every call, priced the way you decided',
     ledgerCaption: 'Formula as shipped.',
     ledgerRows: [
@@ -233,7 +233,7 @@ export const en = {
     secondary: 'Open live demo',
   },
   footer: {
-    tagline: 'Open-source, self-hosted AI API gateway.',
+    tagline: 'Open-source, turnkey self-hosted AI API gateway.',
     product: 'Product',
     docs: 'Documentation',
     project: 'Project',

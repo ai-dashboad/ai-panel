@@ -61,7 +61,7 @@ Java Spring modules are **gone** from the tree; history only in git. See [JAVA_R
 ## Enterprise model ops (CC Switch–aligned)
 
 - Catalog UI with group filters, provider filters, card pricing ($/¥ · 1M), peak/off-peak + cache prices, protocol tags, and health metrics
-- `model_group` CRUD + multipliers → customer price = upstream cost × multiplier
+- `model_group` CRUD + multipliers → customer price (pricing rules) = upstream cost × multiplier
 - First-party protocols only (no third-party “rebao” provider)
 - Peak window: Asia/Shanghai weekdays 09–12 & 14–18
 - Metrics from `t_request_log`
