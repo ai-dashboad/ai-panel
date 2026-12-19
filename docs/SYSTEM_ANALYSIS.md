@@ -2,7 +2,7 @@
 
 ## One-line positioning
 
-**AI Model Distribution Platform**: aggregate multiple LLM providers behind one OpenAI/Anthropic-compatible gateway, with user accounts, API keys, quota/billing, recharge requests, and delivery for self-use or resale.
+**Self-hosted AI API gateway**: aggregate multiple LLM providers behind one OpenAI/Anthropic-compatible gateway, with user accounts, API keys, quota/billing, recharge requests, and delivery for internal teams or customer-facing deployments.
 
 ## Problems it solves
 
@@ -10,7 +10,7 @@
 |------|------|
 | Developers / IDE plugin users | Access many models via a single `/v1/*` endpoint (Cursor, Claude Code, VS Code, etc.) |
 | Platform operators | Configure upstream provider keys, model routing, and failover |
-| Resellers / internal IT | Sell or allocate API quota; 代充 SKUs → Delivery fulfillment |
+| Operators / internal IT | Price or allocate API quota; quota-pack SKUs → Delivery fulfillment |
 
 ## Core capabilities (current)
 
@@ -61,11 +61,11 @@ Java Spring modules are **gone** from the tree; history only in git. See [JAVA_R
 ## Enterprise model ops (CC Switch–aligned)
 
 - Catalog UI with group filters, provider filters, card pricing ($/¥ · 1M), peak/off-peak + cache prices, protocol tags, and health metrics
-- `model_group` CRUD + multipliers → employee sell price = upstream cost × multiplier
+- `model_group` CRUD + multipliers → customer price = upstream cost × multiplier
 - First-party protocols only (no third-party “rebao” provider)
 - Peak window: Asia/Shanghai weekdays 09–12 & 14–18
 - Metrics from `t_request_log`
 
 ## Conclusion
 
-AI Panel is a **B2B / resale-oriented AI API gateway plus operations console**: multi-provider ingress with routing upstream, and a unified API plus key / billing / delivery loop downstream.
+AI Panel is a **self-hosted AI API gateway plus operations console**: multi-provider ingress with routing upstream, and a unified API plus key / billing / delivery loop downstream.

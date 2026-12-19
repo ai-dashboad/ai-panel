@@ -165,7 +165,7 @@ Demo chat is **off** unless `AI_PANEL_DEMO_CHAT=1`.
 1. [x] Change admin password *(rotated in 0.2.2 hotfix; still using that value — rotate again into a password manager)*  
 2. [x] Providers → add ≥1 upstream API key *(hosted: NIM + Groq + Cloudflare Workers AI live-verified 2026-12-16; catalog OpenAI/Anthropic/… rows present but not live-working)*  
 3. [x] Model Pool budget OK; Users & Quota → allocate balance *(pool topped up; admin allocated for smoke)*  
-4. [ ] Set billing rate per user if markup needed  
+4. [ ] Set billing rate per user if custom pricing is needed  
 5. [x] Create API Key → download Claude / Cursor config *(smoke keys issued; console download not re-checked)*  
 6. [x] Smoke real `POST /v1/chat/completions` and/or `/v1/messages` *(hosted matrix SMOKE_CAPABILITIES_OK on NIM+Groq+CF+OSS)*  
 7. [x] Confirm `AI_PANEL_DEMO_CHAT` unset in production *(version endpoint has no demo mode; production responses)*  

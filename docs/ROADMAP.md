@@ -89,7 +89,7 @@ CREATE TABLE balance_transaction (
 
 ### 2.1 Auto-Delivery System (自动发货)
 
-Support selling on platforms like Taobao (淘宝), Xianyu (闲鱼), Pinduoduo (拼多多)
+Support quota-pack orders on platforms like Taobao (淘宝), Xianyu (闲鱼), Pinduoduo (拼多多)
 
 #### Features
 - [ ] Order webhook receiver

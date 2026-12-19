@@ -40,8 +40,8 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
   ${mark(72, 64, 56)}
   <text x="140" y="104" font-family="${FONT}" font-size="34" font-weight="700" fill="#f2f3f5">AI Panel</text>
 
-  <text x="72" y="236" font-family="${FONT}" font-size="64" font-weight="800" fill="#f2f3f5" letter-spacing="-1.5">Open-source token</text>
-  <text x="72" y="312" font-family="${FONT}" font-size="64" font-weight="800" fill="url(#gt)" letter-spacing="-1.5">relay store</text>
+  <text x="72" y="236" font-family="${FONT}" font-size="64" font-weight="800" fill="#f2f3f5" letter-spacing="-1.5">Self-hosted AI</text>
+  <text x="72" y="312" font-family="${FONT}" font-size="64" font-weight="800" fill="url(#gt)" letter-spacing="-1.5">API gateway</text>
   <text x="72" y="372" font-family="${FONT}" font-size="30" font-weight="500" fill="#b5bac1">开箱即用的开源 Token 中转站售卖系统 · 一条命令开站</text>
 
   <!-- flow -->

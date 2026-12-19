@@ -5,9 +5,9 @@ export const en = {
   home: '/',
   docs: '/docs/',
   meta: {
-    title: 'AI Panel — Open-source, turnkey token relay store',
+    title: 'AI Panel — Open-source, self-hosted AI API gateway',
     description:
-      'Launch your own AI API reselling site with one command. Plug in upstream keys, set your markup, sell top-ups, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
+      'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs, and bill every customer. OpenAI / Anthropic-compatible, self-hosted, MIT.',
   },
   nav: {
     features: 'Features',
@@ -25,12 +25,12 @@ export const en = {
   hero: {
     eyebrow: 'Open source · MIT · Self-hosted',
     title1: 'The open-source, turnkey',
-    title2: 'token relay store.',
-    sub: 'Launch your own AI API reselling site with one command. Plug in upstream keys, set your markup, sell top-ups, and bill every customer.',
+    title2: 'self-hosted AI API gateway.',
+    sub: 'Deploy a self-hosted AI API gateway with one command. Plug in upstream keys, set custom pricing rules, manage quota packs, and bill every customer.',
     ctaDemo: 'Open live demo',
     ctaDocs: 'Read the docs',
     ctaGithub: 'Star on GitHub',
-    byok: 'Upstream provider keys are yours — AI Panel does not resell model capacity.',
+    byok: 'Upstream provider keys are yours — AI Panel does not ship model capacity.',
     ledgerTitle: 'Every call, priced the way you decided',
     ledgerCaption: 'Formula as shipped.',
     ledgerRows: [
@@ -158,7 +158,7 @@ export const en = {
       ['Where upstream keys live', 'Your server, never given to employees', 'On every laptop and in many configs', 'On someone else’s servers'],
       ['Who handles prompt traffic', 'Your infrastructure', 'Direct to each vendor', 'The gateway operator, then the vendor'],
       ['Per-person quota & revocation', 'Panel keys, balances, rates', 'Rotate the shared key for everyone', 'Depends on the product'],
-      ['Charge-back / markup per team', 'Group multiplier × user rate', 'Manual spreadsheets', 'Depends on the product'],
+      ['Charge-back / pricing per team', 'Group multiplier × user rate', 'Manual spreadsheets', 'Depends on the product'],
       ['Setup & upkeep', 'You run Docker, backups, upgrades', 'None', 'None'],
     ],
     note: 'Trade-off, honestly: self-hosting means you own uptime, backups and upgrades. AI Panel ships the software; model capacity and infrastructure are yours.',
@@ -227,13 +227,13 @@ export const en = {
     ],
   },
   cta: {
-    title: 'Open your own token relay store.',
+    title: 'Deploy your own self-hosted AI API gateway.',
     sub: 'One command, add an upstream key, and bill every customer from the console.',
     primary: 'Quick start',
     secondary: 'Open live demo',
   },
   footer: {
-    tagline: 'Open-source, turnkey token relay store.',
+    tagline: 'Open-source, self-hosted AI API gateway.',
     product: 'Product',
     docs: 'Documentation',
     project: 'Project',
